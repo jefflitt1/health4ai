@@ -1,9 +1,20 @@
 import XCTest
+import HealthKit
 import CoreLocation
 @testable import Health4AI
 
 @MainActor
 final class WorkoutRouteTests: XCTestCase {
+    func testRoutePermissionRequestsReadOnlyAccessToWorkoutAndRoute() async throws {
+        var calls = 0
+        try await WorkoutRouteReader.requestPermission { share, read in
+            calls += 1
+            XCTAssertTrue(share.isEmpty)
+            XCTAssertEqual(read, [HKObjectType.workoutType(), HKSeriesType.workoutRoute()])
+        }
+        XCTAssertEqual(calls, 1)
+    }
+
     private let route = UUID()
     private func location(latitude: Double = 40, horizontal: Double = 3,
                           vertical: Double = 4, altitude: Double = 10) -> CLLocation {
