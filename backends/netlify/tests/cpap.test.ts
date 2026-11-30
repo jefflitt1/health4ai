@@ -291,6 +291,13 @@ describe('leak from a PLD file', () => {
     expect(() => readLeakTrace(whole.slice(0, 768))).toThrow('Leak.2s is cut off before its first record')
   })
 
+  test.each([[2, 120], [2, 135], [-1, 135]])('reports an incomplete later record (%i declared, %i data bytes)', (declaredRecords, payloadBytes) => {
+    const row = [Array(30).fill(500), Array(30).fill(10)]
+    const whole = buildEdf({ startDate: '10.01.24', startTime: '23.00.30', recordSeconds: 60, declaredRecords,
+      signals: [press, leak()], records: [row, row] })
+    expect(() => readLeakTrace(whole.slice(0, 768 + payloadBytes))).toThrow('Leak.2s is cut off after 1 complete record')
+  })
+
   test('a file with an unknown record count (-1) and no records after the header is empty', () => {
     // EDF writes -1 while a recording is still open; nothing was recorded yet.
     expect(readLeakTrace(buildEdf({ startDate: '10.01.24', startTime: '23.00.30', recordSeconds: 60, declaredRecords: -1,

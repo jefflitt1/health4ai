@@ -32,6 +32,7 @@
  * @property {number} startWall the header's start date and time, as wall-clock milliseconds
  * @property {number} recordSeconds
  * @property {number} recordCount the records present, at most as many as the header declares
+ * @property {boolean} truncated the payload ends before a declared record or within a record of unknown count
  * @property {number} declaredRecords the header's record count (-1 for unknown)
  * @property {EdfSignal[]} signals
  * @property {number[]} recordOnsets each record's start, in seconds from the file's start time
@@ -134,6 +135,7 @@ export function parseEdf(bytes) {
   const format = reserved.startsWith('EDF+C') ? 'EDF+C' : reserved.startsWith('EDF+D') ? 'EDF+D' : 'EDF'
   return {
     format, startWall, recordSeconds, recordCount, declaredRecords, signals, recordOnsets, annotations,
+    truncated: declaredRecords >= 0 ? available < declaredRecords : bytes.length - headerBytes > available * recordBytes,
     values(label) {
       const i = signals.findIndex((s) => s.label === label)
       if (i < 0) return null
@@ -459,6 +461,7 @@ export function readLeakTrace(bytes) {
   const headerOnly = bytes.length === 256 * (edf.signals.length + 1)
   if (edf.declaredRecords === 0 || (edf.declaredRecords < 0 && headerOnly)) return null
   if (edf.recordCount === 0) throw new Error(`${signal.label} is cut off before its first record`)
+  if (edf.truncated) throw new Error(`${signal.label} is cut off after ${edf.recordCount} complete record${edf.recordCount === 1 ? '' : 's'}`)
   const step = edf.recordSeconds / signal.samplesPerRecord * 1000
   /** @type {Map<number, { sum: number, n: number }>} by clock minute, as wall-clock ms */
   const minutes = new Map()
