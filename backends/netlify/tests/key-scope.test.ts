@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
 import { NetlifyDB } from '@netlify/database-dev'
 import pg from 'pg'
 import { handleIngest } from '../src/ingest.ts'
+import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { handleSetup } from '../src/setup.ts'
 import { ensureOwner, issueDeviceKey, personForDeviceKey, replaceMergedHours, revokeDeviceKey, upsertDeviceRows } from '../src/store.ts'
@@ -47,6 +48,8 @@ test('a read key is not stored under the hash a write lookup computes, so code f
   // the rows this code wrote. A write key must still match that; a read key must not.
   const phone = await issueDeviceKey(pool, owner, 'Phone')
   const reader = await issueDeviceKey(pool, owner, 'Dashboard', 'read')
+  const { rows: [stored] } = await pool.query('SELECT key_hash FROM device_keys WHERE id = $1', [reader.id])
+  expect(stored.key_hash).toMatch(/^read:[0-9a-f]{64}$/)
   const legacy = async (key: string) => (await pool.query(
     'SELECT person_id FROM device_keys WHERE key_hash = $1 AND revoked_at IS NULL', [createHash('sha256').update(key).digest('hex')])).rows.length
   expect([await legacy(phone.key), await legacy(reader.key)]).toEqual([1, 0])
@@ -109,4 +112,23 @@ test.each([['admin'], [''], [1], [null]])('the setup API refuses scope %j and is
 test.each([['"hello"'], ['5'], ['true']])('a JSON body that is not an object (%s) still issues a write key, as before scopes', async (body) => {
   const res = await setup('/api/setup/keys', { method: 'POST', body })
   expect([res.status, res.body.scope, res.body.label]).toEqual([201, 'write', ''])
+})
+
+test('migration preserves a preview reader and enforces its storage format on later writes', async () => {
+  const migration = readFileSync('netlify/database/migrations/20261129000100_tag_read_key_hashes.sql', 'utf8')
+  const reader = await issueDeviceKey(pool, owner, 'Preview', 'read')
+  const phone = await issueDeviceKey(pool, owner, 'Phone')
+  const conn = await pool.connect()
+  try {
+    await conn.query('BEGIN')
+    await conn.query('ALTER TABLE device_keys DROP CONSTRAINT device_keys_read_hash_tag')
+    await conn.query("UPDATE device_keys SET key_hash = substr(key_hash, 6) WHERE id = $1", [reader.id])
+    await conn.query(migration)
+    expect(await personForDeviceKey(conn, reader.key, 'read')).toBe(owner)
+    expect(await personForDeviceKey(conn, phone.key, 'write')).toBe(owner)
+    await expect(conn.query("UPDATE device_keys SET key_hash = substr(key_hash, 6) WHERE id = $1", [reader.id]))
+      .rejects.toThrow(/device_keys_read_hash_tag/)
+  } finally {
+    try { await conn.query('ROLLBACK') } finally { conn.release() }
+  }
 })

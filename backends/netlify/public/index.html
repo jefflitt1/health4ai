@@ -183,10 +183,17 @@
       // key as the one asked for.
       if ((issued.scope ?? 'write') !== asked) {
         $('new-key').hidden = true; $('new-key-value').textContent = ''; issuedId = null
-        showError('panel-error', new Error(`This site issued a ${issued.scope ?? 'write'} key, not a ${asked} key. Revoke "${issued.label || issued.key_prefix}" below.`))
-        // The list shows the unwanted key to revoke; a failure to refresh it must not hide the message.
-        await loadKeys().catch(() => {})
-        $('panel-error').hidden = false
+        const mismatch = `This site issued a ${issued.scope ?? 'write'} key, not a ${asked} key.`
+        let outcome
+        try {
+          await api(`/api/setup/keys/${encodeURIComponent(issued.id)}/revoke`, { method: 'POST' })
+          outcome = 'The unwanted key was revoked.'
+        } catch (e) {
+          outcome = `Revocation could not be confirmed (${e.message}). Check “${issued.label || issued.key_prefix || issued.id}” in the key list and revoke it if active.`
+        }
+        try { await loadKeys() }
+        catch (e) { outcome += ` The key list could not refresh (${e.message}). Reload the setup page to check it.` }
+        showError('panel-error', new Error(`${mismatch} ${outcome}`))
         return
       }
       issuedId = issued.id

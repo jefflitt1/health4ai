@@ -26,11 +26,12 @@ export function generateDeviceKey(scope: KeyScope): NewDeviceKey {
 
 /**
  * A write key's hash is the SHA-256 of the key, as it was before scopes. A read key's hash is
- * taken over a "read:" prefix, so code from before scopes, which looks keys up by the plain hash
- * (a deploy rolled back past this change, say), can never accept a read key as a write key.
+ * tagged in storage so a legacy lookup producing a bare SHA-256 digest cannot match it.
+ * Keep the original scoped hash input for migration of existing read keys.
  */
 export function hashDeviceKey(plaintext: string, scope: KeyScope): string {
-  return createHash('sha256').update(scope === 'read' ? `read:${plaintext}` : plaintext, 'utf8').digest('hex')
+  const digest = createHash('sha256').update(scope === 'read' ? `read:${plaintext}` : plaintext, 'utf8').digest('hex')
+  return scope === 'read' ? `read:${digest}` : digest
 }
 
 /**

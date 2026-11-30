@@ -12,7 +12,7 @@ class Element {
   setAttribute(k: string, v: string) { this.attributes.set(k, v) }
   removeAttribute(k: string) { this.attributes.delete(k) }
 }
-function fixture() {
+function fixture(failCleanup = false) {
   const elements = new Map<string, Element>()
   const get = (id: string) => {
     if (!elements.has(id)) elements.set(id, new Element())
@@ -34,6 +34,7 @@ function fixture() {
     document: { getElementById: get, createElement: () => new Element(), addEventListener() {} },
     location: { origin: 'https://fixture.invalid' }, confirm: () => true, setTimeout,
     fetch: async (path: string, init: { method?: string }) => {
+      if (failCleanup && (path.endsWith('/revoke') || init.method !== 'POST')) throw new Error('offline')
       if (path.endsWith('/revoke')) {
         keys.find(k => path.includes(k.id))!.revoked_at = 'now'
         return { status: 204 }
@@ -49,7 +50,7 @@ function fixture() {
       return { status: 200, ok: true, json: async () => ({ keys, person_id: 'fixture' }) }
     },
   })
-  return { get, posts: () => posts, bodies, answerWithoutScope: () => { withoutScope = true }, hold: () => { holdIssue = true }, release: () => release!(),
+  return { get, keys, posts: () => posts, bodies, answerWithoutScope: () => { withoutScope = true }, hold: () => { holdIssue = true }, release: () => release!(),
     revoke: async (index: number) => {
       const row = get('keys').children[index]
       await row.children[3].children[0].onclick!()
@@ -116,4 +117,16 @@ test('a key issued with another scope than the one picked is not shown, and the 
   expect(f.get('new-key-value').textContent).toBe('')
   expect(f.get('panel-error').hidden).toBe(false)
   expect(f.get('panel-error').textContent).toContain('not a read key')
+  expect(f.keys.find(k => k.id === 'issued')?.revoked_at).toBe('now')
+})
+
+test('a cleanup outage keeps the scope warning and gives a recovery action', async () => {
+  const f = fixture(true)
+  f.get('scope').value = 'read'
+  f.answerWithoutScope()
+  await f.get('issue-btn').onclick!()
+  const message = f.get('panel-error').textContent
+  expect(message).toContain('Revocation could not be confirmed')
+  expect(message).toContain('Reload the setup page')
+  expect(f.get('new-key-value').textContent).toBe('')
 })
