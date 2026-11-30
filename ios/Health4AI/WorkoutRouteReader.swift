@@ -2,9 +2,13 @@ import HealthKit
 import CoreLocation
 
 enum WorkoutRouteReader {
-    static func requestPermission() async throws {
+    static func requestPermission(
+        authorize: (Set<HKSampleType>, Set<HKObjectType>) async throws -> Void = { share, read in
+            try await HealthKitManager.shared.store.requestAuthorization(toShare: share, read: read)
+        }
+    ) async throws {
         // Only called from the separate user-operated route switch.
-        try await HealthKitManager.shared.store.requestAuthorization(toShare: [], read: [HKSeriesType.workoutRoute()])
+        try await authorize([], [HKObjectType.workoutType(), HKSeriesType.workoutRoute()])
     }
 
     static func routes(workout: HKWorkout) async throws -> [HKWorkoutRoute] {
