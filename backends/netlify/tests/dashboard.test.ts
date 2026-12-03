@@ -309,8 +309,11 @@ describe('series', () => {
     // Other data arrives, but this metric never has: most likely not shared with health4ai.
     expect(series(body, 'steps').note).toBe(`Nothing has arrived for steps yet. Please ${enable}`)
     // A Watch-only metric says where it comes from.
-    expect(series(body, 'stand').note).toBe(`Nothing has arrived for stand hours yet. It comes from an Apple Watch: if you wear one, ${enable}`)
-    expect(series(body, 'wrist_temp').note).toBe(`Nothing has arrived for wrist temperature yet. It comes from an Apple Watch: if you wear one, ${enable}`)
+    expect(series(body, 'resting_hr').note).toBe(`Nothing has arrived for resting heart rate yet. It comes from an Apple Watch. If you wear one, ${enable}`)
+    // One the app sends only with its "All supported Health data" choice says so too.
+    const allData = 'The app sends it only when its Health data choice is “All supported Health data”; if it is,'
+    expect(series(body, 'stand').note).toBe(`Nothing has arrived for stand hours yet. It comes from an Apple Watch. ${allData} ${enable}`)
+    expect(series(body, 'wrist_temp').note).toBe(`Nothing has arrived for wrist temperature yet. It comes from an Apple Watch. ${allData} ${enable}`)
     // Recorded before this period, just not in it.
     expect(series(body, 'weight')).toMatchObject({ points: [], note: 'Nothing recorded in this period.' })
     expect(series(body, 'hrv').note).toBeUndefined()

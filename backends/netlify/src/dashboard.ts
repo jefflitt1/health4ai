@@ -99,6 +99,12 @@ const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.l
 
 /** Metrics only an Apple Watch (or a similar wearable) records. */
 const WATCH_ONLY = new Set([STAND, HRV, RESTING_HR, WRIST_TEMP])
+/**
+ * Metrics the app sends only with its "All supported Health data" choice, not with "Core activity,
+ * sleep & recovery" (HealthKitManager.essentialSampleTypes in the iOS app).
+ */
+const NOT_ESSENTIAL = new Set([STAND, WEIGHT, WRIST_TEMP])
+const ALL_DATA = '“All supported Health data”'
 const NO_DATA_YET = 'No Health data has arrived yet. The first import from the iPhone may still be running.'
 const ENABLE_IT = 'check that it is turned on for health4ai in Settings → Privacy & Security → Health.'
 
@@ -120,9 +126,12 @@ async function noteFor(ctx: ToolContext, metricType: string, title: string, poin
   if (ever) return 'Nothing recorded in this period.'
   if (!has_any) return NO_DATA_YET
   const what = title.toLowerCase()
-  return WATCH_ONLY.has(metricType)
-    ? `Nothing has arrived for ${what} yet. It comes from an Apple Watch: if you wear one, ${ENABLE_IT}`
-    : `Nothing has arrived for ${what} yet. Please ${ENABLE_IT}`
+  const watch = WATCH_ONLY.has(metricType) ? ' It comes from an Apple Watch.' : ''
+  return NOT_ESSENTIAL.has(metricType)
+    ? `Nothing has arrived for ${what} yet.${watch} The app sends it only when its Health data choice is ${ALL_DATA}; if it is, ${ENABLE_IT}`
+    : watch
+      ? `Nothing has arrived for ${what} yet.${watch} If you wear one, ${ENABLE_IT}`
+      : `Nothing has arrived for ${what} yet. Please ${ENABLE_IT}`
 }
 
 async function dailySeries(ctx: ToolContext, period: Period, metricType: string, key: string, title: string, unit: string,
