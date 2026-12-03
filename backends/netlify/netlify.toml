@@ -1,7 +1,7 @@
 # Netlify backend for health4ai. Set this directory as the site's base directory.
 [build]
-  publish = "public"
-  command = "pnpm run typecheck && pnpm test"
+  publish = "dist"
+  command = "pnpm run typecheck && pnpm test && pnpm run build"
 
 # Netlify's build reads this, not mise.toml; keep the two in step.
 [build.environment]
@@ -13,5 +13,5 @@
     X-Robots-Tag = "noindex"
     Referrer-Policy = "no-referrer"
     X-Content-Type-Options = "nosniff"
-    # The setup page takes the setup secret; no other site may frame it.
+    # The setup page takes the setup secret and the dashboard a read key; no other site may frame them.
     Content-Security-Policy = "frame-ancestors 'none'"
