@@ -44,7 +44,7 @@ $('unlock-form').onsubmit = async (e) => {
   key = typed
   $('unlock-btn').setAttribute('disabled', '')
   try {
-    await loadCharts()
+    if (!await loadCharts()) return
     $<HTMLInputElement>('key').value = ''
     $('unlock-error').hidden = true
     $('unlock').hidden = true
@@ -62,6 +62,8 @@ $('unlock-form').onsubmit = async (e) => {
 
 function lock(message?: string) {
   key = ''
+  // A load still on its way must not refill the page after it is locked.
+  latestRequest++
   freeCharts()
   freeTrend()
   lastSeries = null
@@ -166,16 +168,26 @@ function freeTrend() {
   freeTrendChart = () => {}
 }
 
-async function loadCharts() {
+/**
+ * Loads the charts for the period shown, unless they are loaded already. False when a newer load or
+ * a Lock replaced this one while it waited: its answer, or its error, is then thrown away.
+ */
+async function loadCharts(): Promise<boolean> {
   const asked = periodQuery(period)
-  if (loadedFor === asked && lastSeries) return
+  if (loadedFor === asked && lastSeries) return true
   // Only the newest request may render: a slow 365-day answer must not replace a newer 30-day one.
   const request = ++latestRequest
   const status = $('charts-status')
   status.textContent = 'Loading…'
   status.hidden = false
-  const data = await fetchDashboard(period)
-  if (request !== latestRequest) return
+  let data: Awaited<ReturnType<typeof fetchDashboard>>
+  try {
+    data = await fetchDashboard(period)
+  } catch (err) {
+    if (request !== latestRequest) return false
+    throw err
+  }
+  if (request !== latestRequest) return false
   freeCharts()
   status.hidden = true
   siteZone = data.time_zone
@@ -186,6 +198,7 @@ async function loadCharts() {
   // Nothing synced at all: one card says what to do, in place of a grid of empty charts.
   $('first-run').hidden = firstDate !== null
   if (firstDate !== null) for (const s of lastSeries) chartFrees.push(renderSeries($('charts'), s))
+  return true
 }
 
 /** The dashboard, or one trend (#trend/<key>), by the location hash. */
@@ -200,8 +213,8 @@ async function route() {
     $('trend-status').textContent = 'Loading…'
     $('trend-status').hidden = false
   }
-  await loadCharts()
-  if (trend === null) return
+  if (!await loadCharts() || trend === null) return
+  freeTrend()
   const s = lastSeries?.find((x) => x.key === trend)
   $('trend-status').hidden = Boolean(s)
   if (!s) $('trend-status').textContent = 'There is no such chart.'

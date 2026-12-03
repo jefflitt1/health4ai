@@ -158,6 +158,9 @@ describe('who may see what', () => {
       ['HKQuantityTypeIdentifierHeartRate', 60, 'count/min', noon(3)],
     ], 'Apple Watch')
     expect((await dashboard()).body.first_date).toBe(dateOf(50))
+    // A morning Sample that is not sleep shows on its own date, not the evening before.
+    await insert(ownerId, [['HKQuantityTypeIdentifierStepCount', 10, 'count', noon(52) - 3 * H, noon(52) - 2 * H]], 'iPhone') // 09:00
+    expect((await dashboard()).body.first_date).toBe(dateOf(52))
     // Sleep from 01:00 shows on its Night, the evening before (the noon rule).
     await insert(ownerId, [['HKCategoryTypeIdentifierSleepAnalysis', 3, '', noon(55) - 11 * H, noon(55) - 9 * H]], 'Apple Watch')
     expect((await dashboard()).body.first_date).toBe(dateOf(56))
@@ -269,6 +272,13 @@ describe('series', () => {
     expect(workouts.points.reduce((n: number, p: [string, number]) => n + p[1], 0)).toBe(2)
     // Weeks start on Sunday; every point's date is a Sunday.
     expect(workouts.points.every((p: [string, number]) => new Date(`${p[0]}T12:00:00Z`).getUTCDay() === 0)).toBe(true)
+  })
+
+  test('a preset counts workouts from midnight on its first date, as the other charts count it', async () => {
+    // 00:30 UTC on the first date of the last 7 days: before this time of day, but on a date shown.
+    await insert(ownerId, [['HKWorkoutTypeIdentifier', null, '', noon(7) - 11.5 * H, noon(7) - 11 * H, { workout_type: 'walk' }]])
+    const points = series((await dashboard('days=7')).body, 'workouts').points as [string, number][]
+    expect(points.reduce((n, p) => n + p[1], 0)).toBe(1)
   })
 
   test('a Sunday workout starts a new week; the Saturday before belongs to the week before', async () => {

@@ -18,14 +18,13 @@ export const DASHBOARD_DAYS = [7, 30, 90, 365]
 
 /**
  * What the dashboard shows. A preset (`days`) is counted exactly as the MCP tools count their last
- * `days` days, with no end; a custom range covers its local dates `from` to `to` whole, [start, end).
- * `from` and `to` are the dates shown either way.
+ * `days` days, with no end; a custom range covers its local dates `from` to `to` whole, ending at
+ * `end`. Every chart counts from midnight on `from`.
  */
 export interface Period {
   days: number | null
   from: string
   to: string
-  start: string
   end: string | null
 }
 
@@ -40,30 +39,34 @@ export function parsePeriod(params: URLSearchParams, local: Days): Period | stri
   if (from === null && to === null) {
     const days = Number(params.get('days') ?? 30)
     if (!DASHBOARD_DAYS.includes(days)) return `days must be one of ${DASHBOARD_DAYS.join(', ')}`
-    return { days, from: addDays(today, -days), to: today, start: local.since(days), end: null }
+    return { days, from: addDays(today, -days), to: today, end: null }
   }
   if (params.has('days')) return 'Ask for days or for from and to, not both'
   if (from === null || to === null || !isPaddedIsoDate(from) || !isPaddedIsoDate(to)) return 'from and to must both be dates: YYYY-MM-DD'
   if (from > to) return 'from must not be after to'
   if (to > today) return 'to must not be after today'
   if (daysBetween(from, to) + 1 > MAX_RANGE_DATES) return `A range may span at most ${MAX_RANGE_DATES} days`
-  const [start, end] = local.localDayBoundsUtc(from, to)
-  return { days: null, from, to, start, end }
+  return { days: null, from, to, end: local.localDayBoundsUtc(from, to)[1] }
 }
 
 /**
  * The first date the Person's data shows on, from any Sample or Daily summary, or null when there is
- * none: the page's custom range starts no earlier. A Sample counts by the noon rule, so sleep that
- * began after midnight shows on its Night, the evening before.
+ * none: the page's custom range starts no earlier. A sleep Sample counts by the noon rule, so sleep
+ * that began after midnight shows on its Night, the evening before; any other Sample by its local date.
  */
 export async function firstDataDate(ctx: ToolContext): Promise<string | null> {
-  const { rows } = await ctx.db.query<{ sample: string | null; summary: string | null }>(
-    `SELECT (SELECT min(started_at)::text FROM healthkit_metrics WHERE user_id = $1) AS sample,
+  const { rows } = await ctx.db.query<{ sleep: string | null; other: string | null; summary: string | null }>(
+    `SELECT (SELECT min(started_at)::text FROM healthkit_metrics WHERE user_id = $1 AND metric_type = $2) AS sleep,
+            (SELECT min(started_at)::text FROM healthkit_metrics WHERE user_id = $1 AND metric_type <> $2) AS other,
             (SELECT min(summary_date)::text FROM healthkit_daily_summaries WHERE user_id = $1) AS summary`,
-    [ctx.userId],
+    [ctx.userId, SLEEP],
   )
-  const { sample, summary } = rows[0]
-  const dates = [sample === null ? null : ctx.days.sleepNightKey(pgTimestampMs(sample)), summary].filter((d) => d !== null)
+  const { sleep, other, summary } = rows[0]
+  const dates = [
+    sleep === null ? null : ctx.days.sleepNightKey(pgTimestampMs(sleep)),
+    other === null ? null : ctx.days.localDate(pgTimestampMs(other)),
+    summary,
+  ].filter((d) => d !== null)
   return dates.length ? dates.sort()[0] : null
 }
 
@@ -94,6 +97,7 @@ const WEIGHT = 'HKQuantityTypeIdentifierBodyMass'
 const WORKOUT = 'HKWorkoutTypeIdentifier'
 const STAND = 'HKQuantityTypeIdentifierAppleStandTime'
 const WRIST_TEMP = 'HKQuantityTypeIdentifierAppleSleepingWristTemperature'
+const SLEEP = 'HKCategoryTypeIdentifierSleepAnalysis'
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)
 
@@ -164,7 +168,8 @@ async function weightSeries(ctx: ToolContext, period: Period): Promise<Series> {
 
 /**
  * Workouts per week (weeks start on Sunday, local dates), every week in the window, zeros included.
- * Counted from every workout's start time in the period, with no row cap; the average is over the
+ * Counted from every workout that starts on the period's dates (the first one from midnight, as
+ * the other charts count it), with no row cap; the average is over the
  * period's length in weeks (a preset's days, a range's dates), so the partial weeks at either end
  * do not drag it down.
  */
@@ -173,7 +178,7 @@ async function workoutSeries(ctx: ToolContext, period: Period): Promise<Series> 
   const { rows } = await ctx.db.query<{ started_at: string }>(
     `SELECT started_at::text AS started_at FROM healthkit_metrics
       WHERE user_id = $1 AND metric_type = $2 AND started_at >= $3 AND ($4::timestamptz IS NULL OR started_at < $4)`,
-    [ctx.userId, WORKOUT, period.start, period.end],
+    [ctx.userId, WORKOUT, ctx.days.localDayBoundsUtc(period.from, period.to)[0], period.end],
   )
   const base = { key: 'workouts', title: 'Workouts', unit: 'per week', chart: 'bars' as const, per: 'week' as const }
   if (!rows.length) return { ...base, points: [], average: null, note: await noteFor(ctx, WORKOUT, base.title, []) }
