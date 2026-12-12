@@ -188,8 +188,9 @@ async function workoutSeries(ctx: ToolContext, period: Period): Promise<Series> 
     const week = sunday(ctx.days.localDate(pgTimestampMs(r.started_at)))
     if (counts.has(week)) counts.set(week, counts.get(week)! + 1)
   }
-  const days = period.days ?? daysBetween(period.from, period.to) + 1
-  return { ...base, points: [...counts], average: pyRound(rows.length / (days / 7), 1) }
+  // The workouts were counted over every date from `from` to `to`: a preset of 7 days has 8.
+  const dates = daysBetween(period.from, period.to) + 1
+  return { ...base, points: [...counts], average: pyRound(rows.length / (dates / 7), 1) }
 }
 
 /**

@@ -281,6 +281,13 @@ describe('series', () => {
     expect(points.reduce((n, p) => n + p[1], 0)).toBe(1)
   })
 
+  test('a preset\'s workout average divides by the dates it counts', async () => {
+    // "7 days" shows the 8 dates from 7 days ago to today. One workout at 00:30 UTC on each:
+    // 8 workouts over 8 dates is 8 / (8 / 7) = 7 a week.
+    await insert(ownerId, [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ['HKWorkoutTypeIdentifier', null, '', noon(k) - 11.5 * H, noon(k) - 11 * H, { workout_type: 'walk' }] as Row))
+    expect(series((await dashboard('days=7')).body, 'workouts').average).toBe(7)
+  })
+
   test('a Sunday workout starts a new week; the Saturday before belongs to the week before', async () => {
     const sunday = [1, 2, 3, 4, 5, 6, 7].find((k) => new Date(noon(k)).getUTCDay() === 0)!
     await insert(ownerId, [
@@ -301,9 +308,10 @@ describe('series', () => {
   test('the workout average is per week of the window; no workouts at all is a note, not zeros', async () => {
     expect(series((await dashboard()).body, 'workouts')).toMatchObject({ points: [], average: null })
     expect(series((await dashboard()).body, 'workouts').note).toBeTruthy()
-    // 12 workouts in the last 30 days: 12 / (30 / 7) = 2.8 a week.
+    // 12 workouts in the last 30 days, which show the 31 dates from 30 days ago to today:
+    // 12 / (31 / 7) = 2.71, so 2.7 a week.
     await insert(ownerId, Array.from({ length: 12 }, (_, i) => ['HKWorkoutTypeIdentifier', null, '', noon(2 * i + 1), noon(2 * i + 1) + H, { workout_type: 'walk' }] as Row))
-    expect(series((await dashboard()).body, 'workouts').average).toBe(2.8)
+    expect(series((await dashboard()).body, 'workouts').average).toBe(2.7)
   })
 
   test('an empty chart says why in words for the person reading it', async () => {
