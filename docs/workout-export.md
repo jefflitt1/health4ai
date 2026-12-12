@@ -35,13 +35,24 @@ refresh them after installing a build containing the change.
 The MCP `get_workouts` tool exposes `workout_uuid`, `events`, `events_total`, and
 `events_truncated`. Raw metric access also retains the metadata.
 
-## Remaining scope of GitHub #54
+## Optional exports for GitHub #54
 
-GPS routes, exact sample-to-workout associations, cadence derivation, and FIT
-files are not included. Routes need a separate optional read permission and a
-bounded storage/pagination design, not a large metadata blob. Time overlap alone
-must not be presented as an exact HealthKit association. Running dynamics already
-sync as separate quantity samples when the user enables those Health types.
+In builds with **Workout details**, you can manually export details or GPS
+routes for a selected run. Both options are off by default and independent of
+workout event sync. Each requires its own
+[Supabase extension](workout-detail-deployment.md). To query an export,
+enable the corresponding feature in your MCP server too.
+
+- **Details.** The export uses HealthKit's links to the run for heart rate,
+  running dynamics and steps within your existing Health permissions. Time
+  overlap alone cannot establish a link. For eligible step samples,
+  `get_workout_details` estimates the average step rate over each sample
+  interval. These exports omit instantaneous cadence and FIT files.
+- **[GPS routes](workout-route-wire-v1.md).** Turning on **Allow manual route
+  export** checks server support and requests separate read-only HealthKit
+  permission. To send the route, tap **Export selected run’s route**. Request
+  splits with `get_workout_routes` using `splits="km"` or `splits="mi"` without
+  a cursor. The calculation uses the whole exported route.
 
 Apple's event semantics:
 https://developer.apple.com/documentation/healthkit/hkworkoutevent
