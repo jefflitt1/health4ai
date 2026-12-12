@@ -39,15 +39,15 @@ The MCP `get_workouts` tool exposes `workout_uuid`, `events`, `events_total`, an
 
 In builds with **Workout details**, you can manually export details or GPS
 routes for a selected run. Both options are off by default and independent of
-workout event sync. Each requires its own
-[Supabase extension](workout-detail-deployment.md). To query an export,
-enable the corresponding feature in your MCP server too.
+workout event sync. Each requires its own Supabase extension. To query an
+export, enable the corresponding feature in your MCP server too.
 
-- **Details.** The export uses HealthKit's links to the run for heart rate,
-  running dynamics and steps within your existing Health permissions. Time
-  overlap alone cannot establish a link. For eligible step samples,
-  `get_workout_details` estimates the average step rate over each sample
-  interval. These exports omit instantaneous cadence and FIT files.
+- **[Details](workout-detail-wire-v1.md).** Within your existing Health
+  permissions, the export includes heart rate, running dynamics and steps
+  that HealthKit links to the run. Time overlap alone cannot establish a link.
+  For eligible step samples, `get_workout_details` estimates the average step
+  rate over each sample interval. These exports omit instantaneous cadence
+  and FIT files.
 - **[GPS routes](workout-route-wire-v1.md).** Turning on **Allow manual route
   export** checks server support and requests separate read-only HealthKit
   permission. To send the route, tap **Export selected run’s route**. Request
