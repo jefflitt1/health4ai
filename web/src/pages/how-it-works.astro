@@ -23,8 +23,8 @@ import TrackerFlow from '../components/TrackerFlow.astro';
     <p class="text-neutral-400 text-sm leading-relaxed mb-12">
       Apple has no server-side HealthKit API: there is no webhook, no OAuth flow, no REST endpoint that lets a remote
       server pull your health data. health4.ai solves this with a free iOS app that moves HealthKit data to a
-      destination you own: a Google Sheet in your own Google Drive (the easiest option), or your own Postgres/Supabase
-      database for power users. There is no health4.ai account and no health4.ai server, so your data never touches us.
+      destination you own: a Google Sheet in your own Google Drive (the easiest option), or your own Postgres
+      database on Supabase or on your own Netlify site for power users. There is no health4.ai account and no health4.ai server, so your data never touches us.
     </p>
 
     <TrackerFlow />
@@ -38,13 +38,13 @@ import TrackerFlow from '../components/TrackerFlow.astro';
           <li>Download <a href="https://apps.apple.com/app/health4ai/id6783074944" class="text-green-400 hover:underline" target="_blank" rel="noopener">health4.ai from the App Store</a> (free).</li>
           <li>Choose <strong class="text-neutral-300">Save to Google Sheets</strong> and sign in with Google. The app creates one spreadsheet in your Drive, with one row per day: steps, sleep, heart rate, HRV, workouts and more. It uses the narrow <code class="text-green-300 bg-neutral-900 px-1 rounded text-xs">drive.file</code> scope, so it can only see files it creates.</li>
           <li>Allow Health access. The app syncs in the background when iOS allows it, and you can sync from the app any time. Background timing is decided by iOS.</li>
-          <li>Open the sheet in Google Drive. Share it with an AI assistant that has Google Drive access, or download it as CSV and give it to any AI assistant. Want your AI to query live data over MCP? Use the database option below.</li>
+          <li>Open the sheet in Google Drive. Share it with an AI assistant that has Google Drive access, or download it as CSV and give it to any AI assistant. Want your AI to query live data over MCP? Use a database option below.</li>
         </ol>
         <p class="text-neutral-500 text-xs mt-3">The in-app setup checklist, Sync History, and Your Sources screen (every device and app writing to Health) help you confirm it is working. If iOS shares only recent Health data, the app tells you.</p>
       </div>
 
       <h2 class="text-green-400 font-semibold text-base mb-2">Power users: your own database</h2>
-      <p class="text-neutral-400 text-sm leading-relaxed mb-6">Want every HealthKit sample, queryable by any MCP client? Send data to a Postgres/Supabase database you own instead. Steps 1 to 5 below are for this option; you do not need them for Google Sheets.</p>
+      <p class="text-neutral-400 text-sm leading-relaxed mb-6">Want every HealthKit sample, queryable by any MCP client? Send data to a Postgres database you own instead. Steps 1 to 5 below set up a Supabase project; you do not need them for Google Sheets. For a Netlify site, follow the <a href="/setup/" class="text-green-400 hover:underline">Netlify steps on the setup page</a>.</p>
 
       <div class="space-y-8">
 
@@ -61,7 +61,7 @@ import TrackerFlow from '../components/TrackerFlow.astro';
 supabase functions deploy healthkit-ingest \
   --project-ref &lt;ref&gt; --no-verify-jwt
 # 3. Authentication → Users → add the user you will sign in as</code></pre>
-            <p class="text-neutral-500 text-xs mt-2">Supabase only: the app signs in with Supabase Auth and writes through a Supabase Edge Function. <a href="/schema.sql" class="text-green-400 hover:underline">Download schema.sql</a> · <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" class="text-green-400 hover:underline">Full setup guide</a></p>
+            <p class="text-neutral-500 text-xs mt-2">Supabase option: the app signs in with Supabase Auth and writes through a Supabase Edge Function. <a href="/schema.sql" class="text-green-400 hover:underline">Download schema.sql</a> · <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" class="text-green-400 hover:underline">Full setup guide</a></p>
           </div>
         </div>
 
@@ -164,7 +164,7 @@ cp .env.example .env
             <span class="text-neutral-600 group-open:rotate-180 transition-transform">▾</span>
           </summary>
           <p class="px-5 pb-4 text-neutral-400 text-sm leading-relaxed border-t border-neutral-800 pt-4">
-            No. The database option signs in with Supabase Auth and sends data to a Supabase Edge Function, so it needs a Supabase project you own. The Google Sheet option needs no database at all. Neon, local Docker and other plain Postgres hosts have no way to receive data from the app. <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" class="text-green-400 hover:underline">Full setup guide</a>
+            No. The app sends data to a Supabase Edge Function or to a Netlify site you deploy from the health4.ai repository, and each stores it in its own Postgres database. The Google Sheet option needs no database at all. Neon, local Docker and other plain Postgres hosts have no way to receive data from the app. <a href="/setup/" class="text-green-400 hover:underline">Netlify setup</a> · <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" class="text-green-400 hover:underline">Full setup guide</a>
           </p>
         </details>
 
@@ -174,7 +174,7 @@ cp .env.example .env
             <span class="text-neutral-600 group-open:rotate-180 transition-transform">▾</span>
           </summary>
           <p class="px-5 pb-4 text-neutral-400 text-sm leading-relaxed border-t border-neutral-800 pt-4">
-            Yes. With the database option, the MCP server is a local stdio process: point as many AI clients as you like at the same <code class="text-green-300 bg-neutral-900 px-1 rounded text-xs">main.py</code>. Add the server entry to Claude Desktop, Cursor, Continue, or any MCP-compatible client. All clients read from the same Supabase database.
+            Yes. With the database option, the MCP server is a local stdio process: point as many AI clients as you like at the same <code class="text-green-300 bg-neutral-900 px-1 rounded text-xs">main.py</code>. Add the server entry to Claude Desktop, Cursor, Continue, or any MCP-compatible client. All clients read from the same database.
           </p>
         </details>
 
@@ -223,7 +223,7 @@ cp .env.example .env
 
     <!-- Architecture (condensed) -->
     <section class="mb-14">
-      <h2 class="text-green-400 font-semibold text-base mb-4">Under the hood (database option)</h2>
+      <h2 class="text-green-400 font-semibold text-base mb-4">Under the hood (Supabase option)</h2>
       <pre class="bg-neutral-900 border border-neutral-800 rounded-lg p-5 text-xs text-green-300 leading-relaxed overflow-x-auto">iPhone (health4.ai iOS app)
   └─ HKObserverQuery ──► fires on every new HealthKit sample
   └─ BGProcessingTask ──► runs full sync while charging

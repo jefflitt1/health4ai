@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 ---
 <Layout
   title="Setup Apple Health MCP: Google Sheet in minutes, or your own database"
-  description="Apple Health MCP setup: save Health data to a Google Sheet in your own Drive in minutes, or use your own Supabase/Postgres database. Then connect Claude, Claude Code, or Cursor."
+  description="Apple Health MCP setup: save Health data to a Google Sheet in your own Drive in minutes, or use your own Postgres database on Supabase or Netlify. Then connect Claude, Claude Code, or Cursor."
 >
   <nav class="flex items-center justify-between px-6 py-5 max-w-5xl mx-auto">
     <a href="/" class="text-green-400 font-bold text-lg tracking-tight hover:opacity-80 transition-opacity">health4.ai</a>
@@ -20,7 +20,7 @@ import Layout from '../layouts/Layout.astro';
       <div class="text-green-500 text-xs font-mono mb-3 tracking-widest uppercase">Verified checklist</div>
       <h1 class="text-3xl font-bold text-white mb-4">Set up health4.ai: Google Sheet first, database if you want it</h1>
       <p class="text-neutral-400 text-sm leading-relaxed mb-3">
-        Your Apple Health data goes to a destination you own: a Google Sheet in your own Drive (the easiest option, a few minutes) or your own Supabase/Postgres database (about 15 minutes, for power users). health4.ai has no account and no server, and does not keep a copy.
+        Your Apple Health data goes to a destination you own: a Google Sheet in your own Drive (the easiest option, a few minutes) or your own Postgres database on Supabase or on your own Netlify site (about 15 minutes, for power users). health4.ai has no account and no server, and does not keep a copy.
       </p>
       <p class="text-neutral-500 text-sm leading-relaxed mb-3">
         Path: HealthKit on your iPhone → your Sheet or database → your AI in Claude, Claude Code, or Cursor.
@@ -38,20 +38,62 @@ import Layout from '../layouts/Layout.astro';
         <li><a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener" class="text-green-400 hover:underline">Download health4.ai</a> and open it.</li>
         <li>Choose <strong class="text-neutral-400 font-medium">Save to Google Sheets</strong> and sign in with Google. The app creates one spreadsheet in your Drive with one row per day (steps, sleep, heart rate, HRV, workouts and more). It uses the <code class="text-amber-400 text-xs">drive.file</code> scope, so it only sees files it creates.</li>
         <li>Allow Health access, then follow the in-app setup checklist. Sync History shows what was written and Your Sources lists every device and app writing to Health. Version 1.0.4 (in App Review) adds a <strong class="text-neutral-400 font-medium">What to save</strong> choice and an optional <a href="/blog/health4ai-1-0-4-what-to-save-sleep-stages/" class="text-green-400 hover:underline">Sleep stages tab</a>.</li>
-        <li>Open the sheet in Google Drive. Share it with an AI assistant that has Google Drive access, or download it as CSV and give it to any AI assistant. Want your AI to query live data over MCP? Use the database option below.</li>
+        <li>Open the sheet in Google Drive. Share it with an AI assistant that has Google Drive access, or download it as CSV and give it to any AI assistant. Want your AI to query live data over MCP? Use a database option below.</li>
       </ol>
       <p class="text-neutral-500 text-xs mt-4">Background sync is best-effort: iOS decides when the app runs, so tap sync in the app if you need fresh data now. If iOS shares only recent Health data, the app warns you.</p>
     </section>
 
     <section class="mb-16">
-      <h2 class="text-white font-semibold text-sm mb-2 uppercase tracking-widest">Power users: your own database</h2>
-      <p class="text-neutral-500 text-sm leading-relaxed mb-6 max-w-2xl">Skip this checklist if the Google Sheet is enough. Use it when you want every HealthKit sample in Postgres, queryable by any MCP client.</p>
+      <h2 class="text-white font-semibold text-sm mb-2 uppercase tracking-widest">Power users: your own Netlify site</h2>
+      <p class="text-neutral-500 text-sm leading-relaxed mb-6 max-w-2xl">Every HealthKit sample goes to a Postgres database on your own Netlify account, with no Supabase project. Needs health4.ai 1.0.7 or later. The <a href="https://github.com/jefflitt1/health4ai/tree/main/backends/netlify" target="_blank" rel="noopener" class="text-green-400 hover:underline">Netlify backend README</a> has the full steps.</p>
+      <ol class="space-y-6">
+        <li class="flex gap-4 items-start">
+          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">1</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-white text-sm font-medium mb-1">Deploy the site</div>
+            <p class="text-neutral-500 text-sm leading-relaxed"><a href="https://app.netlify.com/start/deploy?repository=https://github.com/jefflitt1/health4ai&base=backends/netlify" target="_blank" rel="noopener" class="text-green-400 hover:underline">Deploy to Netlify</a>. Netlify copies the repository to your GitHub account, creates the database and generates a setup secret.</p>
+          </div>
+        </li>
+        <li class="flex gap-4 items-start">
+          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">2</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-white text-sm font-medium mb-1">Read the setup secret</div>
+            <p class="text-neutral-500 text-sm leading-relaxed">In the Netlify UI, open your site, then <strong class="text-neutral-400 font-medium">Data &amp; Storage → Database</strong>, table <code class="text-amber-400 text-xs">setup_secret</code>. Only your Netlify login can read it.</p>
+          </div>
+        </li>
+        <li class="flex gap-4 items-start">
+          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">3</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-white text-sm font-medium mb-1">Issue a Device key</div>
+            <p class="text-neutral-500 text-sm leading-relaxed">Open your site, unlock it with the setup secret and issue a Device key with the Write scope.</p>
+          </div>
+        </li>
+        <li class="flex gap-4 items-start">
+          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">4</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-white text-sm font-medium mb-1">Connect the app</div>
+            <p class="text-neutral-500 text-sm leading-relaxed">In the app, choose <strong class="text-neutral-400 font-medium">Your Netlify site</strong> on the Connect tab. Paste the site URL and the Device key, then start sync.</p>
+          </div>
+        </li>
+        <li class="flex gap-4 items-start">
+          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">5</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-white text-sm font-medium mb-1">Point MCP at your site's database</div>
+            <p class="text-neutral-500 text-sm leading-relaxed">Set <code class="text-amber-400 text-xs">HEALTHKIT_USER_ID</code> to the person ID on the setup page, and <code class="text-amber-400 text-xs">DATABASE_URL</code> to the connection string from Data &amp; Storage → Database. Then install the MCP server and connect Claude or Cursor as in steps 5 and 7 of the Supabase checklist below.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="mb-16">
+      <h2 class="text-white font-semibold text-sm mb-2 uppercase tracking-widest">Power users: your own Supabase database</h2>
+      <p class="text-neutral-500 text-sm leading-relaxed mb-6 max-w-2xl">Skip this checklist if the Google Sheet or your Netlify site is enough. Use it when you want every HealthKit sample in Postgres, queryable by any MCP client.</p>
       <ol class="space-y-6">
         <li class="flex gap-4 items-start">
           <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">1</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Create a Supabase project</div>
-            <p class="text-neutral-500 text-sm leading-relaxed">Free tier at <a href="https://supabase.com" target="_blank" rel="noopener" class="text-green-400 hover:underline">supabase.com</a>. The database option needs Supabase Auth + Edge Functions: plain Postgres alone is not enough.</p>
+            <p class="text-neutral-500 text-sm leading-relaxed">Free tier at <a href="https://supabase.com" target="_blank" rel="noopener" class="text-green-400 hover:underline">supabase.com</a>. This option needs Supabase Auth + Edge Functions: plain Postgres alone is not enough.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
