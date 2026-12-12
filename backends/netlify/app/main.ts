@@ -1,12 +1,12 @@
 // The dashboard page (/dashboard/): unlocked with a read Device key, it shows the Person's daily
 // trends from /api/dashboard over a chosen period, and one trend in full at #trend/<key>. The key
-// lives only in a variable, as the setup page keeps the setup secret: reloading or closing the tab
-// locks the page again.
+// stays in this tab's sessionStorage (key-store.ts) until the tab closes or Lock is pressed.
 
 import { renderSeries, type Series } from './charts.ts'
 import { addDays, type Period, periodFromQuery, periodLabel, periodQuery, rangeProblem, todayIn, trendFromHash } from './format.ts'
 import { renderTrend } from './trend.ts'
 import { viewHead } from './dom.ts'
+import { forgetKey, saveKey, savedKey, tabStorage } from './key-store.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const RANGES = [7, 30, 90, 365]
@@ -37,14 +37,13 @@ async function fetchDashboard(p: Period): Promise<{ series: Series[]; first_date
 
 // --- Unlock and lock -------------------------------------------------------
 
-$('unlock-form').onsubmit = async (e) => {
-  e.preventDefault()
-  const typed = $<HTMLInputElement>('key').value.trim()
-  if (!typed) return
+/** Opens the dashboard with `typed`, typed now or saved by an earlier page in this tab. */
+async function unlock(typed: string) {
   key = typed
   $('unlock-btn').setAttribute('disabled', '')
   try {
     if (!await loadCharts()) return
+    saveKey(tabStorage(), key)
     $<HTMLInputElement>('key').value = ''
     $('unlock-error').hidden = true
     $('unlock').hidden = true
@@ -53,6 +52,8 @@ $('unlock-form').onsubmit = async (e) => {
     await route()
   } catch (err) {
     key = ''
+    // A refused key is dropped; after any other error a reload tries the saved key again.
+    if (err instanceof Unauthorized) forgetKey(tabStorage())
     $('unlock-error').textContent = err instanceof Error ? err.message : String(err)
     $('unlock-error').hidden = false
   } finally {
@@ -60,8 +61,15 @@ $('unlock-form').onsubmit = async (e) => {
   }
 }
 
+$('unlock-form').onsubmit = async (e) => {
+  e.preventDefault()
+  const typed = $<HTMLInputElement>('key').value.trim()
+  if (typed) await unlock(typed)
+}
+
 function lock(message?: string) {
   key = ''
+  forgetKey(tabStorage())
   // A load still on its way must not refill the page after it is locked.
   latestRequest++
   freeCharts()
@@ -245,3 +253,7 @@ addEventListener('click', (e) => {
   if (location.hash) location.hash = ''
   else scrollTo(0, 0)
 })
+
+// A key saved by an earlier page in this tab opens the dashboard without asking again.
+const saved = savedKey(tabStorage())
+if (saved) void unlock(saved)
