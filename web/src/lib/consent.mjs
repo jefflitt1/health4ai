@@ -107,6 +107,16 @@ function loadPostHog(win, doc, { key, host }, permitted) {
     loaded: (ph) => {
       if (!permitted()) { ph.opt_out_capturing(); return; }
       ph.register({ site: 'health4ai' }); ph.capture('$pageview');
+      // Measure both in-article links, never the site navigation or any link text.
+      if (win.location.pathname === '/blog/apple-health-export-only-30-days-ios-27/') {
+        for (const link of doc.querySelectorAll('article a[href="/setup/"]')) {
+          link.addEventListener('click', (event) => {
+            if (!event.defaultPrevented && permitted()) {
+              ph.capture('guide_setup_click', {}, { transport: 'sendBeacon', send_instantly: true });
+            }
+          });
+        }
+      }
     },
   });
 }

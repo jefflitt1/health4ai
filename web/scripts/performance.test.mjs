@@ -6,6 +6,15 @@ import { resolve } from 'node:path';
 const root = resolve(process.env.PERF_DIST || 'dist');
 const html = (route) => readFileSync(resolve(root, route, 'index.html'), 'utf8');
 
+test('export troubleshooting leads to both setup options before the checklist', () => {
+  const article = html('blog/apple-health-export-only-30-days-ios-27');
+  const start = article.indexOf('What health4ai does about it');
+  const end = article.indexOf('A quick checklist', start);
+  assert.ok(start > 0 && end > start);
+  assert.match(article.slice(start, end), /<a [^>]*href="\/setup\/"[^>]*>Set up Google Sheets or a database<\/a>/);
+  assert.ok(html('setup').includes('Save to Google Sheets'));
+});
+
 for (const route of ['', 'blog', 'blog/apple-health-data-schema']) {
   test(`optimized logo is wired into ${route || '/'}`, () => {
     const page = html(route);

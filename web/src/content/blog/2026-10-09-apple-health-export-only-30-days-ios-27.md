@@ -41,7 +41,9 @@ Nothing here is specific to one product. Any app that reads HealthKit can hit th
 
 ## What health4ai does about it
 
-health4ai moves Health data to a Google Sheet in your own Drive or to your own Postgres or Supabase database. Because limited access makes data look missing, the app handles it in two ways.
+health4ai moves Health data to a Google Sheet in your own Drive or to your own Supabase database. [Set up Google Sheets or a database](/setup/) before your first sync.
+
+Limited access can make data look missing. The app handles it in two ways.
 
 **It warns you.** Since version 1.0.1, health4ai tells you when iOS is sharing only recent Health data, so you do not have to guess from the dates.
 
