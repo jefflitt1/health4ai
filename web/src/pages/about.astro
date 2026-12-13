@@ -17,7 +17,7 @@ import Layout from '../layouts/Layout.astro';
       <p class="text-neutral-400 text-sm leading-relaxed">
         health4.ai is a free iOS app that moves Apple Health data to a destination you
         own: a Google Sheet in your own Google Drive (one row per day, the easiest option),
-        or your own Postgres/Supabase database (every HealthKit sample, for power users).
+        or your own Postgres database on Supabase or on a Netlify site (every HealthKit sample, for power users).
         An open-source MCP (Model Context Protocol) server and in-app Connect Your AI
         config (database option) let Claude, ChatGPT, Cursor, and other MCP-compatible clients use that
         data. Background sync is best-effort, since iOS decides when the app runs, and
@@ -40,8 +40,9 @@ import Layout from '../layouts/Layout.astro';
       <h2 class="text-white font-semibold text-base mb-3">How data flows</h2>
       <p class="text-neutral-400 text-sm leading-relaxed">
         The iPhone app sends data directly to a Google Sheet in the user's own Drive
-        (Google scope drive.file, so the app only sees files it creates), or to a Supabase
-        project the user owns via a Supabase Edge Function. For the database option, the
+        (Google scope drive.file, so the app only sees files it creates), to a Supabase
+        project the user owns via a Supabase Edge Function, or to the user's own Netlify site.
+        For the database option, the
         MCP server (FastMCP, Python) reads from that database and answers tool calls from
         Claude, Cursor, or any other MCP client. There is no health4.ai account and no
         health4.ai server, and health4.ai never receives, stores, or has access to a
