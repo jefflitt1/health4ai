@@ -10,5 +10,5 @@
     "allowJs": true,
     "types": ["node"]
   },
-  "include": ["src", "tests", "netlify/functions", "scripts", "public", "cpap"]
+  "include": ["src", "tests", "netlify/functions", "scripts", "public", "cpap", "app", "vite.config.ts", "vitest.config.ts"]
 }
