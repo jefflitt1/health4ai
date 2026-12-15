@@ -7,9 +7,9 @@ tags: ["release", "google-sheets", "sleep", "healthkit", "health4ai"]
 draft: false
 ---
 
-health4ai 1.0.4 has been submitted to the App Store and is in App Review. It is not available yet, and Apple decides when it goes live. This post describes what is in it so you know what to expect. The App Store listing is the place to check whether it has shipped.
+**Update (December 2026):** 1.0.4 has shipped, and later versions have followed. Everything described below is live in the current App Store release. The next paragraph is the original October announcement.
 
-**Update (December 2026):** 1.0.4 has shipped, and later versions have followed. Everything described below is live in the current App Store release.
+health4ai 1.0.4 has been submitted to the App Store and is in App Review. It is not available yet, and Apple decides when it goes live. This post describes what is in it so you know what to expect. The App Store listing is the place to check whether it has shipped.
 
 health4ai is a free iOS app that writes your Apple Health data to a Google Sheet in your own Google Drive, or to a database you own. Version 1.0.4 is about the Google Sheet.
 
