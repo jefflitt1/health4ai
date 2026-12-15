@@ -37,13 +37,26 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
-function fixture(stored: StoredClocks | null | (() => Promise<StoredClocks | null>) = { clocks: [], unrecorded: false }) {
+/** This tab's sessionStorage, as a Map. */
+function tabStorage(items = new Map<string, string>()) {
+  return { items, getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => { items.set(k, v) }, removeItem: (k: string) => { items.delete(k) } }
+}
+
+function fixture(stored: StoredClocks | null | (() => Promise<StoredClocks | null>) = { clocks: [], unrecorded: false },
+  tab: { storage?: ReturnType<typeof tabStorage>; refuse?: boolean; offline?: boolean; confirmLock?: boolean; holdUpload?: boolean } = {}) {
   const elements = new Map<string, Element>()
   const get = (id: string) => {
     if (!elements.has(id)) elements.set(id, new Element())
     return elements.get(id)!
   }
   const uploaded: unknown[][] = []
+  const secretsSent: string[] = []
+  let reloads = 0
+  const confirms: string[] = []
+  const pageshow: ((e: { persisted: boolean }) => void)[] = []
+  let finishUpload = () => {}
+  // As in the page's HTML, the panel starts hidden.
+  get('panel').hidden = true
   const script = readFileSync('public/cpap.html', 'utf8').split('<script type="module">')[1].split('</script>')[0]
     .replace(/^\s*import .* from '\.\/cpap\.js'\s*$/m, '')
   vm.runInNewContext(script, {
@@ -52,7 +65,16 @@ function fixture(stored: StoredClocks | null | (() => Promise<StoredClocks | nul
     // This computer's zone, whatever the machine running the tests is set to.
     Intl: { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: 'America/Toronto' }) }) },
     // GET /api/setup/cpap-clock answers with the clocks earlier imports used.
-    fetch: async (url: string) => {
+    location: { reload: () => { reloads++ } },
+    confirm: (text: string) => { confirms.push(text); return tab.confirmLock ?? true },
+    addEventListener: (type: string, f: (e: { persisted: boolean }) => void) => { if (type === 'pageshow') pageshow.push(f) },
+    ...(tab.storage ? { sessionStorage: tab.storage } : {}),
+    fetch: async (url: string, init?: { headers?: Record<string, string> }) => {
+      if (url === '/api/setup') {
+        secretsSent.push(init?.headers?.['X-Setup-Secret'] ?? '')
+        if (tab.offline) throw new TypeError('Failed to fetch')
+        return tab.refuse ? { ok: false, status: 403, json: async () => ({ error: 'Wrong setup secret' }) } : { ok: true, status: 200, json: async () => ({ person_id: 'fixture' }) }
+      }
       const response = typeof stored === 'function' ? await stored() : stored
       return { ok: url === '/api/setup/cpap-clock' && response !== null, json: async () => response }
     },
@@ -75,7 +97,10 @@ function fixture(stored: StoredClocks | null | (() => Promise<StoredClocks | nul
         stats: { nights: 1, events: 0, leakMinutes: 0, stubSessions: 0, droppedEvents: 0, droppedLeakFiles: 0, unreadable: [], skippedSummaries: [] } }
     },
     sameClock,
-    uploadSamples: async (samples: unknown[]) => { uploaded.push(samples); return { inserted: samples.length, batches: 1 } },
+    uploadSamples: async (samples: unknown[]) => {
+      if (tab.holdUpload) await new Promise<void>((r) => { finishUpload = r })
+      uploaded.push(samples); return { inserted: samples.length, batches: 1 }
+    },
   })
   const pick = (...files: ReturnType<typeof file>[]) => { get('folder').files = files; return get('folder').onchange!() }
   const typeClock = (clock: string) => {
@@ -86,7 +111,8 @@ function fixture(stored: StoredClocks | null | (() => Promise<StoredClocks | nul
     typeClock(clock)
     return get('zone').onchange!()
   }
-  return { get, uploaded, pick, typeClock, changeClock }
+  return { get, uploaded, pick, typeClock, changeClock, secretsSent, confirms, reloads: () => reloads,
+    showPage: (persisted: boolean) => pageshow.forEach((f) => f({ persisted })), finishUpload: () => finishUpload() }
 }
 
 test('a folder picked while an earlier one is still being read is the one previewed and uploaded', async () => {
@@ -370,4 +396,100 @@ test.each([
   f.typeClock('-05:00')
   f.typeClock('')
   expect(f.get('zone-note').textContent).toBe(`Leave the field empty to use ${use}.`)
+})
+
+// The setup secret in this tab's sessionStorage, shared with the setup page. The Element stand-in's
+// value is 'UTC', so a typed secret reads as 'UTC'.
+const flush = () => new Promise((r) => setTimeout(r, 0))
+
+test('an unlock keeps the secret for this tab', async () => {
+  const storage = tabStorage()
+  const f = fixture(undefined, { storage })
+  await f.get('unlock-btn').onclick!()
+  expect(f.get('panel').hidden).toBe(false)
+  expect([...storage.items]).toEqual([['h4a-setup-secret', 'UTC']])
+})
+
+test('a secret kept by the setup page unlocks this page without typing', async () => {
+  const storage = tabStorage(new Map([['h4a-setup-secret', 'kept']]))
+  const f = fixture(undefined, { storage })
+  await flush()
+  expect(f.secretsSent).toEqual(['kept'])
+  expect(f.get('panel').hidden).toBe(false)
+})
+
+test('a kept secret the site refuses is dropped and the page asks for one', async () => {
+  const storage = tabStorage(new Map([['h4a-setup-secret', 'old']]))
+  const f = fixture(undefined, { storage, refuse: true })
+  await flush()
+  expect(f.get('panel').hidden).toBe(true)
+  expect(f.get('unlock-error').textContent).toBe('Wrong setup secret')
+  expect(storage.items.size).toBe(0)
+})
+
+test('Lock forgets the secret and reloads the page', async () => {
+  const storage = tabStorage()
+  const f = fixture(undefined, { storage })
+  await f.get('unlock-btn').onclick!()
+  await f.get('lock-btn').onclick!()
+  expect(storage.items.size).toBe(0)
+  expect(f.reloads()).toBe(1)
+})
+
+test('a kept secret is never put in the secret field, so a refused one is not typed over', async () => {
+  const storage = tabStorage(new Map([['h4a-setup-secret', 'old']]))
+  const f = fixture(undefined, { storage, refuse: true })
+  await flush()
+  expect(f.get('secret').value).toBe('UTC')
+})
+
+test('a network error keeps the secret for the next try; only a refusal drops it', async () => {
+  const storage = tabStorage(new Map([['h4a-setup-secret', 'kept']]))
+  const f = fixture(undefined, { storage, offline: true })
+  await flush()
+  expect(f.get('panel').hidden).toBe(true)
+  expect([...storage.items]).toEqual([['h4a-setup-secret', 'kept']])
+})
+
+test('Lock asks first during an upload, and does nothing if the answer is no', async () => {
+  const storage = tabStorage()
+  const f = fixture(undefined, { storage, confirmLock: false, holdUpload: true })
+  await f.get('unlock-btn').onclick!()
+  await f.pick(file('card/STR.edf', '2026-10-01'))
+  const upload = f.get('upload-btn').onclick!()
+  await flush()
+  await f.get('lock-btn').onclick!()
+  expect(f.confirms.length).toBe(1)
+  expect(f.reloads()).toBe(0)
+  expect(storage.items.size).toBe(1)
+  f.finishUpload()
+  await upload
+})
+
+test('Lock with no upload running locks without asking', async () => {
+  const storage = tabStorage()
+  const f = fixture(undefined, { storage, confirmLock: false })
+  await f.get('unlock-btn').onclick!()
+  await f.get('lock-btn').onclick!()
+  expect(f.confirms).toEqual([])
+  expect(f.reloads()).toBe(1)
+})
+
+test('a page brought back by Back after Lock on another page locks itself', async () => {
+  const storage = tabStorage()
+  const f = fixture(undefined, { storage })
+  await f.get('unlock-btn').onclick!()
+  storage.items.clear() // Lock on the setup page
+  f.showPage(true)
+  expect(f.reloads()).toBe(1)
+})
+
+test('where the browser refuses storage, Back does not reload the page', async () => {
+  const deny = () => { throw new DOMException('denied', 'SecurityError') }
+  const refused = { items: new Map<string, string>(), getItem: deny, setItem: deny, removeItem: deny }
+  const f = fixture(undefined, { storage: refused })
+  await f.get('unlock-btn').onclick!()
+  expect(f.get('panel').hidden).toBe(false)
+  f.showPage(true)
+  expect(f.reloads()).toBe(0)
 })
