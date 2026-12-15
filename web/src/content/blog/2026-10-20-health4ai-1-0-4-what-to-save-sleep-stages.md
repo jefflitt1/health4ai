@@ -1,6 +1,6 @@
 ---
 title: "health4ai 1.0.4: Choose What Goes in Your Google Sheet, Plus a Sleep Stages Tab"
-description: "health4ai 1.0.4 (submitted to App Review) lets you choose what your Google Sheet keeps, adds a Sleep stages tab, and keeps Sheets sync going when Apple Health refuses to read a day."
+description: "health4ai 1.0.4 lets you choose what your Google Sheet keeps, adds a Sleep stages tab, and keeps Sheets sync going when Apple Health refuses to read a day."
 pubDate: 2026-10-20
 slug: "health4ai-1-0-4-what-to-save-sleep-stages"
 tags: ["release", "google-sheets", "sleep", "healthkit", "health4ai"]
@@ -8,6 +8,8 @@ draft: false
 ---
 
 health4ai 1.0.4 has been submitted to the App Store and is in App Review. It is not available yet, and Apple decides when it goes live. This post describes what is in it so you know what to expect. The App Store listing is the place to check whether it has shipped.
+
+**Update (December 2026):** 1.0.4 has shipped, and later versions have followed. Everything described below is live in the current App Store release.
 
 health4ai is a free iOS app that writes your Apple Health data to a Google Sheet in your own Google Drive, or to a database you own. Version 1.0.4 is about the Google Sheet.
 

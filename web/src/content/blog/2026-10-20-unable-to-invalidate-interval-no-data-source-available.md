@@ -27,9 +27,9 @@ An app that asks for a long range in one query gets one error for the whole rang
 
 Developers report that a shorter range with the same anchor often succeeds even when the long range fails. So the practical approach is to split the range and retry the pieces, down to single days, and report the days that still fail instead of treating them as a total failure.
 
-## How health4ai 1.0.4 handles it
+## How health4ai handles it
 
-health4ai 1.0.4 is in App Review and is not available yet. When it ships, Google Sheets sync does this:
+Since version 1.0.4, Google Sheets sync does this:
 
 - It splits the range down to the days Apple Health refuses, so the other days are read normally. Only this specific error is handled this way. Any other error still fails the sync.
 - It carries on instead of stopping.
@@ -37,7 +37,7 @@ health4ai 1.0.4 is in App Review and is not available yet. When it ships, Google
 - It tries those days again on later syncs and writes them into the Sheet in place when Apple Health answers.
 - It never blanks a value your Sheet already holds. A day the Sheet never held stays empty until Apple Health answers.
 
-If you hit this error in 1.0.3 or earlier, nothing is wrong with your Sheet or your Health data. Updating to 1.0.4 once it is live is the fix.
+If you hit this error in 1.0.3 or earlier, nothing is wrong with your Sheet or your Health data. Updating to the current version is the fix.
 
 ## What you can check today
 
