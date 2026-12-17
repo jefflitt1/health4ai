@@ -149,5 +149,8 @@ mutate "append retry resends all rows" 'pending = pending.filter { !present.cont
 mutate "append 5xx not retried"        'catch let error where SheetsResponse.isServerError(error) && retries' 'catch let error where false && retries' sleep
 mutate "append retries unbounded"      'static let appendServerRetries = 2' 'static let appendServerRetries = 3' sleep
 mutate "stored keeps padding zeros"    'while out.hasSuffix("0") { out.removeLast() }' ''
+mutate "moved floor refuses rebuild"   'held < start { start = held }' 'false, held < start { start = held }' sync
+mutate "headings wait for the rebuild" 'historyVersion: progress.historyVersion) ? addedHeader : []' 'historyVersion: progress.historyVersion) ? [] : []' sync
+mutate "headings rewritten every pass" 'historyVersion: progress.historyVersion) ? addedHeader : []' 'historyVersion: progress.historyVersion) ? addedHeader : addedHeader' sync
 echo "survivors: $survivors"
 [ "$survivors" -eq 0 ]

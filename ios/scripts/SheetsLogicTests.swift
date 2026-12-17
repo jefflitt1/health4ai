@@ -126,6 +126,7 @@ check(HistoryVersion.needsRebuild(lastWrittenDay: "2026-09-30", historyVersion: 
 check(!HistoryVersion.needsRebuild(lastWrittenDay: "2026-09-30", historyVersion: HistoryVersion.current), "rebuild_not_repeated")
 check(HistoryVersion.needsRebuild(lastWrittenDay: "2026-10-02", historyVersion: 1), "rebuild_build57_sheet_once_more")
 check(HistoryVersion.needsRebuild(lastWrittenDay: "2026-10-02", historyVersion: 2), "rebuild_build58_sheet_once_more")
+check(HistoryVersion.needsRebuild(lastWrittenDay: "2026-12-16", historyVersion: 4), "rebuild_adds_food_columns_to_old_sheet")
 check(AccessLimit.widened(previous: "2026-08-22", current: nil), "access_lifted_is_widened")
 check(AccessLimit.widened(previous: "2026-08-22", current: "2026-01-01"), "access_earlier_is_widened")
 check(!AccessLimit.widened(previous: "2026-08-22", current: "2026-08-22"), "access_same_not_widened")
@@ -176,12 +177,12 @@ check(step(403, unknownReason) != .spreadsheetMissing && step(403, proxyPage) !=
 func json(_ range: String, _ rows: [[String]]) -> String {
     String(data: try! JSONSerialization.data(withJSONObject: SheetPayload.values(range: range, rows: rows)), encoding: .utf8)!
 }
-let dailyRow = ["2026-09-28", "12345", "7.50", "512", "34", "", "9", "52", "71", "48", "7.25", "8.00", "1", "45", "72.4", "48.1"]
-check(json("Daily!A7:P7", [dailyRow])
-      == #"[["2026-09-28",12345,7.5,512,34,"",9,52,71,48,7.25,8,1,45,72.4,48.1]]"#, "payload_daily_numbers_are_numbers")
-check(json("Daily!A1:P1", [["Date", "Steps", "Distance (km)"]]) == #"[["Date","Steps","Distance (km)"]]"#, "payload_header_row_stays_text")
+let dailyRow = ["2026-09-28", "12345", "7.50", "512", "34", "", "9", "52", "71", "48", "7.25", "8.00", "1", "45", "72.4", "48.1", "2318", "142.5", "80.0", "230.1", ""]
+check(json("Daily!A7:U7", [dailyRow])
+      == #"[["2026-09-28",12345,7.5,512,34,"",9,52,71,48,7.25,8,1,45,72.4,48.1,2318,142.5,80,230.1,""]]"#, "payload_daily_numbers_are_numbers")
+check(json("Daily!A1:U1", [["Date", "Steps", "Distance (km)"]]) == #"[["Date","Steps","Distance (km)"]]"#, "payload_header_row_stays_text")
 check(json("Daily!C7:I7", [["7.50", "512", "34", "", "9", "52", "71"]]) == #"[[7.5,512,34,"",9,52,71]]"#, "payload_partial_row_offsets_columns")
-check(json("Daily!A2:P3", [["2026-09-28", "none", "-3.5", "1e5", "0x10", "nan", " 7", "1,5"]])
+check(json("Daily!A2:U3", [["2026-09-28", "none", "-3.5", "1e5", "0x10", "nan", " 7", "1,5"]])
       == #"[["2026-09-28","none",-3.5,"1e5","0x10","nan"," 7","1,5"]]"#, "payload_text_in_numeric_column_kept_as_typed")
 check(json("Workouts!A:H", [["2026-09-28", "07:00", "Running", "30", "250", "5.20", "1234", "6F9619FF-8B86-D011-B42D-00CF4FC964FF"]])
       == #"[["2026-09-28","07:00","Running",30,250,5.2,"1234","6F9619FF-8B86-D011-B42D-00CF4FC964FF"]]"#, "payload_workouts_numeric_columns_only")
@@ -246,10 +247,10 @@ var cancelThrown = false
 do { _ = try await RangeSplit.run(splitDays, splittable: { $0 is Refused }) { _ -> Int in throw CancellationError() } } catch { cancelThrown = error is CancellationError }
 check(cancelThrown, "split_rethrows_cancellation")
 // Rewriting a row around refused columns: the refused cells are left out of the write.
-check(DailyColumn.rewrite(row: 7, values: (0..<16).map(String.init), refused: [1, 9]).map(\.range)
-      == ["Daily!A7:A7", "Daily!C7:I7", "Daily!K7:P7"], "rewrite_skips_refused_columns")
-check(DailyColumn.rewrite(row: 7, values: (0..<16).map(String.init), refused: []).map(\.range) == ["Daily!A7:P7"], "rewrite_whole_row_when_none_refused")
-check(DailyColumn.rewrite(row: 7, values: (0..<16).map(String.init), refused: [15]).map(\.rows) == [[(0..<15).map(String.init)]], "rewrite_values_match_columns")
+check(DailyColumn.rewrite(row: 7, values: (0..<21).map(String.init), refused: [1, 9]).map(\.range)
+      == ["Daily!A7:A7", "Daily!C7:I7", "Daily!K7:U7"], "rewrite_skips_refused_columns")
+check(DailyColumn.rewrite(row: 7, values: (0..<21).map(String.init), refused: []).map(\.range) == ["Daily!A7:U7"], "rewrite_whole_row_when_none_refused")
+check(DailyColumn.rewrite(row: 7, values: (0..<21).map(String.init), refused: [20]).map(\.rows) == [[(0..<20).map(String.init)]], "rewrite_values_match_columns")
 
 // A one-day retry of a day still refused: reported, never thrown (that failed every pass).
 let oneDay = try? await RangeSplit.run([badDay], splittable: { $0 is Refused }) { _ -> Int in throw Refused() }

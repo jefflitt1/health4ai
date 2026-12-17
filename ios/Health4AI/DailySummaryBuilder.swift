@@ -36,7 +36,8 @@ enum SheetLayout {
         ["Date", "Steps", "Distance (\(u.distanceLabel))", "Active energy (kcal)", "Exercise (min)",
          "Stand hours", "Flights climbed", "Resting HR (bpm)", "Avg HR (bpm)", "HRV (ms)",
          "Sleep (h)", "In bed (h)", "Workouts", "Workout time (min)",
-         "Weight (\(u.massLabel))", "VO2 max (mL/kg/min)"]
+         "Weight (\(u.massLabel))", "VO2 max (mL/kg/min)", "Dietary energy (kcal)",
+         "Protein (g)", "Total fat (g)", "Total carbs (g)", "Dietary fiber (g)"]
     }
 
     static func workoutsHeader(_ u: SheetUnits) -> [String] {
@@ -53,11 +54,12 @@ enum SheetLayout {
          ["Resting HR / Avg HR / HRV", "Averages of the day's readings. HRV is SDNN in milliseconds."],
          ["Sleep / In bed", "The night ending on this date (noon to noon), with overlapping devices counted once."],
          ["Weight / VO2 max", "Most recent reading that day."],
+         ["Dietary energy / Protein / Total fat / Total carbs / Dietary fiber", "Totals of the food logged that day, from any app that shares it with Health."],
          ["Blank cell", "No data that day. Blank never means zero."],
          ["Workouts tab", "One row per workout. Workout ID is how health4ai avoids duplicates; please leave it."],
          ["Sleep stages tab", "Added when you choose it in the app. One row per sleep record: each stretch of in bed, awake, core, deep or REM, with its start and end. Night is the date you woke up, the same night as the Daily tab's Sleep column. Records from every device are listed, so a night tracked by a Watch and a ring appears twice; the Daily tab counts it once. \"Asleep (no stage)\" is sleep recorded before stages existed. Record ID is how health4ai avoids duplicates; please leave it."],
-         ["Units", "Distance in \(u.distanceLabel), weight in \(u.massLabel), energy in kcal."],
-         ["Rebuilds", "After some updates health4ai rebuilds the Daily tab from your Health data: it rewrites the data rows in columns A to P, so anything typed into them is replaced, and dated rows left below the rebuilt table are removed. Keep your own notes in another tab or to the right of column P. The Workouts tab is never cleared; workouts are only added, and their type names tidied."],
+         ["Units", "Distance in \(u.distanceLabel), weight in \(u.massLabel), energy in kcal, nutrients in grams."],
+         ["Rebuilds", "After some updates health4ai rebuilds the Daily tab from your Health data: it rewrites the data rows in columns A to U, so anything typed into them is replaced, and dated rows left below the rebuilt table are removed. Keep your own notes in another tab or to the right of column U. The Workouts tab is never cleared; workouts are only added, and their type names tidied."],
          ["Privacy", "Written straight from your device to your Google Drive. It never passes through a health4ai server."]]
     }
 }
@@ -107,9 +109,20 @@ final class DailySummaryBuilder {
         HKQuantityType(.flightsClimbed), HKQuantityType(.restingHeartRate),
         HKQuantityType(.heartRate), HKQuantityType(.heartRateVariabilitySDNN),
         HKQuantityType(.bodyMass), HKQuantityType(.vo2Max),
+        HKQuantityType(.dietaryEnergyConsumed), HKQuantityType(.dietaryProtein),
+        HKQuantityType(.dietaryFatTotal), HKQuantityType(.dietaryCarbohydrates),
+        HKQuantityType(.dietaryFiber),
         HKCategoryType(.appleStandHour), HKCategoryType(.sleepAnalysis),
         HKWorkoutType.workoutType()
     ]
+
+    /// The food columns, in sheet order (Q to U). Labels match DailyColumn.index.
+    private static let nutrition: [(label: String, id: HKQuantityTypeIdentifier, unit: HKUnit, decimals: Int)] = [
+        ("Dietary energy", .dietaryEnergyConsumed, .kilocalorie(), 0),
+        ("Protein", .dietaryProtein, .gram(), 1),
+        ("Total fat", .dietaryFatTotal, .gram(), 1),
+        ("Total carbs", .dietaryCarbohydrates, .gram(), 1),
+        ("Dietary fiber", .dietaryFiber, .gram(), 1)]
 
     private let store: HKHealthStore
     private let calendar: Calendar
@@ -195,6 +208,7 @@ final class DailySummaryBuilder {
         async let hrv = collection(.heartRateVariabilitySDNN, .discreteAverage, days)
         async let weight = collection(.bodyMass, .mostRecent, days)
         async let vo2 = collection(.vo2Max, .mostRecent, days)
+        async let nutrition = nutritionStatistics(days)
         async let stand = standHours(first, rangeEnd)
         async let sleep = sleepByDay(days)
         async let workouts = workouts(from: first, to: rangeEnd)
@@ -202,11 +216,13 @@ final class DailySummaryBuilder {
         let (s, di, en, ex, fl, rhr, hr, hv, wt, vo) =
             try await (steps, distance, energy, exercise, flights, resting, heart, hrv, weight, vo2)
         let (st, sl, wk) = try await (stand, sleep, workouts)
+        let food = try await nutrition
 
         var unread: [String: [String]] = [:]
-        for (label, stats) in [("Steps", s), ("Distance", di), ("Active energy", en), ("Exercise", ex),
+        let columns: [(String, DayStatistics)] = [("Steps", s), ("Distance", di), ("Active energy", en), ("Exercise", ex),
                                ("Flights climbed", fl), ("Resting HR", rhr), ("Avg HR", hr), ("HRV", hv),
-                               ("Weight", wt), ("VO2 max", vo)] where !stats.failedDays.isEmpty {
+                               ("Weight", wt), ("VO2 max", vo)] + zip(Self.nutrition, food).map { ($0.label, $1) }
+        for (label, stats) in columns where !stats.failedDays.isEmpty {
             assert(DailyColumn.index[label] != nil, "\(label) missing from DailyColumn.index")
             unread[label] = stats.failedDays.map { DayKey.string(for: $0, calendar: calendar) }
         }
@@ -220,10 +236,10 @@ final class DailySummaryBuilder {
             workoutsByDay[key] = (prev.count + 1, prev.minutes + w.duration / 60)
         }
 
-        let rows = days.map { day in
+        let rows = days.map { day -> [String] in
             let key = DayKey.string(for: day, calendar: calendar)
             let workoutsToday = workoutsByDay[key]
-            return [
+            var row: [String] = [
                 key,
                 SheetCell.number(s.statistics(for: day)?.sumQuantity()?.doubleValue(for: .count()), decimals: 0),
                 SheetCell.number(di.statistics(for: day)?.sumQuantity()?.doubleValue(for: units.distanceUnit), decimals: 2),
@@ -241,6 +257,10 @@ final class DailySummaryBuilder {
                 SheetCell.number(wt.statistics(for: day)?.mostRecentQuantity()?.doubleValue(for: units.massUnit), decimals: 1),
                 SheetCell.number(vo.statistics(for: day)?.mostRecentQuantity()?.doubleValue(for: vo2Unit), decimals: 1),
             ]
+            for (column, stats) in zip(Self.nutrition, food) {
+                row.append(SheetCell.number(stats.statistics(for: day)?.sumQuantity()?.doubleValue(for: column.unit), decimals: column.decimals))
+            }
+            return row
         }
         return DailyChunk(rows: rows, unread: unread)
     }
@@ -301,6 +321,13 @@ final class DailySummaryBuilder {
     }
 
     // MARK: Queries
+
+    /// One result per `nutrition` column, in order.
+    private func nutritionStatistics(_ days: [Date]) async throws -> [DayStatistics] {
+        var out: [DayStatistics] = []
+        for column in Self.nutrition { out.append(try await collection(column.id, .cumulativeSum, days)) }
+        return out
+    }
 
     /// Daily statistics for `days`, split around days HealthKit refuses (RangeSplit). The
     /// pieces share the same midnight anchor and day boundaries, so each day's value is the

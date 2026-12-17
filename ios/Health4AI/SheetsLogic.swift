@@ -283,7 +283,8 @@ enum HistoryVersion {
     /// 4: 1.0.3. The sweep start now considers every type the sheet reads, not only steps,
     /// heart rate, sleep and workouts, so a sheet whose oldest data is weight, HRV or resting
     /// HR starts earlier; rebuild once so existing sheets pick that history up.
-    static let current = 4
+    /// 5: the food columns (Q to U, issue #93). Rebuild once so existing sheets get their history.
+    static let current = 5
 
     /// True for a sheet that already has rows but was last swept before `current`. A sheet
     /// that has never written (`lastWrittenDay == nil`) does a full sweep anyway.
@@ -464,7 +465,7 @@ enum SheetsForbidden: Equatable {
 /// times, names, sources and record IDs. Matches SheetLayout's headers.
 enum SheetSchema {
     static let numericColumns: [String: Set<Int>] = [
-        SheetTabs.daily: Set(1...15),        // Steps through VO2 max
+        SheetTabs.daily: Set(1...20),        // Steps through Dietary fiber
         SheetTabs.workouts: [3, 4, 5],       // Duration, Active energy, Distance
         SheetTabs.sleepStages: [4],          // Duration (min)
     ]

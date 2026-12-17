@@ -171,6 +171,8 @@ final class SheetsSink: @unchecked Sendable {
                                   calendar: calendar)
         let about = SheetLayout.about(state.units)
         core.rebuildExtras = [("\(SheetLayout.aboutTab)!A1:B\(about.count)", about)]
+        // Only the food headings (Q to U): older sheets have the rest, perhaps renamed.
+        core.addedHeader = [("\(SheetLayout.dailyTab)!Q1:U1", [Array(SheetLayout.dailyHeader(state.units)[16...])])]
         let choices = SheetsSaveChoices.load()
         core.saveWorkouts = choices.workouts
         core.saveSleepStages = choices.sleepStages
@@ -254,7 +256,7 @@ final class SheetsSink: @unchecked Sendable {
         let created = try await client.createSpreadsheet(
             title: "health4ai", tabs: [SheetLayout.dailyTab, SheetLayout.workoutsTab, SheetLayout.aboutTab])
         try await client.writeRanges(spreadsheetId: created.spreadsheetId, [
-            ("\(SheetLayout.dailyTab)!A1:P1", [SheetLayout.dailyHeader(units)]),
+            ("\(SheetLayout.dailyTab)!A1:U1", [SheetLayout.dailyHeader(units)]),
             ("\(SheetLayout.workoutsTab)!A1:H1", [SheetLayout.workoutsHeader(units)]),
             ("\(SheetLayout.aboutTab)!A1:B\(SheetLayout.about(units).count)", SheetLayout.about(units)),
         ])
