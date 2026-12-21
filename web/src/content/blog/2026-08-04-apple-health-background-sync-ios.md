@@ -35,8 +35,6 @@ Consider a typical day:
 
 For a personal health dashboard where you're checking data occasionally, 14-hour staleness might be acceptable. For an AI coaching brief that runs at 7:30 AM, it's not — you'd be asking Claude to analyze yesterday's HRV, not today's.
 
-**[Health Auto Export](/compare/)** uses BGProcessingTask for its sync mechanism. This is the documented reason why its data can be stale — not a bug, just the constraint of the mechanism.
-
 ## How HKObserverQuery Works
 
 `HKObserverQuery` is a persistent, metric-specific observer. When you call `HKHealthStore.execute()` with an `HKObserverQuery` registered for a specific metric type, HealthKit stores that registration. When new data is written to HealthKit for that metric — from any source — HealthKit calls your completion handler and grants your app a short background execution window.
@@ -94,7 +92,7 @@ The tradeoff is implementation complexity. HKObserverQuery requires:
 
 BGProcessingTask requires one API call and fires whenever iOS decides to give you time. It's simpler to implement but fundamentally limited in freshness guarantees.
 
-For a personal health database where query freshness matters, HKObserverQuery is the correct choice. Health Auto Export, VitalTrends, and several other apps chose BGProcessingTask because the implementation is simpler. The tradeoff shows up in data freshness.
+For a personal health database where query freshness matters, HKObserverQuery is the correct choice. BGProcessingTask is simpler to implement, and the tradeoff shows up in data freshness. For how specific apps compare, see the [comparison page](/compare/).
 
 ---
 

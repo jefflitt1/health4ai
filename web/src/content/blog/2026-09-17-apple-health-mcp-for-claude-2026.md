@@ -17,7 +17,7 @@ Apple does not expose a server-side HealthKit API. Samples live on your iPhone. 
 
 Three architectures dominate searches for *apple health mcp server* and *apple health claude* today:
 
-1. **Same-device / same-Wi‑Fi MCP** — an iOS app exposes a local TCP MCP endpoint; your laptop must reach the phone on the LAN (classic Health Auto Export folk stack).
+1. **Local MCP from an export app**: the app runs an MCP server on your iPhone, reachable on the same local network, or on your Mac, reachable from that Mac (Health Auto Export).
 2. **Export + npx MCP** — you manually export Health data (XML/CSV), then wrap the file in an MCP server you often start with `npx` (e.g. neiltron/apple-health-mcp-style projects).
 3. **Own-DB wedge** — HealthKit syncs continuously into a Postgres/Supabase project *you* control; a **local** MCP process on your Mac reads that DB for Claude, Claude Code, Cursor, ChatGPT clients that speak MCP, or Ollama.
 
@@ -30,7 +30,7 @@ Use these five filters before you install anything:
 | Criterion | Why it matters for Claude |
 |-----------|---------------------------|
 | Freshness | Morning HRV / sleep only help if last night's samples already landed |
-| Remote reach | Claude Code on a laptop away from home Wi‑Fi cannot open a phone TCP port |
+| Remote reach | Claude Code on a laptop away from home Wi‑Fi cannot reach an MCP server on your phone |
 | History depth | Multi-year trends need a durable store, not a one-shot export |
 | Ownership | Health data in *your* Postgres vs a vendor cloud vs a flat file on disk |
 | Client surface | Claude.ai web connector ≠ Claude Code / Cursor MCP |
@@ -39,15 +39,15 @@ If your goal is "chat about health inside Claude.ai on iPhone," Anthropic's nati
 
 Also separate **ChatGPT Health** from MCP. ChatGPT Health is a cloud product surface inside ChatGPT. It is not a drop-in replacement for a local MCP server you point Claude Code or Cursor at. If your workflow is agent tooling, you still need a connector that speaks MCP.
 
-## Path A — Health Auto Export folk stack
+## Path A — Health Auto Export's local MCP server
 
-Health Auto Export is the established consumer export/sync app. Its MCP path typically keeps the tool server near the phone and expects your AI client to connect over the local network.
+Health Auto Export is the established consumer export/sync app. Its MCP server runs on the iPhone or on a Mac. The iPhone server needs the app open, the phone unlocked and your AI client on the same local network. The Mac server is for apps on that same Mac, using data synced to it. The [connection guide](https://help.healthyapps.dev/en/health-auto-export/automations/server-connection/) recommends HTTP, with HTTPS as an option.
 
-**Choose this when:** you mostly query from a Mac that stays on the same Wi‑Fi as your iPhone, you already paid for Premium, and you want a polished App Store product today.
+**Choose this when:** you mostly query from one Mac or your home network, you already use the app, or you want its range of export formats and destinations.
 
-**Trade-offs:** remote Claude Code sessions break when the phone is unreachable; sync freshness depends on how the app schedules background work; you are not building a personal warehouse you can SQL against for five years of history the way a Postgres schema lets you.
+**Trade-offs:** the MCP server is not set up for remote Claude Code sessions; iOS decides when background syncs run, as it does for health4ai; and you do not get a ready-made Postgres schema to query with SQL. Premium can send data to your own REST API if you want to build that part yourself.
 
-None of that makes HAE "bad." It optimizes for a different constraint set than agent-first developers. The [compare](/compare/) page spells out the same-Wi‑Fi TCP vs BYO-Supabase contrast in more detail.
+None of that makes HAE "bad." It optimizes for a different constraint set than agent-first developers. The [compare](/compare/) page spells out the local MCP vs BYO-Supabase contrast in more detail.
 
 ## Path B — Export file + npx MCP (neiltron-style)
 
@@ -99,7 +99,7 @@ A useful mental model: MCP tools return structured JSON; Claude's job is interpr
 | You searched… | Best first move |
 |---------------|-----------------|
 | apple health mcp | Read this guide, then [/compare](/compare/) |
-| apple health mcp server | Own-DB if you need remote agents; HAE if LAN-only is fine |
+| apple health mcp server | Own-DB if you need remote agents; HAE if a local server is fine |
 | apple health claude | Confirm Desktop vs Claude.ai web vs Claude Code |
 | apple health claude code | Own-DB or export+npx; native web connector will not help |
 
