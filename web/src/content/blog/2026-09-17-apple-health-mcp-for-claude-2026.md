@@ -55,7 +55,7 @@ Projects like [neiltron/apple-health-mcp](https://github.com/neiltron/apple-heal
 
 **Choose this when:** you want to prove Claude can reason over HealthKit *at all*, you accept re-exporting when you want newer data, and you do not need continuous observer-based sync.
 
-**Trade-offs:** the export is a snapshot. There is no `HKObserverQuery` keeping a database warm overnight. health4.ai deliberately does **not** ship an npx package yet — install it with `pip install health4ai`, or clone the repo and run the Python MCP server (see [/setup](/setup/)).
+**Trade-offs:** the export is a snapshot. There is no `HKObserverQuery` keeping a database warm overnight. health4.ai deliberately does **not** ship an npx package yet — install it with `pip install health4ai` and use the command `health4ai` ([config example](https://github.com/jefflitt1/health4ai/tree/main/mcp-server)), or clone the repo and run the Python MCP server (see [/setup](/setup/)).
 
 ## Path C — Own Postgres + local MCP (the health4.ai wedge)
 

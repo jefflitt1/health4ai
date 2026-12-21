@@ -88,7 +88,7 @@ Export-file MCP servers are excellent for demos. You leave Apple's export UI wit
 
 They are a weak fit when you want continuous HealthKit observer sync into **apple health postgres**. You re-export whenever freshness matters; there is no always-on warehouse unless you build one yourself.
 
-health4.ai does not publish an npx package yet; the supported MCP install is `pip install health4ai`, or a clone of the repo, plus config JSON (again, [/setup](/setup/)). If your goal this weekend is "prove Claude can see *any* HealthKit file," export+npx wins on time-to-first-query. If your goal is "Claude Code on Monday morning with Sunday night's sleep already ingested," own-DB wins.
+health4.ai does not publish an npx package yet; the supported MCP install is `pip install health4ai` ([config example](https://github.com/jefflitt1/health4ai/tree/main/mcp-server)) or a clone of the repo (again, [/setup](/setup/)), plus config JSON. If your goal this weekend is "prove Claude can see *any* HealthKit file," export+npx wins on time-to-first-query. If your goal is "Claude Code on Monday morning with Sunday night's sleep already ingested," own-DB wins.
 
 ## What you can ask once data is in Postgres
 

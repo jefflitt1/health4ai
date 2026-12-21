@@ -47,7 +47,7 @@ If the file doesn't exist yet, create it. If it exists and has other MCP servers
 }
 ```
 
-Replace `/path/to/health4ai` with the absolute path to where you cloned the health4ai repository. `DATABASE_URL` is your Supabase project's transaction pooler connection string, and `HEALTHKIT_USER_ID` is the UID of the user you created there (Authentication → Users). The server won't start if that value isn't a UID.
+Replace `/path/to/health4ai` with the absolute path to where you cloned the health4ai repository. With Supabase, `DATABASE_URL` is your project's transaction pooler connection string, and `HEALTHKIT_USER_ID` is the UID of the user you created there (Authentication → Users). With the Netlify backend, [its README](https://github.com/jefflitt1/health4ai/tree/main/backends/netlify) shows where to find both. The server won't start unless `HEALTHKIT_USER_ID` is a UUID.
 
 After saving, **quit and relaunch Claude Desktop** (not just close the window — fully quit from the menu bar). Claude Desktop spawns MCP servers on launch.
 

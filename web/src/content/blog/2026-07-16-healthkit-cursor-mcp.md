@@ -29,7 +29,7 @@ Create or edit `~/.cursor/mcp.json`:
 }
 ```
 
-Replace the path and both values. `DATABASE_URL` is your Supabase project's transaction pooler connection string, and `HEALTHKIT_USER_ID` is the UID of the user you created there (Authentication → Users). The server won't start if that value isn't a UID.
+Replace the path and both values. With Supabase, `DATABASE_URL` is your project's transaction pooler connection string, and `HEALTHKIT_USER_ID` is the UID of the user you created there (Authentication → Users). With the Netlify backend, [its README](https://github.com/jefflitt1/health4ai/tree/main/backends/netlify) shows where to find both. The server won't start unless `HEALTHKIT_USER_ID` is a UUID.
 
 Restart Cursor. The health4ai tools should appear in the MCP tool list — you can verify by opening the MCP panel or by asking the AI: *"What health tools do you have access to?"*
 
