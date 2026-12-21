@@ -7,10 +7,26 @@ import Foundation
 struct Injected: Error {}
 
 final class FakeSheet: SheetsAPI {
+    var reservations = 0
+    var movedColumns = false
+    var loseReservationReply = false
+    var personalHeading = ""
+    func reserveNutritionColumns(spreadsheetId: String, allowInsert: Bool) async throws {
+        if movedColumns { throw Injected() }
+        guard reservations == 0 else { return }
+        reservations += 1
+        if dailyHeader.count > 16 { personalHeading = dailyHeader[16] }
+        for i in daily.indices where daily[i].count > 16 {
+            daily[i].insert(contentsOf: Array(repeating: "", count: 5), at: 16)
+        }
+        if loseReservationReply { throw Injected() }
+    }
     var daily: [[String]] = []          // Daily rows from row 2
     var workouts: [[String]] = []       // Workouts rows from row 2
     var grid = [SheetTabs.daily: 1000, SheetTabs.workouts: 1000]
     var about: [[String]] = []
+    var dailyHeader: [String] = []      // the header cells written by a pass
+    var headerRange: String?
     var sleep: [[String]] = []          // Sleep stages rows from row 2
     var sleepHeader: [String] = []
     var tabs: Set<String> = [SheetTabs.daily, SheetTabs.workouts, SheetTabs.about]
@@ -34,7 +50,7 @@ final class FakeSheet: SheetsAPI {
 
     private func hit(_ op: String) throws { ops.append(op); if failOp == op { throw Injected() } }
 
-    // "Daily!A2:P40" / "Daily!A2:P" / "Daily!A2:A" -> (tab, firstRow, lastRow?)
+    // "Daily!A2:U40" / "Daily!A2:U" / "Daily!A2:A" -> (tab, firstRow, lastRow?)
     private func parse(_ r: String) -> (tab: String, first: Int, last: Int?, col: Character) {
         let parts = r.split(separator: "!"); let cells = parts[1].split(separator: ":")
         func row(_ c: Substring) -> Int? { Int(c.drop { $0.isLetter }) }
@@ -75,7 +91,8 @@ final class FakeSheet: SheetsAPI {
             let p = parse(r.range)
             if let g = grid[p.tab], p.first + r.rows.count - 1 > g { throw SheetsError.http(status: 400, detail: "exceeds grid limits") }
             switch p.tab {
-            case SheetTabs.daily where p.col != "A" || !r.range.contains(":P"):   // a partial row: only those columns change
+            case SheetTabs.daily where p.first == 1: dailyHeader = r.rows[0]; headerRange = r.range
+            case SheetTabs.daily where p.col != "A" || !r.range.contains(":U"):   // a partial row: only those columns change
                 let offset = Int(p.col.asciiValue! - 65), i = p.first - 2
                 var existing = daily[i]; while existing.count < offset + r.rows[0].count { existing.append("") }
                 existing.replaceSubrange(offset..<offset + r.rows[0].count, with: r.rows[0]); daily[i] = existing
@@ -92,7 +109,7 @@ final class FakeSheet: SheetsAPI {
             if letter == "C" {      // a single-cell write into the Type column
                 var existing = col[i + k]; while existing.count < 3 { existing.append("") }
                 existing[2] = row[0]; col[i + k] = existing
-            } else { col[i + k] = row }
+            } else { col[i + k] = row + Array(col[i + k].dropFirst(row.count)) }
         }
     }
     /// UNFORMATTED read of a Daily column: the stored values, whatever the sheet's locale shows.
@@ -168,9 +185,12 @@ struct FakeSource: SheetsHistorySource {
         if let f = failDailyFrom, from >= f { throw Injected() }
         if let c = cancelDailyFrom, from >= c { throw CancellationError() }
         let days = DayKey.days(from: from, through: through, calendar: calendar)
-        let rows = days.map { day in
-            [DayKey.string(for: day, calendar: calendar),
-             emptyBefore.map { $0 > day } == true || unreadStepDays.contains(day) ? "" : "100"] + Array(repeating: "", count: 14)
+        let rows = days.map { day -> [String] in
+            let blank = emptyBefore.map { $0 > day } == true || unreadStepDays.contains(day)
+            var row = [DayKey.string(for: day, calendar: calendar), blank ? "" : "100"]
+            row += Array(repeating: "", count: 14)
+            row += blank ? Array(repeating: "", count: 5) : ["2000", "140.0", "70.0", "210.0", "30.0"]   // food, Q to U
+            return row
         }
         let unread = days.filter { unreadStepDays.contains($0) }.map { DayKey.string(for: $0, calendar: calendar) }
         return DailyChunk(rows: rows, unread: unread.isEmpty ? [:] : ["Steps": unread])
@@ -214,12 +234,15 @@ func runSyncTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (
     let oldProgress = SheetsProgress(lastWrittenDay: "2026-09-30", historyVersion: nil)
     var saved: [SheetsProgress] = []
 
+    let foodHeader = ["Dietary energy (kcal)", "Protein (g)", "Total fat (g)", "Total carbs (g)", "Dietary fiber (g)"]
     var lastResult: SheetsPassResult?
     func drive(_ sheet: FakeSheet, _ src: FakeSource, allowRebuild: Bool = true,
                progress: SheetsProgress = oldProgress, at passNow: Date? = nil) async -> (progress: SheetsProgress, error: Error?) {
         var p = progress; saved = []; lastResult = nil
         var core = SheetsSyncCore(api: sheet, source: src, calendar: cal)
         core.rebuildExtras = [("About!A1:B1", [["Column", "Meaning"]])]
+        core.saveNutrition = true
+        core.addedHeader = [("Daily!Q1:U1", [foodHeader])]
         do {
             lastResult = try await core.run(spreadsheetId: "s", progress: &p, allowRebuild: allowRebuild, now: passNow ?? now) { saved.append($0) }
             return (p, nil)
@@ -227,9 +250,61 @@ func runSyncTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (
     }
 
     // Rebuild from a late-starting sheet: full history, ascending, old rows replaced.
+    for rebuild in [false, true] {
+        let custom = oldSheet()
+        custom.dailyHeader = Array(repeating: "", count: 16) + ["My notes"]
+        custom.daily[0] += ["personal note", "=B2*2"]
+        custom.loseReservationReply = true
+        let interrupted = await drive(custom, source(), allowRebuild: rebuild)
+        check(interrupted.error != nil && custom.writes == 0, "reservation_failure_stops_writes_\(rebuild)")
+        let retry = await drive(custom, source(), allowRebuild: rebuild)
+        check(retry.error == nil && custom.reservations == 1 && custom.personalHeading == "My notes"
+              && Array(custom.daily[0].dropFirst(21)) == ["personal note", "=B2*2"], "preserve_custom_columns_\(rebuild)")
+    }
     let ok = oldSheet()
     let r1 = await drive(ok, source())
     check(r1.error == nil && ok.daily.count == 3653 && ok.daily.first?.first == "2016-09-30" && ok.daily.last?.first == "2026-09-30", "rebuild_full_history_to_today")
+    // A sheet made before the food columns (Q to U, issue #93) gets them, with headings, on every row.
+    check(oldRows.allSatisfy { $0.count == 16 }
+          && ok.daily.allSatisfy { Array($0.dropFirst(16)) == ["2000", "140.0", "70.0", "210.0", "30.0"] }, "rebuild_fills_food_columns")
+    check(ok.headerRange == "Daily!Q1:U1" && ok.dailyHeader == foodHeader, "rebuild_writes_food_headings_only")
+
+    // A background pass cannot rebuild, but must not leave numbers under blank headings.
+    let background = oldSheet()
+    let rb = await drive(background, source(), allowRebuild: false)
+    check(rb.error == nil && background.dailyHeader == foodHeader && background.daily.last?[16] == "2000"
+          && rb.progress.historyVersion == nil, "background_pass_writes_food_headings_first")
+    let current = oldSheet()
+    let shifted = oldSheet()
+    shifted.movedColumns = true
+    let stopped = await drive(shifted, source(), progress: SheetsProgress(lastWrittenDay: "2026-09-30", historyVersion: 5))
+    check(stopped.error != nil && shifted.writes == 0, "current_sheet_rechecks_marker_before_writes")
+    let optedOut = oldSheet()
+    optedOut.reservations = 1
+    optedOut.daily[0] += ["1234"]
+    var privatePass = SheetsProgress(lastWrittenDay: "2026-09-30", historyVersion: 5)
+    do {
+        let privateCore = SheetsSyncCore(api: optedOut, source: source(), calendar: cal)
+        _ = try await privateCore.run(spreadsheetId: "s", progress: &privatePass, allowRebuild: false, now: now) { _ in }
+        check(optedOut.daily.last?.count == 16, "nutrition_off_by_default")
+        privatePass.historyVersion = nil
+        _ = try await privateCore.run(spreadsheetId: "s", progress: &privatePass, allowRebuild: true, now: now) { _ in }
+        let original = optedOut.daily.first { $0.first == "2026-08-22" }
+        check(original?[16] == "1234" && optedOut.daily.last?[16] == "", "nutrition_off_rebuild_preserves_by_date")
+    } catch { check(false, "nutrition_off_pass_\(error)") }
+    let rc = await drive(current, source(), progress: SheetsProgress(lastWrittenDay: "2026-09-30", historyVersion: HistoryVersion.current))
+    check(rc.error == nil && current.headerRange == nil, "current_sheet_headings_left_alone")
+
+    // A sheet that began at the ten-year floor, rebuilt 77 days later, when the floor has moved on.
+    // It is rebuilt from its own first row: none of its older rows is lost or shifted.
+    let aged = FakeSheet()
+    aged.daily = DayKey.days(from: day("2016-09-30"), through: today, calendar: cal).map {
+        [DayKey.string(for: $0, calendar: cal), "100"] + Array(repeating: "", count: 14)
+    }
+    let ra = await drive(aged, source { $0.earliest = day("2016-12-16") }, at: at("2026-12-16T12:00:00-05:00"))
+    check(ra.error == nil && lastResult?.rebuildSkipped == false && ra.progress.historyVersion == HistoryVersion.current, "moved_floor_still_rebuilds")
+    check(aged.daily.first?.first == "2016-09-30" && aged.daily.first?.last == "30.0" && aged.daily.last?.first == "2026-12-16"
+          && aged.daily.count == 3730, "moved_floor_keeps_oldest_rows")
     check(ok.daily.map { $0[0] } == ok.daily.map { $0[0] }.sorted() && Set(ok.daily.map { $0[0] }).count == ok.daily.count, "rebuild_date_order_no_duplicates")
     check(ok.workouts.count == 3 && ok.workouts[0][7] == "id-old" && ok.workouts.allSatisfy { !$0[2].hasPrefix("HK") }
           && ok.workouts[0][2] == "Other", "rebuild_merges_workouts_and_tidies_names")

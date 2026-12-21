@@ -53,6 +53,7 @@
   </section>
 
   <div id="panel" hidden>
+    <p class="muted">This tab keeps the setup secret until you press Lock, so CPAP import opens without asking for it. A browser can bring the secret back with a reopened or duplicated tab, so press Lock before you leave a shared computer. <button class="secondary" id="lock-btn">Lock</button></p>
     <h2>For the iOS app</h2>
     <section class="card">
       <span class="field-label">Site URL</span>
@@ -74,7 +75,7 @@
         <option value="write">Write: a phone that syncs</option>
         <option value="read">Read: a reader such as a dashboard</option>
       </select>
-      <p id="scope-help" class="muted">A read key cannot send data, and a write key cannot read it. The iOS app needs a write key. Nothing in this backend accepts a read key yet.</p>
+      <p id="scope-help" class="muted">A read key cannot send data, and a write key cannot read it. The iOS app needs a write key. A read key opens <a href="/dashboard/">the dashboard</a>.</p>
       <button id="issue-btn">Issue key</button>
       <div id="new-key" hidden>
         <p><strong>Copy this key now.</strong> <span id="new-key-scope"></span>. It is shown once and cannot be recovered.</p>
@@ -92,15 +93,31 @@
     </section>
     <h2>CPAP</h2>
     <section class="card">
-      <p class="muted" style="margin:0">To store a ResMed AirSense 11's Nights and events, use <a href="/cpap.html">CPAP import</a>. It reads the SD card in this browser and asks for the setup secret again.</p>
+      <p class="muted" style="margin:0">To store a ResMed AirSense 11's Nights and events, use <a href="/cpap.html">CPAP import</a>. It reads the SD card in this browser.</p>
     </section>
     <p id="panel-error" class="error" role="alert" hidden></p>
     <p id="copy-status" role="status"></p>
   </div>
 </main>
 <script>
-  // The secret lives only in this variable: never stored, so closing the tab locks the page.
+  // The secret is kept in this tab's sessionStorage, which this page and CPAP import share, so moving
+  // between them does not ask for it again. Lock forgets it; closing the tab usually does too, but a
+  // browser restores sessionStorage with a reopened tab and copies it to a duplicated one. Where the
+  // browser refuses storage, the secret lives only in `secret` and each page asks for it.
+  const KEPT = 'h4a-setup-secret'
+  const kept = {
+    get() { try { return sessionStorage.getItem(KEPT) } catch { return null } },
+    /** True when the browser stored it; false where it refuses storage and each page asks again. */
+    set(value) { try { sessionStorage.setItem(KEPT, value); return true } catch { return false } },
+    forget() {
+      try {
+        try { sessionStorage.removeItem(KEPT) } catch { sessionStorage.setItem(KEPT, '') }
+        return !sessionStorage.getItem(KEPT)
+      } catch { return false }
+    },
+  }
   let secret = ''
+  let keptHere = false
   let issuedId = null
   const $ = (id) => document.getElementById(id)
 
@@ -110,7 +127,7 @@
     const res = await fetch(path, { ...init, headers: { 'X-Setup-Secret': secret, 'Content-Type': 'application/json' } })
     if (res.status === 204) return null
     const body = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(body.error || (res.status === 429 ? 'Too many attempts. Wait a minute and try again.' : `Request failed (${res.status})`))
+    if (!res.ok) throw Object.assign(new Error(body.error || (res.status === 429 ? 'Too many attempts. Wait a minute and try again.' : `Request failed (${res.status})`)), { status: res.status })
     return body
   }
 
@@ -155,10 +172,11 @@
     $('no-keys').hidden = keys.length > 0
   }
 
-  $('unlock-btn').onclick = async () => {
+  /** Unlocks with `typed`, or with the secret an earlier page kept: that one never goes in the field. */
+  async function unlock(typed) {
     if ($('unlock-btn').disabled) return
     $('unlock-btn').disabled = true
-    secret = $('secret').value
+    secret = typed
     $('unlock-error').hidden = true
     $('secret').removeAttribute('aria-invalid')
     try {
@@ -166,12 +184,38 @@
       $('person-id').textContent = person_id
       $('site-url').textContent = location.origin
       await loadKeys()
+      keptHere = kept.set(secret)
       $('unlock').hidden = true
       $('panel').hidden = false
-    } catch (e) { secret = ''; $('secret').setAttribute('aria-invalid', 'true'); showError('unlock-error', e) }
+    } catch (e) {
+      secret = ''
+      // Only a refused secret is dropped; after a network error or a 429 the next page tries it again.
+      if (e.status === 403) kept.forget()
+      $('secret').setAttribute('aria-invalid', 'true'); showError('unlock-error', e)
+    }
     finally { $('unlock-btn').disabled = false }
   }
+  $('unlock-btn').onclick = () => unlock($('secret').value)
   $('secret').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('unlock-btn').click() })
+  $('lock-btn').onclick = () => {
+    // The site shows a new key once: locking now would lose it.
+    if (issuedId && !confirm('Lock now? The new key on screen will not be shown again.')) return
+    if ($('issue-btn').disabled) {
+      showError('panel-error', new Error('Wait for key creation to finish, then press Lock again.'))
+      return
+    }
+    $('new-key-value').textContent = ''
+    issuedId = null
+    secret = ''
+    $('secret').value = ''
+    $('panel').hidden = true
+    if (kept.forget()) return location.reload()
+    $('unlock').hidden = false
+    $('unlock-btn').disabled = true
+    showError('unlock-error', new Error('Could not confirm the saved secret was cleared. Clear site data before reopening this site.'))
+  }
+  // Back to this page after Lock on another page: the page from the cache still holds the secret.
+  addEventListener('pageshow', (e) => { if (e.persisted && secret && (!keptHere || kept.get() !== secret)) location.reload() })
 
   $('issue-btn').onclick = async () => {
     if ($('issue-btn').disabled) return
@@ -218,6 +262,10 @@
       setTimeout(() => { e.target.textContent = 'Copy' }, 1500)
     } catch { showError('panel-error', new Error('Copy failed. Select the value and copy it manually.')) }
   })
+
+  // A secret kept by an earlier page in this tab unlocks this one without typing.
+  const keptSecret = kept.get()
+  if (keptSecret) unlock(keptSecret)
 </script>
 </body>
 </html>

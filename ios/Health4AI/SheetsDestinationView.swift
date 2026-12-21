@@ -167,6 +167,7 @@ struct SheetsConnectSection: View {
 
         if syncState.isAuthenticated {
             SheetsSaveChoicesSection()
+                .id(SheetsDestinationState.load()?.spreadsheetId)
         }
 
         Section {
@@ -192,7 +193,7 @@ struct SheetsConnectSection: View {
         case .reconnectGoogle:
             // Same sheet: drive.file access to a file the app created returns with sign-in.
             connect(keepSheet: true)
-        case .sheetMissing:
+        case .sheetMissing, .columnsChanged:
             SheetsDestinationState.clear()
             syncState.sheetsNeedsAttention = nil
             SyncEngine.shared.performForegroundSync(trigger: .manual)
@@ -256,6 +257,10 @@ struct SheetsConnectSection: View {
 struct SheetsSaveChoicesSection: View {
     @EnvironmentObject private var syncState: SyncState
     @State private var choices = SheetsSaveChoices.load()
+    @State private var nutrition = SheetsDestinationState.load()?.nutritionEnabled == true
+    @State private var consentError: String?
+    @State private var requestingNutrition = false
+    private let disclosure = "Adds up to 10 years of calories, protein, fat, carbs and fiber. Anyone with access to this Google Sheet can see them."
     /// Switched on here, and the pass that fills it has not finished yet.
     @State private var filling: [String: UUID] = [:]
 
@@ -264,12 +269,47 @@ struct SheetsSaveChoicesSection: View {
             // A fact, not a locked switch: a dimmed switch reads as a third state and VoiceOver
             // gives no reason for it (Sasha, 2026-10-19).
             LabeledContent("Daily summary", value: "Always saved")
+            Toggle("Nutrition history", isOn: Binding(get: { nutrition }, set: setNutrition))
+                .accessibilityHint(disclosure)
+                .disabled(requestingNutrition || syncState.isSyncing || SheetsDestinationState.load() == nil)
+            Text(disclosure).font(.footnote).foregroundStyle(.secondary)
+            if let consentError { StatusLine(text: consentError, symbol: "exclamationmark.triangle", tint: .orange) }
             toggle("Workouts", \.workouts)
             toggle("Sleep stages", \.sleepStages)
         } header: {
             Text("What to save")
         } footer: {
             Text("Sleep stages adds a tab with each stretch of sleep and its stage: in bed, awake, core, deep or REM. Turning something off stops new rows; nothing already in your sheet is removed.")
+        }
+    }
+
+    private func setNutrition(_ enabled: Bool) {
+        guard !requestingNutrition, !syncState.isSyncing, var state = SheetsDestinationState.load() else { return }
+        consentError = nil
+        guard enabled else {
+            state.nutritionEnabled = false
+            state.save()
+            nutrition = false
+            return
+        }
+        let expectedID = state.spreadsheetId
+        requestingNutrition = true
+        Task { @MainActor in
+            defer { requestingNutrition = false }
+            do {
+                try await HealthKitManager.shared.requestAuthorization(adding: DailySummaryBuilder.nutritionTypes)
+                guard var current = SheetsDestinationState.load(), current.spreadsheetId == expectedID else { return }
+                guard !syncState.isSyncing else {
+                    consentError = "Sync is running. Turn on Nutrition history again after it finishes."
+                    return
+                }
+                current.nutritionEnabled = true
+                current.historyVersion = nil
+                current.rebuildNotBefore = nil
+                current.save()
+                nutrition = true
+                SyncEngine.shared.performForegroundSync(trigger: .manual)
+            } catch { consentError = error.localizedDescription }
         }
     }
 

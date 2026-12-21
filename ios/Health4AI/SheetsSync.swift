@@ -10,6 +10,7 @@ import Foundation
 enum SheetsError: LocalizedError {
     /// The spreadsheet is gone: deleted, trashed, or (drive.file) no longer visible to the app.
     case spreadsheetMissing
+    case columnsChanged
     /// A first sync found no health data at all. HealthKit reports a DENIED read as an empty
     /// result, so this is usually missing Health access, not an empty history; treating it as
     /// success is how this app once showed a green "Complete" for three months with no data.
@@ -24,6 +25,7 @@ enum SheetsError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .spreadsheetMissing: return "Your health4ai sheet was deleted or moved out of reach."
+        case .columnsChanged: return "Sync paused because the Daily nutrition columns moved or their named range is missing. Create a new sheet to resume. The original stays in Drive."
         case .noHealthData(let checked): return "No health data found to add to your sheet. Checked \(checked)."
         case .healthNotAsked: return "health4ai has not yet asked for all the Health data your sheet uses."
         case .http(let status, _): return "Google Sheets returned an error (HTTP \(status))."
@@ -61,13 +63,14 @@ enum DailyColumn {
     /// The Daily column (0 = A, the date) of each label a DailyChunk can report unread.
     static let index: [String: Int] = [
         "Steps": 1, "Distance": 2, "Active energy": 3, "Exercise": 4, "Flights climbed": 6,
-        "Resting HR": 7, "Avg HR": 8, "HRV": 9, "Weight": 14, "VO2 max": 15]
+        "Resting HR": 7, "Avg HR": 8, "HRV": 9, "Weight": 14, "VO2 max": 15, "Dietary energy": 16,
+        "Protein": 17, "Total fat": 18, "Total carbs": 19, "Dietary fiber": 20]
 
     /// Ranges that rewrite an existing Daily row with `values`, leaving out the `refused`
     /// columns: a refused read is not "no data", so the value already in the sheet is kept
     /// rather than blanked (the same rule as never clearing Workouts on an empty read).
     static func rewrite(row: Int, values: [String], refused: Set<Int>) -> [(range: String, rows: [[String]])] {
-        guard !refused.isEmpty else { return [("\(SheetTabs.daily)!A\(row):P\(row)", [values])] }
+        guard !refused.isEmpty else { return [("\(SheetTabs.daily)!A\(row):U\(row)", [values])] }
         var out: [(range: String, rows: [[String]])] = []
         var start: Int?
         for i in 0...values.count {
@@ -149,6 +152,7 @@ struct SheetsProgress: Equatable {
 }
 
 protocol SheetsAPI {
+    func reserveNutritionColumns(spreadsheetId: String, allowInsert: Bool) async throws
     func readDateColumn(spreadsheetId: String, range: String) async throws -> [String]
     func readColumn(spreadsheetId: String, range: String) async throws -> [String]
     /// One column as stored (UNFORMATTED), numbers in en_US_POSIX digits (SheetCell.stored),
@@ -186,8 +190,14 @@ struct SheetsSyncCore {
     let calendar: Calendar
     /// Rewritten with a rebuild (the About tab's current text).
     var rebuildExtras: [(range: String, rows: [[String]])] = []
+    /// Header cells for columns added after a sheet was made. Written ahead of the first values
+    /// of every pass until the sheet is at HistoryVersion.current, so a background pass or a
+    /// postponed rebuild never leaves numbers under a blank heading.
+    var addedHeader: [(range: String, rows: [[String]])] = []
     /// What to save (the person's choices). The Daily tab is always written: its column A is
     /// how a pass knows where the sheet is up to.
+    var saveNutrition = false
+    var previouslyReserved = false
     var saveWorkouts = true
     var saveSleepStages = false
     /// Workouts were just switched back on: merge every workout, not only the recent days,
@@ -226,9 +236,16 @@ struct SheetsSyncCore {
     /// Workouts switched off: none added. Catching up: `run` merges them all afterwards.
     private var mergeRecentWorkouts: Bool { saveWorkouts && !workoutsCatchUp }
 
+    private func selectedRows(_ chunk: DailyChunk) -> [[String]] {
+        saveNutrition ? chunk.rows : chunk.rows.map { Array($0.prefix(16)) }
+    }
+
     /// The Daily tab (rebuild or incremental) and, unless switched off, recent workouts.
     private func syncDaily(spreadsheetId id: String, progress: inout SheetsProgress, allowRebuild: Bool,
                            now: Date, persist: (SheetsProgress) -> Void) async throws -> SheetsPassResult {
+        // Protect even an older sheet that has headers but has never completed its first sync.
+        let needsNutrition = (progress.historyVersion ?? 0) < 5
+        try await api.reserveNutritionColumns(spreadsheetId: id, allowInsert: needsNutrition && !previouslyReserved)
         let today = calendar.startOfDay(for: now)
         var existing = try await api.readDateColumn(spreadsheetId: id, range: "\(SheetTabs.daily)!A2:A")
         var result = SheetsPassResult(daysWritten: 0, workoutsAdded: 0)
@@ -237,7 +254,13 @@ struct SheetsSyncCore {
         if allowRebuild, !RebuildBackoff.isBlocked(notBefore: progress.rebuildNotBefore, now: now),
            HistoryVersion.needsRebuild(lastWrittenDay: progress.lastWrittenDay, historyVersion: progress.historyVersion) {
             do {
-                let start = try await source.earliestDataDay(now: now)
+                var start = try await source.earliestDataDay(now: now)
+                // The ten-year floor moves forward every day, so a sheet that began at it holds
+                // rows from before today's floor. That is age, not lost Health access: rebuild
+                // from the sheet's own first row instead of refusing on every pass.
+                if start == Self.historyFloor(today, calendar: calendar),
+                   let held = DateKeys.earliestHeld(existing).flatMap({ Self.date(fromKey: $0, calendar: calendar) }),
+                   held < start { start = held }
                 // A start later than the sheet's first real row means some types came back
                 // without their older history (Health access off). Rebuilding would destroy
                 // those rows, so the rebuild is skipped, not failed.
@@ -264,8 +287,10 @@ struct SheetsSyncCore {
             }
         }
 
-        let resumeFrom = progress.lastWrittenDay.flatMap { Self.date(fromKey: $0, calendar: calendar) }
         let freshSweep = progress.lastWrittenDay == nil
+        // Include older sheets that never completed their first sweep.
+        var header = needsNutrition ? addedHeader : []
+        let resumeFrom = progress.lastWrittenDay.flatMap { Self.date(fromKey: $0, calendar: calendar) }
         let start: Date
         if let resumeFrom {
             start = min(calendar.date(byAdding: .day, value: -Self.overlapDays, to: resumeFrom)!, today)
@@ -282,7 +307,7 @@ struct SheetsSyncCore {
             try Task.checkCancellation()
             let chunkEnd = min(calendar.date(byAdding: .day, value: Self.chunkDays - 1, to: chunkStart)!, today)
             let chunk = try await source.dailyRows(from: chunkStart, through: chunkEnd)
-            let rows = chunk.rows
+            let rows = selectedRows(chunk)
             // First connect with nothing to write: do not report success and do not advance
             // lastWrittenDay over it (Reviewboard B, 2026-09-28). An empty chunk with later
             // days still to read is skipped, not failed: the sweep can start well before the
@@ -319,10 +344,11 @@ struct SheetsSyncCore {
                     gridRows = try await api.ensureRows(spreadsheetId: id, tab: SheetTabs.daily,
                                                         needed: lastRow, headroom: Self.gridHeadroom)
                 }
-                ranges.append((range: "\(SheetTabs.daily)!A\(firstRow):P\(lastRow)", rows: plan.appends))
+                ranges.append((range: "\(SheetTabs.daily)!A\(firstRow):U\(lastRow)", rows: plan.appends))
                 existing += plan.appends.map { $0[0] }
             }
-            try await api.writeRanges(spreadsheetId: id, ranges)
+            try await api.writeRanges(spreadsheetId: id, header + ranges)
+            header = []
             result.daysWritten += rows.count
             result.addUnread(chunk.unread)
             // Saved with the lastWrittenDay that moves past them, so a pass cut short later
@@ -362,7 +388,7 @@ struct SheetsSyncCore {
             let chunk = try await source.dailyRows(from: day, through: day)
             result.addUnread(chunk.unread)
             // Only rows the tab still holds are rewritten; a row the person removed is left out.
-            ranges += UpsertPlan.make(existingDates: existing, rows: chunk.rows).updates.flatMap {
+            ranges += UpsertPlan.make(existingDates: existing, rows: selectedRows(chunk)).updates.flatMap {
                 DailyColumn.rewrite(row: $0.row, values: $0.values, refused: chunk.refusedColumns(on: $0.values[0]))
             }
         }
@@ -389,10 +415,12 @@ struct SheetsSyncCore {
             try Task.checkCancellation()
             let chunkEnd = min(calendar.date(byAdding: .day, value: Self.chunkDays - 1, to: chunkStart)!, today)
             let chunk = try await source.dailyRows(from: chunkStart, through: chunkEnd)
-            daily += chunk.rows
+            // With nutrition off, keep existing food values by date when a rebuild shifts rows.
+            daily += saveNutrition ? chunk.rows : chunk.rows.map { Array($0.prefix(16)) + Array(repeating: "", count: 5) }
             unread.addUnread(chunk.unread)
             for row in chunk.rows {
-                let cols = chunk.refusedColumns(on: row[0])
+                var cols = chunk.refusedColumns(on: row[0])
+                if !saveNutrition { cols.formUnion(16...20) }
                 if !cols.isEmpty { refused[row[0]] = cols }
             }
             chunkStart = calendar.date(byAdding: .day, value: 1, to: chunkEnd)!
@@ -402,11 +430,13 @@ struct SheetsSyncCore {
         try Task.checkCancellation()
 
         _ = try await api.ensureRows(spreadsheetId: id, tab: SheetTabs.daily, needed: daily.count + 1, headroom: Self.gridHeadroom)
+        var header = addedHeader
         var row = 2
         while row - 2 < daily.count {
             try Task.checkCancellation()
             let slice = Array(daily[(row - 2)..<min(row - 2 + Self.writeChunkRows, daily.count)])
-            try await api.writeRanges(spreadsheetId: id, [("\(SheetTabs.daily)!A\(row):P\(row + slice.count - 1)", slice)])
+            try await api.writeRanges(spreadsheetId: id, header + [("\(SheetTabs.daily)!A\(row):U\(row + slice.count - 1)", slice)])
+            header = []
             row += slice.count
         }
         if !rebuildExtras.isEmpty { try await api.writeRanges(spreadsheetId: id, rebuildExtras) }
@@ -416,7 +446,7 @@ struct SheetsSyncCore {
         let current = try await api.readDateColumn(spreadsheetId: id, range: "\(SheetTabs.daily)!A2:A")
         let stale = DateKeys.staleRuns(current, keptRows: daily.count + 1)
         if !stale.isEmpty {
-            try await api.clear(spreadsheetId: id, ranges: stale.map { "\(SheetTabs.daily)!A\($0.lowerBound):P\($0.upperBound)" })
+            try await api.clear(spreadsheetId: id, ranges: stale.map { "\(SheetTabs.daily)!A\($0.lowerBound):U\($0.upperBound)" })
         }
 
         let added = mergeRecentWorkouts ? try await addWorkouts(id: id, from: start, today: today) : 0

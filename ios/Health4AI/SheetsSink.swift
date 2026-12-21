@@ -20,6 +20,8 @@ struct SheetsDestinationState: Codable, Equatable {
     /// `HistoryVersion.current` once a full-history sweep of both tabs has started on this
     /// sheet. nil on a sheet from builds 54-55, which `HistoryVersion.needsRebuild` rebuilds.
     var historyVersion: Int?
+    var nutritionEnabled: Bool?
+    var nutritionReserved: Bool?
     /// Set when a history rebuild fails or is skipped: no new attempt before this time.
     var rebuildNotBefore: Date?
     /// iOS 27 limited-history cutoff ("YYYY-MM-DD") seen on the last pass, nil for full access.
@@ -78,6 +80,7 @@ enum SheetsAttention: Equatable {
     case reconnectGoogle
     /// The sheet was deleted or is out of reach. The fix makes a new one.
     case sheetMissing
+    case columnsChanged
     /// A first sync found nothing: almost always Health read access.
     case healthAccess
     /// iOS has not been asked for every type the sheet reads. The fix shows the Health prompt.
@@ -87,6 +90,7 @@ enum SheetsAttention: Equatable {
         switch self {
         case .reconnectGoogle: return "Google access was removed or expired. Reconnect Google to keep your sheet updated."
         case .sheetMissing: return "Your health4ai sheet was deleted or moved. Create a new one to keep saving your data."
+        case .columnsChanged: return SheetsError.columnsChanged.localizedDescription
         case .healthAccess: return "No health data found. In the Health app, tap your profile picture, then Apps > health4ai, and turn on the data you want saved. Then check again."
         case .healthPermission: return "Your sheet now includes Health data health4ai cannot read yet. Allow access to keep your sheet updated."
         }
@@ -95,7 +99,7 @@ enum SheetsAttention: Equatable {
     var actionTitle: String {
         switch self {
         case .reconnectGoogle: return "Reconnect Google"
-        case .sheetMissing: return "Create a new sheet"
+        case .sheetMissing, .columnsChanged: return "Create a new sheet"
         case .healthAccess: return "Check again"
         case .healthPermission: return "Allow Health access"
         }
@@ -105,6 +109,7 @@ enum SheetsAttention: Equatable {
         switch error {
         case GoogleAuthError.accessRevoked, GoogleAuthError.notSignedIn: return .reconnectGoogle
         case SheetsError.spreadsheetMissing: return .sheetMissing
+        case SheetsError.columnsChanged: return .columnsChanged
         case SheetsError.noHealthData: return .healthAccess
         case SheetsError.healthNotAsked: return .healthPermission
         default: return nil
@@ -171,7 +176,11 @@ final class SheetsSink: @unchecked Sendable {
                                   calendar: calendar)
         let about = SheetLayout.about(state.units)
         core.rebuildExtras = [("\(SheetLayout.aboutTab)!A1:B\(about.count)", about)]
+        // Only the food headings (Q to U): older sheets have the rest, perhaps renamed.
+        core.addedHeader = [("\(SheetLayout.dailyTab)!Q1:U1", [Array(SheetLayout.dailyHeader(state.units)[16...])])]
         let choices = SheetsSaveChoices.load()
+        core.saveNutrition = state.nutritionEnabled == true
+        core.previouslyReserved = state.nutritionReserved == true
         core.saveWorkouts = choices.workouts
         core.saveSleepStages = choices.sleepStages
         core.workoutsCatchUp = choices.workoutsCatchUp
@@ -194,6 +203,7 @@ final class SheetsSink: @unchecked Sendable {
                                       allowRebuild: allowRebuild, now: now) { saved in
                 state.lastWrittenDay = saved.lastWrittenDay
                 state.historyVersion = saved.historyVersion
+                if saved.historyVersion == HistoryVersion.current { state.nutritionReserved = true }
                 state.rebuildNotBefore = saved.rebuildNotBefore
                 state.sleepStagesThrough = saved.sleepStagesThrough
                 // Replaced the moment the refused days are filled, not at the end of the pass:
@@ -253,8 +263,9 @@ final class SheetsSink: @unchecked Sendable {
         let units = await SheetUnits.preferred(from: store)
         let created = try await client.createSpreadsheet(
             title: "health4ai", tabs: [SheetLayout.dailyTab, SheetLayout.workoutsTab, SheetLayout.aboutTab])
+        // Reserve Q:U in the first sync after saving state, so a retry uses the same file.
         try await client.writeRanges(spreadsheetId: created.spreadsheetId, [
-            ("\(SheetLayout.dailyTab)!A1:P1", [SheetLayout.dailyHeader(units)]),
+            ("\(SheetLayout.dailyTab)!A1:P1", [Array(SheetLayout.dailyHeader(units).prefix(16))]),
             ("\(SheetLayout.workoutsTab)!A1:H1", [SheetLayout.workoutsHeader(units)]),
             ("\(SheetLayout.aboutTab)!A1:B\(SheetLayout.about(units).count)", SheetLayout.about(units)),
         ])
