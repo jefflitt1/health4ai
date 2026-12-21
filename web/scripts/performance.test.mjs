@@ -44,9 +44,9 @@ test('homepage leads with an App Store download CTA and no leftover waitlist cop
   assert.ok(page.includes(APP_STORE_URL), 'App Store URL is linked on the homepage');
   assert.match(page, /Download on the App Store/);
   assert.ok(page.includes('Not a medical device'));
-  assert.ok(page.includes('Supabase only'));
-  // Neon and local Docker are NOT supported backends: the app signs in with Supabase Auth and writes
-  // through a Supabase Edge Function, and no other ingest path exists. This used to assert those
+  assert.ok(page.includes('Supabase option schema'));
+  // Neon and local Docker are NOT supported backends: the app writes through a Supabase Edge Function
+  // or a Netlify site deployed from backends/netlify, and no other ingest path exists. This used to assert those
   // panels were present, i.e. it guarded the false claim. It now guards against it returning.
   assert.ok(!page.includes('tab-neon') && !page.includes('tab-local'), 'Neon / local Docker setup panels must not return');
   // The app has shipped: no page should still ask a visitor to join a waitlist or
@@ -99,4 +99,20 @@ test('legacy-setup banner names both destinations the app writes to', () => {
   assert.ok(!/syncs only to a Supabase project/.test(banner), 'banner must not say Supabase is the only destination');
   assert.match(banner, /Google Sheet in your own Google Drive/);
   assert.match(banner, /Supabase project you own/);
+});
+
+// health4ai 1.0.7 added a third destination: a Netlify site the reader deploys from this repository
+// (backends/netlify). The pages that list where the app sends data must name it, and the setup page
+// must give the steps: the deploy button, the setup secret, a Device key, and the app's
+// "Your Netlify site" connection.
+const DEPLOY_URL = 'https://app.netlify.com/start/deploy?repository=https://github.com/jefflitt1/health4ai&base=backends/netlify';
+test('the pages that list destinations name the Netlify site, and setup gives its steps', () => {
+  const setup = html('setup');
+  assert.ok(setup.includes(DEPLOY_URL), 'setup links the deploy button');
+  for (const step of ['setup_secret', 'Device key', 'Your Netlify site', 'HEALTHKIT_USER_ID']) {
+    assert.ok(setup.includes(step), `setup page names ${step}`);
+  }
+  assert.match(html(''), /Supabase project or Netlify site you own/);
+  assert.match(html('how-it-works'), /Netlify site/);
+  assert.match(readFileSync(resolve(root, 'llms.txt'), 'utf8'), /Netlify site/);
 });

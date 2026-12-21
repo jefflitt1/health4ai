@@ -23,8 +23,7 @@ import TrackerFlow from '../components/TrackerFlow.astro';
     <p class="text-neutral-400 text-sm leading-relaxed mb-12">
       Apple has no server-side HealthKit API: there is no webhook, no OAuth flow, no REST endpoint that lets a remote
       server pull your health data. health4.ai solves this with a free iOS app that moves HealthKit data to a
-      destination you own: a Google Sheet in your own Google Drive (the easiest option), or your own Supabase
-      project for power users. There is no health4.ai account and no health4.ai server, so your data never touches us.
+      destination you own: a Google Sheet in your own Google Drive (the easiest option), or a Supabase project or Netlify site you own. There is no health4.ai account and no health4.ai server, so your data never touches us.
     </p>
 
     <TrackerFlow />
@@ -45,7 +44,7 @@ import TrackerFlow from '../components/TrackerFlow.astro';
       </div>
 
       <h2 class="text-green-400 font-semibold text-base mb-2">Power users: your own database</h2>
-      <p class="text-neutral-400 text-sm leading-relaxed mb-6">Send individual readings to a Supabase project you own, and query them from any MCP client. Steps, distance and energy arrive as hourly totals. Steps 1 to 5 below are for this option; you do not need them for Google Sheets.</p>
+      <p class="text-neutral-400 text-sm leading-relaxed mb-6">Send individual readings to a Supabase project or Netlify site you own, and query them from any MCP client. Steps, distance and energy arrive as hourly totals. Steps 1 to 5 below cover Supabase. For Netlify, follow the <a class="text-green-400 hover:underline" href="/setup/#netlify">Netlify setup guide</a>.</p>
 
       <div class="space-y-8">
 
@@ -171,7 +170,7 @@ cp .env.example .env
             <span class="text-neutral-600 group-open:rotate-180 transition-transform">▾</span>
           </summary>
           <p class="px-5 pb-4 text-neutral-400 text-sm leading-relaxed border-t border-neutral-800 pt-4">
-            No. The database option signs in with Supabase Auth and sends data to a Supabase Edge Function, so it needs a Supabase project you own. The Google Sheet option needs no database at all. Neon, local Docker and other plain Postgres hosts have no way to receive data from the app. <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" class="text-green-400 hover:underline">Full setup guide</a>
+            No. The app sends data to a Supabase Edge Function or to a Netlify site you deploy from the health4.ai repository, and each stores it in its own Postgres database. The Google Sheet option needs no database at all. Neon, local Docker and other plain Postgres hosts have no way to receive data from the app. <a href="/setup/" class="text-green-400 hover:underline">Netlify setup</a> · <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" class="text-green-400 hover:underline">Full setup guide</a>
           </p>
         </details>
 
@@ -181,7 +180,7 @@ cp .env.example .env
             <span class="text-neutral-600 group-open:rotate-180 transition-transform">▾</span>
           </summary>
           <p class="px-5 pb-4 text-neutral-400 text-sm leading-relaxed border-t border-neutral-800 pt-4">
-            Yes. With the database option, the MCP server is a local stdio process: point as many AI clients as you like at the same <code class="text-green-300 bg-neutral-900 px-1 rounded text-xs">main.py</code>. Add the server entry to Claude Desktop, Cursor, Continue, or any MCP-compatible client. All clients read from the same Supabase database.
+            Yes. With the database option, the MCP server is a local stdio process: point as many AI clients as you like at the same <code class="text-green-300 bg-neutral-900 px-1 rounded text-xs">main.py</code>. Add the server entry to Claude Desktop, Cursor, Continue, or any MCP-compatible client. All clients read from the same database.
           </p>
         </details>
 
@@ -230,7 +229,7 @@ cp .env.example .env
 
     <!-- Architecture (condensed) -->
     <section class="mb-14">
-      <h2 class="text-green-400 font-semibold text-base mb-4">Under the hood (database option)</h2>
+      <h2 class="text-green-400 font-semibold text-base mb-4">Under the hood (Supabase option)</h2>
       <pre class="bg-neutral-900 border border-neutral-800 rounded-lg p-5 text-xs text-green-300 leading-relaxed overflow-x-auto">iPhone (health4.ai iOS app)
   └─ HKObserverQuery ──► wakes the app for new Health data, when iOS allows
   └─ BGProcessingTask ──► continues the history import while charging
