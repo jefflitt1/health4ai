@@ -167,6 +167,11 @@ The website shares the pink accent; its dark surfaces use the tokens in
 `--surface` #0f1225, `--border` rgba(255,45,120,0.14), `--muted` #9ba5c4,
 `--text` #e5e7eb, and `--attention` #fbbf24. Use tokens for new components.
 
+Two Tailwind steps are overridden in the same file so small gray text meets WCAG AA
+(4.5:1) on every dark surface: `--color-neutral-500` #949494 and `--color-neutral-600`
+#858585 (2026-12-21). Use them for text only; borders and fills use neutral-700 and
+darker. Do not use a dimmer gray for text.
+
 The consent panel sits fixed at the bottom with 16px gutters and a 720px maximum
 width. Accept and Decline always have equal weight, neither pink, and minimum
 44px touch height. Neutral muted borders distinguish both controls; keyboard

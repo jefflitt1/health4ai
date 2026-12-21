@@ -22,12 +22,14 @@ Create or edit `~/.cursor/mcp.json`:
       "args": ["/path/to/health4ai/mcp-server/main.py"],
       "env": {
         "DATABASE_URL": "postgresql://...",
-        "HEALTHKIT_USER_ID": "your_user_id"
+        "HEALTHKIT_USER_ID": "<your auth user UID>"
       }
     }
   }
 }
 ```
+
+Replace the path and both values. `DATABASE_URL` is your Supabase project's transaction pooler connection string, and `HEALTHKIT_USER_ID` is the UID of the user you created there (Authentication → Users). The server won't start if that value isn't a UID.
 
 Restart Cursor. The health4ai tools should appear in the MCP tool list — you can verify by opening the MCP panel or by asking the AI: *"What health tools do you have access to?"*
 

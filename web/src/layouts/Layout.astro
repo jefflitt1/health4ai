@@ -114,6 +114,15 @@ const canonicalUrl = Astro.props.canonicalUrl
 
 <style is:global>
   @import 'tailwindcss';
+
+  /* Tailwind's stock neutral-500/600 (#737373/#525252) fall below WCAG AA (4.5:1) as small
+     text on this site's dark surfaces. Lightened here for every page at once. Text only:
+     borders and fills use neutral-700 and darker. Documented in the root design.md. */
+  @theme {
+    --color-neutral-500: #949494;
+    --color-neutral-600: #858585;
+  }
+
   * { box-sizing: border-box; }
 
   :root {

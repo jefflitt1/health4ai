@@ -19,7 +19,7 @@
       <span class="w-3 h-3 rounded-full" style="background:#ff5f57"></span>
       <span class="w-3 h-3 rounded-full" style="background:#febc2e"></span>
       <span class="w-3 h-3 rounded-full" style="background:#28c840"></span>
-      <span class="text-xs ml-3" style="color:#4a5580">Claude · health4ai MCP connected</span>
+      <span class="text-xs ml-3" style="color:var(--muted)">Claude · health4ai MCP connected</span>
     </div>
     <div class="p-5 sm:p-8 space-y-5 text-sm">
       <!-- User message -->
@@ -36,7 +36,7 @@
           <div class="rounded-xl p-4 font-mono text-xs space-y-1.5" style="background:#0a0c1a;border:1px solid rgba(255,255,255,0.07)">
             {[['Mon','68ms','████████████','↑ +8%'],['Tue','58ms','██████████',''],['Wed','71ms','█████████████','Peak'],['Thu','62ms','███████████',''],['Fri','66ms','████████████','↑ avg']].map(([d,v,bar,note]) => (
               <div class="flex items-center gap-3">
-                <span class="w-8" style="color:#4a5580">{d}</span>
+                <span class="w-8" style="color:var(--muted)">{d}</span>
                 <span class="w-12" style="color:var(--accent)">{v}</span>
                 <span style="color:rgba(255,45,120,0.5)">{bar}</span>
                 {note && <span class="text-[10px]" style="color:var(--muted)">{note}</span>}

@@ -37,7 +37,7 @@ health4ai is [free on the App Store](https://apps.apple.com/app/health4ai/id6783
 
 The Google permission scope is `drive.file`. The app requests access for the files it uses rather than broad access to your Drive. For the full walkthrough, see [Apple Health to Google Sheets](/blog/apple-health-to-google-sheets-health4ai/).
 
-For technical users, other destinations are your own Supabase/Postgres database through the supported ingest setup, or your own Netlify backend. These need setup beyond a Google sign-in. The app does not connect directly to an arbitrary Postgres host. See [how it works](/how-it-works/) before choosing a database.
+For technical users, other destinations are the Postgres database in your own Supabase project through the supported ingest setup, or your own Netlify backend. These need setup beyond a Google sign-in. The app does not connect directly to an arbitrary Postgres host. See [how it works](/how-it-works/) before choosing a database.
 
 ### Make a snapshot with the Health app
 

@@ -18,7 +18,7 @@ import TrackerFlow from '../components/TrackerFlow.astro';
   .card-b     { animation: float-up 4.8s ease-in-out infinite; animation-delay: 2.2s; }
   .cta-glow   { animation: glow-pulse 3s ease-in-out infinite; }
   .code-block { background: #06070f; border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 20px 24px; font-family: ui-monospace,'SF Mono',monospace; font-size: 0.8rem; line-height: 1.7; color: #c8d0e8; overflow-x: auto; white-space: pre; margin: 0; }
-  .code-block .cm  { color: #4a5580; }
+  .code-block .cm  { color: var(--muted); }
   .code-block .kw  { color: #ff6b9d; }
   .code-block .str { color: #a8d8a0; }
   .code-block .num { color: #ffc97a; }
@@ -66,7 +66,7 @@ import TrackerFlow from '../components/TrackerFlow.astro';
 
 <!-- ── FOOTER ──────────────────────────────────────────────── -->
 <footer class="border-t px-6 py-8" style="border-color:rgba(255,255,255,0.06)">
-  <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs" style="color:#4a5580">
+  <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs" style="color:var(--muted)">
     <div class="flex items-center gap-2">
       <BrandLogo size={20} alt="" class="w-5 h-5 rounded-md opacity-60" />
       <span>© 2026 health4.ai · Not a medical device</span>

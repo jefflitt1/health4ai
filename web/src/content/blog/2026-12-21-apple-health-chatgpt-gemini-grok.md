@@ -64,6 +64,6 @@ Sending health data to an AI provider puts it under that provider's privacy term
 
 ## Does health4ai's MCP server read the Google Sheet?
 
-No. The MCP server works with the database route. Optional destinations include your own Supabase/Postgres database or your own Netlify backend; see [how it works](/how-it-works/). These require more setup than a Sheet.
+No. The MCP server works with the database route. Optional destinations include the Postgres database in your own Supabase project or your own Netlify backend; see [how it works](/how-it-works/). These require more setup than a Sheet.
 
 There is no health4ai account or shared health4ai health-data server. The app and MCP server are MIT open source. That describes health4ai's sync path; review the AI provider's terms separately when you share the resulting data.
