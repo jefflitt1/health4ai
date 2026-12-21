@@ -293,6 +293,46 @@ enum HistoryVersion {
     }
 }
 
+/// Older versions explicitly reserved Q onward for user notes. Never copy cell values:
+/// inserting whole columns moves formulas, notes and formatting together.
+enum NutritionColumns {
+    static let marker = "health4ai_daily_nutrition_v5"
+    private struct Metadata: Decodable {
+        struct Sheet: Decodable {
+            struct Properties: Decodable {
+                struct Grid: Decodable { let columnCount: Int }
+                let title: String
+                let sheetId: Int
+                let gridProperties: Grid?
+            }
+            let properties: Properties
+        }
+        struct Named: Decodable { let namedRangeId: String; let range: [String: Int] }
+        let sheets: [Sheet]
+        let namedRanges: [Named]?
+    }
+
+    static func reservation(metadata: Data) throws -> [String: Any]? {
+        let meta = try JSONDecoder().decode(Metadata.self, from: metadata)
+        guard let tab = meta.sheets.first(where: { $0.properties.title == SheetTabs.daily })?.properties,
+              let width = tab.gridProperties?.columnCount, width >= 16 else { throw SheetsError.badResponse }
+        let columns = ["sheetId": tab.sheetId, "startColumnIndex": 16, "endColumnIndex": 21]
+        if let existing = meta.namedRanges?.first(where: { $0.namedRangeId == marker }) {
+            guard existing.range == columns else { throw SheetsError.badResponse }
+            return nil
+        }
+        var requests: [[String: Any]] = []
+        if width < 21 {
+            requests.append(["appendDimension": ["sheetId": tab.sheetId, "dimension": "COLUMNS", "length": 21 - width]])
+        }
+        let span: [String: Any] = ["sheetId": tab.sheetId, "dimension": "COLUMNS", "startIndex": 16, "endIndex": 21]
+        requests.append(["insertDimension": ["range": span, "inheritFromBefore": false]])
+        // The fixed ID also rejects a concurrent second insert, rolling back its whole batch.
+        requests.append(["addNamedRange": ["namedRange": ["namedRangeId": marker, "name": marker, "range": columns]]])
+        return ["requests": requests]
+    }
+}
+
 // MARK: - Limited history access (iOS 27)
 
 enum AccessLimit {

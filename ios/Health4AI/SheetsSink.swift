@@ -255,6 +255,7 @@ final class SheetsSink: @unchecked Sendable {
         let units = await SheetUnits.preferred(from: store)
         let created = try await client.createSpreadsheet(
             title: "health4ai", tabs: [SheetLayout.dailyTab, SheetLayout.workoutsTab, SheetLayout.aboutTab])
+        try await client.reserveNutritionColumns(spreadsheetId: created.spreadsheetId)
         try await client.writeRanges(spreadsheetId: created.spreadsheetId, [
             ("\(SheetLayout.dailyTab)!A1:U1", [SheetLayout.dailyHeader(units)]),
             ("\(SheetLayout.workoutsTab)!A1:H1", [SheetLayout.workoutsHeader(units)]),

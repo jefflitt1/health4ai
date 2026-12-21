@@ -7,6 +7,18 @@ import Foundation
 struct Injected: Error {}
 
 final class FakeSheet: SheetsAPI {
+    var reservations = 0
+    var loseReservationReply = false
+    var personalHeading = ""
+    func reserveNutritionColumns(spreadsheetId: String) async throws {
+        guard reservations == 0 else { return }
+        reservations += 1
+        if dailyHeader.count > 16 { personalHeading = dailyHeader[16] }
+        for i in daily.indices where daily[i].count > 16 {
+            daily[i].insert(contentsOf: Array(repeating: "", count: 5), at: 16)
+        }
+        if loseReservationReply { throw Injected() }
+    }
     var daily: [[String]] = []          // Daily rows from row 2
     var workouts: [[String]] = []       // Workouts rows from row 2
     var grid = [SheetTabs.daily: 1000, SheetTabs.workouts: 1000]
@@ -95,7 +107,7 @@ final class FakeSheet: SheetsAPI {
             if letter == "C" {      // a single-cell write into the Type column
                 var existing = col[i + k]; while existing.count < 3 { existing.append("") }
                 existing[2] = row[0]; col[i + k] = existing
-            } else { col[i + k] = row }
+            } else { col[i + k] = row + Array(col[i + k].dropFirst(row.count)) }
         }
     }
     /// UNFORMATTED read of a Daily column: the stored values, whatever the sheet's locale shows.
@@ -235,6 +247,17 @@ func runSyncTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (
     }
 
     // Rebuild from a late-starting sheet: full history, ascending, old rows replaced.
+    for rebuild in [false, true] {
+        let custom = oldSheet()
+        custom.dailyHeader = Array(repeating: "", count: 16) + ["My notes"]
+        custom.daily[0] += ["personal note", "=B2*2"]
+        custom.loseReservationReply = true
+        let interrupted = await drive(custom, source(), allowRebuild: rebuild)
+        check(interrupted.error != nil && custom.writes == 0, "reservation_failure_stops_writes_\(rebuild)")
+        let retry = await drive(custom, source(), allowRebuild: rebuild)
+        check(retry.error == nil && custom.reservations == 1 && custom.personalHeading == "My notes"
+              && Array(custom.daily[0].dropFirst(21)) == ["personal note", "=B2*2"], "preserve_custom_columns_\(rebuild)")
+    }
     let ok = oldSheet()
     let r1 = await drive(ok, source())
     check(r1.error == nil && ok.daily.count == 3653 && ok.daily.first?.first == "2016-09-30" && ok.daily.last?.first == "2026-09-30", "rebuild_full_history_to_today")

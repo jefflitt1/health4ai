@@ -127,6 +127,24 @@ check(!HistoryVersion.needsRebuild(lastWrittenDay: "2026-09-30", historyVersion:
 check(HistoryVersion.needsRebuild(lastWrittenDay: "2026-10-02", historyVersion: 1), "rebuild_build57_sheet_once_more")
 check(HistoryVersion.needsRebuild(lastWrittenDay: "2026-10-02", historyVersion: 2), "rebuild_build58_sheet_once_more")
 check(HistoryVersion.needsRebuild(lastWrittenDay: "2026-12-16", historyVersion: 4), "rebuild_adds_food_columns_to_old_sheet")
+
+do {
+    let sheet = #"{"properties":{"sheetId":0,"title":"Daily","gridProperties":{"columnCount":16}}}"#
+    let data = Data("{\"sheets\":[\(sheet)]}".utf8)
+    let batch = try NutritionColumns.reservation(metadata: data)
+    let requests = batch?["requests"] as? [[String: Any]] ?? []
+    let insert = requests.dropFirst().first?["insertDimension"] as? [String: Any]
+    let span = insert?["range"] as? [String: Any]
+    check(requests.count == 3 && requests.first?["appendDimension"] != nil &&
+          span?["startIndex"] as? Int == 16 && span?["endIndex"] as? Int == 21 &&
+          span?["dimension"] as? String == "COLUMNS", "reserve_before_Q_even_on_narrow_sheets")
+    let add = requests.last?["addNamedRange"] as? [String: Any]
+    let marker = add?["namedRange"] as? [String: Any] ?? [:]
+    var response = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+    response["namedRanges"] = [marker]
+    let retry = try NutritionColumns.reservation(metadata: JSONSerialization.data(withJSONObject: response))
+    check(retry == nil, "reserve_marker_prevents_double_insert")
+} catch { check(false, "reservation_payload_\(error)") }
 check(AccessLimit.widened(previous: "2026-08-22", current: nil), "access_lifted_is_widened")
 check(AccessLimit.widened(previous: "2026-08-22", current: "2026-01-01"), "access_earlier_is_widened")
 check(!AccessLimit.widened(previous: "2026-08-22", current: "2026-08-22"), "access_same_not_widened")

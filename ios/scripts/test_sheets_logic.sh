@@ -150,7 +150,8 @@ mutate "append 5xx not retried"        'catch let error where SheetsResponse.isS
 mutate "append retries unbounded"      'static let appendServerRetries = 2' 'static let appendServerRetries = 3' sleep
 mutate "stored keeps padding zeros"    'while out.hasSuffix("0") { out.removeLast() }' ''
 mutate "moved floor refuses rebuild"   'held < start { start = held }' 'false, held < start { start = held }' sync
-mutate "headings wait for the rebuild" 'historyVersion: progress.historyVersion) ? addedHeader : []' 'historyVersion: progress.historyVersion) ? [] : []' sync
-mutate "headings rewritten every pass" 'historyVersion: progress.historyVersion) ? addedHeader : []' 'historyVersion: progress.historyVersion) ? addedHeader : addedHeader' sync
+mutate "headings wait for the rebuild" 'var header = needsNutrition ? addedHeader : []' 'var header = false ? addedHeader : []' sync
+mutate "headings rewritten every pass" 'var header = needsNutrition ? addedHeader : []' 'var header = addedHeader' sync
+mutate "reservation omitted" 'try await api.reserveNutritionColumns(spreadsheetId: id)' 'try Task.checkCancellation()' sync
 echo "survivors: $survivors"
 [ "$survivors" -eq 0 ]

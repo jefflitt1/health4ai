@@ -150,6 +150,7 @@ struct SheetsProgress: Equatable {
 }
 
 protocol SheetsAPI {
+    func reserveNutritionColumns(spreadsheetId: String) async throws
     func readDateColumn(spreadsheetId: String, range: String) async throws -> [String]
     func readColumn(spreadsheetId: String, range: String) async throws -> [String]
     /// One column as stored (UNFORMATTED), numbers in en_US_POSIX digits (SheetCell.stored),
@@ -234,6 +235,11 @@ struct SheetsSyncCore {
     /// The Daily tab (rebuild or incremental) and, unless switched off, recent workouts.
     private func syncDaily(spreadsheetId id: String, progress: inout SheetsProgress, allowRebuild: Bool,
                            now: Date, persist: (SheetsProgress) -> Void) async throws -> SheetsPassResult {
+        // Protect even an older sheet that has headers but has never completed its first sync.
+        let needsNutrition = (progress.historyVersion ?? 0) < 5
+        if needsNutrition {
+            try await api.reserveNutritionColumns(spreadsheetId: id)
+        }
         let today = calendar.startOfDay(for: now)
         var existing = try await api.readDateColumn(spreadsheetId: id, range: "\(SheetTabs.daily)!A2:A")
         var result = SheetsPassResult(daysWritten: 0, workoutsAdded: 0)
@@ -276,9 +282,8 @@ struct SheetsSyncCore {
         }
 
         let freshSweep = progress.lastWrittenDay == nil
-        // A new sheet has its full header from the start.
-        var header: [(range: String, rows: [[String]])] = HistoryVersion.needsRebuild(
-            lastWrittenDay: progress.lastWrittenDay, historyVersion: progress.historyVersion) ? addedHeader : []
+        // Include older sheets that never completed their first sweep.
+        var header = needsNutrition ? addedHeader : []
         let resumeFrom = progress.lastWrittenDay.flatMap { Self.date(fromKey: $0, calendar: calendar) }
         let start: Date
         if let resumeFrom {
