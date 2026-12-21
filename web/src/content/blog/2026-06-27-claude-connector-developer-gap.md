@@ -69,7 +69,7 @@ To close the gap for a developer using Claude Code, you need three things:
 
 **1. A database where your health data lives.** Apple Health data needs to exist somewhere Claude Code can reach — which means a Postgres instance (Supabase, Neon, or self-hosted), not an Apple server.
 
-**2. An iOS app that syncs HealthKit to that database.** There's no server-side API for this. An app running on your iPhone reads from HealthKit and writes to your database over TLS. health4ai's iOS app uses `HKObserverQuery` for true push delivery — when Apple Watch records new data, HealthKit notifies the app, which syncs immediately rather than waiting for a background processing window.
+**2. An iOS app that syncs HealthKit to that database.** There's no server-side API for this. An app running on your iPhone reads from HealthKit and writes to your database over TLS. health4ai's iOS app uses `HKObserverQuery`, so new Apple Watch data can trigger a sync instead of waiting for a background processing window. iOS still decides the exact timing.
 
 **3. An MCP server that exposes that data as tools.** The MCP server reads from your database and translates Claude Code's tool calls into PostgREST queries. This runs on your Mac alongside Claude Code.
 

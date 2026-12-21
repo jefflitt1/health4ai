@@ -1,13 +1,13 @@
 ---
-title: "HealthKit → Supabase: Reliable Background Sync That Actually Works"
-description: "Why iOS background sync is hard, why BGProcessingTask fails, and how HKObserverQuery with a Postgres backend is the only architecture that holds up in practice."
+title: "HealthKit → Supabase: How Background Sync Works on iOS"
+description: "Why iOS background sync is hard, why BGProcessingTask fails, how HKObserverQuery helps, and what iOS still controls."
 pubDate: 2026-06-23
 slug: "healthkit-supabase-sync"
 tags: ["healthkit", "supabase", "background-sync", "ios", "postgres", "mcp"]
 draft: false
 ---
 
-Getting HealthKit data syncing reliably to a remote database is harder than it looks. iOS has a set of background execution mechanisms, and the wrong one will give you data that's hours or days stale. The right one gives you near-real-time delivery.
+Getting HealthKit data syncing reliably to a remote database is harder than it looks. iOS has a set of background execution mechanisms, and the wrong one will give you data that's hours or days stale. The right one lets HealthKit wake your app when new data arrives, although iOS still decides the exact timing.
 
 Here's the technical difference, why most solutions use the wrong approach, and what the correct architecture looks like.
 
@@ -19,9 +19,9 @@ iOS aggressively limits what apps can do in the background. This is by design �
 
 **`BGAppRefreshTask`** — Short-lived background execution (30 seconds) for fetching content. iOS throttles these based on how often the user opens the app. Low-usage apps get very few invocations.
 
-**`HKObserverQuery`** — A HealthKit-specific mechanism where HealthKit itself delivers a notification to your app when new data matching a registered query type is added. This is push delivery from HealthKit. When your Apple Watch syncs a new HRV reading to your iPhone, HealthKit calls your registered observer immediately.
+**`HKObserverQuery`** — A HealthKit-specific mechanism where HealthKit itself delivers a notification to your app when new data matching a registered query type is added. When your Apple Watch syncs a new HRV reading to your iPhone, HealthKit can wake your app and call its observer.
 
-The practical difference: `BGProcessingTask` runs when iOS decides it's convenient. `HKObserverQuery` runs when HealthKit has new data. For a sync system where you want your Supabase database to reflect current readings, only one of these works.
+The practical difference: `BGProcessingTask` runs when iOS decides it's convenient. `HKObserverQuery` is triggered by new HealthKit data. For a sync system where you want your Supabase database to stay close to current, the second is the better fit, but neither one guarantees timing.
 
 ## Why Scheduled Sync Falls Behind
 
@@ -44,9 +44,9 @@ healthStore.execute(query)
 healthStore.enableBackgroundDelivery(for: sampleType, frequency: .immediate) { _, _ in }
 ```
 
-`enableBackgroundDelivery` with `.immediate` frequency tells HealthKit to wake the app as soon as new data arrives — not on a schedule, not when the device is charging, but immediately when the sample is recorded.
+`enableBackgroundDelivery` with `.immediate` frequency asks HealthKit to wake the app when new data arrives, instead of waiting for a scheduled window. It is a request, not a guarantee.
 
-This means when your Apple Watch finishes an HRV measurement and syncs it to your iPhone, HealthKit fires the observer, your app wakes, and the reading is in Supabase within seconds. The Home screen in the app shows "Last sync" and "Next sync" timestamps — in practice, "next sync" is "as soon as your watch records something."
+iOS still decides when the app runs, and Health data can't be read while the phone is locked, so a reading can take minutes or hours to reach Supabase. health4ai also asks iOS for a periodic background refresh as a safety net. Opening the app is the reliable way to bring the database up to date, and Sync History shows what ran.
 
 ## The Schema
 
@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS healthkit_metrics (
 
 The `metadata` jsonb column stores type-specific fields — sleep stage values, workout type identifiers, heart rate zone data. The schema is intentionally flat: all metric types land in one table, differentiated by `metric_type`, which mirrors HealthKit's own type identifier naming convention (`HKQuantityTypeIdentifierHeartRateVariabilitySDNN`, `HKCategoryTypeIdentifierSleepAnalysis`, etc.).
 
-For historical data beyond 30 days, samples are aggregated into `healthkit_daily_summaries`:
+For history beyond 30 days, `healthkit_daily_summaries` can hold one pre-aggregated row per day. Days without one are calculated from the raw samples:
 
 ```sql
 CREATE TABLE IF NOT EXISTS healthkit_daily_summaries (
@@ -92,7 +92,7 @@ The MCP server's query layer is tier-aware: windows within 30 days read raw samp
 
 ## What 5.6M Rows of HealthKit Data Looks Like
 
-The full backfill on first launch imports your complete HealthKit history. For someone who has worn Apple Watch for a few years, this is a significant data volume — 5+ years of readings across 30+ metric types runs into millions of rows.
+The first import covers the last year by default, and you can switch it to import everything. For someone importing everything who has worn Apple Watch for a few years, this is a significant data volume — 5+ years of readings across 30+ metric types runs into millions of rows.
 
 The three indexes on `healthkit_metrics` make this usable:
 
@@ -109,7 +109,7 @@ CREATE INDEX IF NOT EXISTS healthkit_metrics_metadata
 
 The composite `(user_id, metric_type, started_at DESC)` index means queries like "give me all HRV readings for this user in the last 30 days" go straight to the right rows. The GIN index on `metadata` supports queries into the jsonb fields — workout types, sleep stage values, zone data.
 
-In Supabase, the free tier (500MB database) handles personal data volumes comfortably. The daily summaries table keeps the raw table from growing indefinitely — samples older than 30 days are aggregated and the originals can be pruned.
+A free Supabase project (500 MB) fills up after about a year of Apple Watch data, so importing everything needs a paid project. health4ai does not delete old samples to save space.
 
 ## Setting Up Your Project
 
@@ -121,7 +121,9 @@ In a Supabase project you own:
 2. Deploy the ingest function with the Supabase CLI:
 
 ```bash
-supabase functions deploy healthkit-ingest --project-ref <your-project-ref> --no-verify-jwt
+supabase functions deploy healthkit-ingest \
+  --project-ref <your-project-ref> \
+  --no-verify-jwt
 ```
 
 3. Under **Authentication → Users**, add the user you will sign in as. The app signs in; it does not sign up.
@@ -129,7 +131,7 @@ supabase functions deploy healthkit-ingest --project-ref <your-project-ref> --no
 
 The full walkthrough is [How to Set Up health4ai with Supabase](/blog/healthkit-supabase-setup/).
 
-Once you are signed in, the first backfill runs, and the app's Home screen shows its progress with the record count and how far back it has reached. After that, `HKObserverQuery` keeps it current automatically.
+Once you are signed in, the first backfill runs, and the app's Home screen shows its progress with the record count and how far back it has reached. After that, new data syncs in the background when iOS allows, or when you open the app.
 
 ---
 

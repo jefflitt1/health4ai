@@ -104,9 +104,9 @@ Simple, factual, automated.
 
 ## Data Freshness and Timing
 
-health4ai's `HKObserverQuery` sync means your Postgres database has current data — Monday morning's digest includes Sunday's workouts and overnight HRV/sleep.
+health4ai syncs in the background when iOS allows, which can lag by minutes or hours. Monday morning's digest includes Sunday's workouts and overnight HRV/sleep only if they have synced by then.
 
-One timing consideration: if you run the cron at 8:00 AM Monday, Apple Watch's overnight HRV measurement (typically recorded during your morning wake-up) may have just been written. If you wake up at 7:55 AM and the cron fires at 8:00, Sunday night's HRV might not be in the database yet. Running the digest at 8:30 AM is safer.
+One timing consideration: if you run the cron at 8:00 AM Monday, Apple Watch's overnight HRV measurement (typically recorded during your morning wake-up) may have just been written. If you wake up at 7:55 AM and the cron fires at 8:00, Sunday night's HRV might not be in the database yet. Running the digest later in the morning, after you have opened the app, is safer.
 
 ## Common n8n Health Patterns
 

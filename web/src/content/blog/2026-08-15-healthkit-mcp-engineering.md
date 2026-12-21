@@ -28,16 +28,16 @@ The correct API is `HKObserverQuery`. Here's what distinguishes it:
 // This is what HKObserverQuery does:
 let query = HKObserverQuery(sampleType: metric, predicate: nil) { 
     _, completion, error in
-    // HealthKit just wrote new data for this metric — sync it NOW
+    // HealthKit has new data for this metric, so sync it
     syncToDatabase(metric) { completion() }
 }
 healthStore.execute(query)
 healthStore.enableBackgroundDelivery(for: metric, frequency: .immediate, withCompletion: { _, _ in })
 ```
 
-The key is `enableBackgroundDelivery` with `.immediate`. This tells HealthKit to wake the app as soon as new data arrives for the registered metric — not on a schedule, but immediately when the data is written.
+The key is `enableBackgroundDelivery` with `.immediate`. This asks HealthKit to wake the app when new data arrives for the registered metric, instead of waiting for a scheduled window.
 
-The practical result: when Apple Watch records your morning HRV at 6:45 AM, HealthKit fires the observer, the app syncs to Postgres in the background, and the data is in your database within seconds. Not hours.
+The practical result: a new reading can trigger a sync by itself. It is not real-time. iOS decides when the app runs, and Health data can't be read while the phone is locked, so a morning HRV reading can still take minutes or hours to reach Postgres. Opening the app is the reliable way to bring it up to date.
 
 ## The iOS Background Execution Window
 
@@ -82,9 +82,7 @@ Getting the distinction between rate metrics (HRV, heart rate) and cumulative me
 
 **HealthKit permissions are per-metric.** You request permission for each type you want to read. Users can grant some and deny others. The app handles this gracefully — metrics without permission just don't sync.
 
-**Background delivery is surprisingly reliable** — more reliable than I expected. Apple's own documentation is pessimistic about background execution reliability, but in practice, `HKObserverQuery` with immediate delivery works. The main failure mode is when the iPhone is off or out of battery, not iOS throttling.
-
-**Connection string UX matters.** Asking users to paste a Postgres connection string is friction. The onboarding screen shows a direct link to the Supabase dashboard page where the connection string lives, with instructions. This reduced setup abandonment significantly.
+**Background delivery is best effort.** An earlier version of this post called it surprisingly reliable. That was too strong: iOS decides when the app runs, and a locked phone delays the sync. That is why the app also asks for a periodic background refresh and keeps a Sync History you can check.
 
 **MCP testing is tedious without tooling.** Testing an MCP server requires running an MCP client and manually inspecting tool call behavior. The workflow for iteration was: edit `tools.py` → restart the MCP server → ask Claude Code to call the tool → inspect the JSON response. Not elegant, but workable.
 

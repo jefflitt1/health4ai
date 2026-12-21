@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Ask your AI about your sleep, HRV, recovery, and fitness — in plain language.</strong><br>
-  Free iOS app · Your own database · Works with any MCP client
+  Free iOS app · Your own Google Sheet or database · MCP server for the database option
 </p>
 
 <p align="center">
@@ -32,12 +32,19 @@
 ## What it does
 
 ```
-iPhone HealthKit → Your Supabase project → MCP server → Any AI
+Easiest:   iPhone HealthKit → Google Sheet in your own Drive → share it with your AI
+Database:  iPhone HealthKit → Your Supabase project → MCP server → Any MCP client
 ```
 
-Apple Health holds years of your biometric data — sleep stages, HRV, heart rate, workouts, VO₂ max, and 150+ other metrics. health4.ai makes all of it queryable from Claude, ChatGPT, Cursor, Ollama, or any MCP-compatible client through purpose-built MCP tools.
+Apple Health holds years of your biometric data — sleep stages, HRV, heart rate, workouts, VO₂ max, and 150+ other metrics. health4.ai moves it somewhere you own, so your AI can use it.
 
-**You control the data.** It syncs to a Supabase project you create and own. health4.ai runs no backend and never stores or has access to your health data.
+| | Google Sheet (default) | Your own Supabase project |
+|---|---|---|
+| **Setup** | A few minutes, just a Google account | About 15 minutes |
+| **What you get** | One row per day | Individual readings for the types you share; steps, distance and energy as merged hourly totals |
+| **How your AI reads it** | Share the Sheet, or download it as a CSV | Live queries through the MCP server |
+
+**You control the data.** It goes to a Google Sheet or a Supabase project that you own. health4.ai runs no backend and never stores or has access to your health data.
 
 ---
 
@@ -46,9 +53,9 @@ Apple Health holds years of your biometric data — sleep stages, HRV, heart rat
 | Problem | health4.ai fix |
 |---------|---------------|
 | Apple has no HealthKit server API — all access requires an on-device app | Native iOS app with `HKObserverQuery` + `BGTaskScheduler` background sync |
-| Health Auto Export's MCP server is local: on your iPhone for the same network, or on your Mac for that Mac | Your data lands in Postgres, so MCP clients can query it from any network |
+| Health Auto Export's MCP server is local: on your iPhone for the same network, or on your Mac for that Mac | With the database option, your data lands in Postgres, so MCP clients can query it from any network |
 | The claude.ai Apple Health connector doesn't reach Claude Code CLI or Cursor | Standard MCP (stdio) — one config block works everywhere |
-| Most solutions require a managed cloud service | Bring your own Supabase project — health4ai runs no server |
+| Most solutions require a managed cloud service | Use your own Google Sheet or Supabase project; health4ai runs no server |
 
 ---
 
@@ -68,9 +75,18 @@ Claude:  Your recovery this week was mixed but trending positive.
 
 ---
 
-## Quick start
+## Quick start: Google Sheet
 
-health4ai needs a **Supabase project you own**. The app signs in with Supabase Auth and writes through a Supabase Edge Function, so plain Postgres (Neon, a local Docker container) is not a supported backend. Full walkthrough: [`docs/SETUP.md`](docs/SETUP.md).
+1. Install the app from the [App Store](https://apps.apple.com/app/health4ai/id6783074944) and open it.
+2. Keep **Google Sheet** as the destination and tap **Connect Google**. The app asks for Health access, then for your Google sign-in.
+3. The app creates one spreadsheet named `health4ai` in your Drive. It uses the `drive.file` scope, so it only sees files it creates. After the first sync, tap **Open my sheet**.
+4. Share the Sheet with an AI assistant that can read Google Drive, or download it as a CSV.
+
+iOS decides when background sync runs, so open the app when you need fresh data. The MCP server does not read the Sheet; for live queries, use the database option below.
+
+## Quick start: your own database
+
+These steps use a **Supabase project you own**. The app signs in with Supabase Auth and writes through a Supabase Edge Function, so plain Postgres (Neon, a local Docker container) is not a supported backend. Full walkthrough: [`docs/SETUP.md`](docs/SETUP.md). To use your own Netlify site instead, follow [`backends/netlify/README.md`](backends/netlify/README.md).
 
 **1. Create the schema.** Create a project at [supabase.com](https://supabase.com), open its SQL editor, and run [`web/public/schema.sql`](web/public/schema.sql) (also at https://health4.ai/schema.sql). It is generated from `supabase/bootstrap/`: tables, row-level security, and grants that deny clients direct access. Do **not** use `supabase db push` — the numbered migrations do not apply to a fresh project.
 
@@ -86,10 +102,13 @@ supabase functions deploy healthkit-ingest --project-ref <your-project-ref> --no
 
 **3. Create your user.** In the dashboard, Authentication → Users → add a user, and copy its UID. The app signs in; it does not sign up.
 
-**Then set up the MCP server** (from the same checkout):
+**4. Connect the iOS app.** Install it from the [App Store](https://apps.apple.com/app/health4ai/id6783074944), open the **Connect** tab and choose **Your database**. Enter your Project URL and anon key, then sign in as the user you created. Signing in starts the first import, which covers the last year. A free Supabase project fills up after about a year of Apple Watch data, so upgrade the project before you set **History to import** to **Everything** under **Health History**. The full import can take hours. For a TestFlight beta build, follow [the tester-isolation guide](docs/TESTFLIGHT-BETA.md); never use another person's backend or credentials.
+
+**5. Set up the MCP server** (from the same checkout):
 
 ```bash
 cp mcp-server/.env.example mcp-server/.env
+pip install -r mcp-server/requirements.txt
 ```
 
 Edit `mcp-server/.env`:
@@ -99,7 +118,7 @@ DATABASE_URL=postgresql://...  # your project's pooler connection string (databa
 HEALTHKIT_USER_ID=...           # your Supabase Auth user's UID (see mcp-server/.env.example)
 ```
 
-**Add to your AI client:**
+**6. Add it to your AI client.** Replace the path and both `env` values with your own; they override the ones in `.env`.
 
 <details>
 <summary><strong>Claude Code / Claude Desktop</strong></summary>
@@ -138,8 +157,6 @@ mcphost --model ollama/llama3.2 \
 
 The model runs on your hardware and the MCP server runs locally; your health data is read from your own Supabase project.
 </details>
-
-**Install the iOS app** from the [App Store](https://apps.apple.com/app/health4ai/id6783074944), then connect it to that Supabase project (Project URL + anon key), sign in as the user you created, and tap **Start Sync**. For a TestFlight beta build, follow [the tester-isolation guide](docs/TESTFLIGHT-BETA.md); never use another person's backend or credentials.
 
 ---
 
@@ -181,13 +198,13 @@ other metric synced normally, and the app displayed a green "Complete" throughou
 
 ---
 
-## Architecture
+## Architecture (database option)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │  iPhone                                                      │
 │  HKObserverQuery + BGTaskScheduler                          │
-│  → continuous background sync                               │
+│  → background sync, when iOS allows                         │
 └──────────────────────────┬──────────────────────────────────┘
                            │ HTTPS → your healthkit-ingest Edge Function
                            ▼
@@ -236,7 +253,7 @@ health4ai/
 
 ## Privacy
 
-Your health data goes **directly from your iPhone to your own Supabase project**. health4.ai never receives, stores, or has access to it. The MCP server runs locally with your own credentials — your data never touches our infrastructure.
+Your health data goes **directly from your iPhone to your own Google Sheet or Supabase project**. health4.ai never receives, stores, or has access to it. With the database option, the MCP server runs locally with your own credentials — your data never touches our infrastructure.
 
 See the [Privacy Policy](https://health4.ai/privacy) for full details.
 

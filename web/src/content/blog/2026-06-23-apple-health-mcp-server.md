@@ -5,7 +5,6 @@ pubDate: 2026-06-23
 slug: "apple-health-mcp-server"
 tags: ["apple-health", "mcp", "claude-code", "healthkit", "supabase"]
 draft: false
-legacySetup: true
 ---
 
 There's no official API to query Apple Health data from an AI client. HealthKit is on-device only — Apple intentionally keeps it there. If you want Claude Code, Cursor, or a local Ollama model to reason over your health data, you have to build the bridge yourself.
@@ -32,9 +31,9 @@ That is the case for using a database as the persistent store.
 
 The full stack has three layers:
 
-**iOS app** — Registers an `HKObserverQuery` for each metric type. HealthKit delivers new samples via push notification as they're recorded by Apple Watch. The app writes them to your Postgres database over TLS. Background sync uses true push delivery from HealthKit, not a polling loop or `BGProcessingTask` — this is why the sync actually works when your phone is in your pocket.
+**iOS app**: registers an `HKObserverQuery` for each metric type, so HealthKit can wake the app when Apple Watch data arrives. The app signs in to your Supabase project and sends new samples to an ingest function you deploy there. iOS still decides exactly when the app runs, so background sync can lag by minutes or hours. Opening the app is the reliable way to bring it up to date.
 
-**Postgres database** — Your data, in a schema you control. Supabase works well here because the free tier covers personal data volumes, and you get a Postgres connection string immediately. Neon or a self-hosted instance work equally well.
+**Postgres database**: your data, in a Supabase project you own. This guide uses Supabase because the app signs in with Supabase Auth and writes through a Supabase Edge Function. Plain Postgres hosts such as Neon can't receive data from the app ([why](/blog/healthkit-neon-postgres/)).
 
 **MCP server** — A Python process that runs on your Mac and speaks the MCP protocol. Your AI client (Claude Code, Cursor, Ollama via mcphost) calls it as a tool server. The server queries your database and returns structured JSON.
 
@@ -42,7 +41,7 @@ health4ai implements this full stack: the iOS app handles HealthKit sync, and th
 
 ## What the MCP Tools Look Like
 
-Once connected, Claude Code has access to nine tools:
+Once connected, Claude Code has access to tools including:
 
 - `get_health_summary(days)` — steps, HRV, sleep, active energy, resting HR, VO2 max over N days
 - `get_sleep(days)` — per-night stage breakdown (core, deep, REM, awake)
@@ -64,28 +63,44 @@ query_metric(
 )
 ```
 
-## Setup in 4 Steps
+## Setup
 
-**Step 1: Run the schema against your database.**
+> **Updated December 21, 2026.** Earlier versions of this post told you to enter a database connection string in the app and said Neon would work. Neither was right. The steps below match the current [setup guide](https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md).
+
+**Don't need a database?** The app can save one row per day to a Google Sheet in your own Drive instead, with no server setup. The MCP server below reads the database, not the Sheet. See [Apple Health to Google Sheets](/blog/apple-health-to-google-sheets-health4ai/).
+
+**Step 1: Create the tables.** Create a project at [supabase.com](https://supabase.com), open its SQL editor, and run [health4.ai/schema.sql](https://health4.ai/schema.sql).
+
+**Step 2: Deploy the ingest function.** This needs the [Supabase CLI](https://supabase.com/docs/guides/cli), logged in to your account.
 
 ```bash
-psql "$DATABASE_URL" < web/public/schema.sql
+git clone https://github.com/jefflitt1/health4ai.git
+cd health4ai
+supabase functions deploy healthkit-ingest \
+  --project-ref <your-project-ref> \
+  --no-verify-jwt
 ```
 
-Get `DATABASE_URL` from Supabase under Settings → Database → Connection string (URI), from Neon's Connection Details, or use `postgresql://postgres:yourpassword@localhost:5432/postgres` for a local Docker instance.
+The `--no-verify-jwt` flag is deliberate: the function checks the signed-in user's token itself.
 
-**Step 2: Configure the MCP server.**
+**Step 3: Create your user.** In the Supabase dashboard, open Authentication → Users, add a user with an email and password, and copy the UID. The app signs in; it does not sign up.
+
+**Step 4: Connect the iOS app.** Install [health4ai](https://apps.apple.com/app/health4ai/id6783074944) and open the **Connect** tab. Under **Where your data goes**, choose **Your database**. Enter the Project URL and anon key from your Supabase project's API settings, then sign in as the user from Step 3. Signing in starts the first import, which covers the last year. A free Supabase project fills up after about a year of Apple Watch data, so upgrade the project before you set **History to import** to **Everything** under **Health History**. The full import can take hours.
+
+**Step 5: Configure the MCP server.** From the `health4ai` folder you cloned:
 
 ```bash
 cd mcp-server
 cp .env.example .env
-# Edit .env — add DATABASE_URL and HEALTHKIT_USER_ID
-
 pip install -r requirements.txt
-python main.py  # confirm it starts without errors
 ```
 
-**Step 3: Add to `claude_desktop_config.json`.**
+Edit `.env` and set two values:
+
+- `DATABASE_URL`: your project's transaction pooler connection string, with your database password
+- `HEALTHKIT_USER_ID`: the UID you copied in Step 3
+
+**Step 6: Add it to your AI client.** Use this block in `claude_desktop_config.json` for Claude Desktop, `.mcp.json` in your project folder for Claude Code, or `~/.cursor/mcp.json` for Cursor. Replace the path and both `env` values with your own, because they override the ones in `.env`:
 
 ```json
 {
@@ -95,23 +110,19 @@ python main.py  # confirm it starts without errors
       "args": ["/path/to/health4ai/mcp-server/main.py"],
       "env": {
         "DATABASE_URL": "postgresql://...",
-        "HEALTHKIT_USER_ID": "your_user_id"
+        "HEALTHKIT_USER_ID": "<your auth user UID>"
       }
     }
   }
 }
 ```
 
-This same block works in `~/.cursor/mcp.json` for Cursor. For Ollama:
+For Ollama:
 
 ```bash
 mcphost --model ollama/llama3.2 \
   --mcp-server "health4ai:python /path/to/health4ai/mcp-server/main.py"
 ```
-
-**Step 4: Install the iOS app, enter your database connection string, and tap Start Sync.**
-
-The first launch runs a full backfill of your HealthKit history. Depending on how long you've had Apple Watch, this can import several years of data in one pass.
 
 **Verify it's working:**
 
