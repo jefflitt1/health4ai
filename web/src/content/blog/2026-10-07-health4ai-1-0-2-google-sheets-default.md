@@ -26,7 +26,7 @@ health4ai has no account and no server. It never receives your health data. You 
 
 **A Google Sheet.** One row per day: steps, sleep, heart rate, HRV, workouts and more. The sheet lives in your own Google Drive. The app asks for the `drive.file` scope, which means it can only see files it created itself. It cannot browse the rest of your Drive. The first sync backfills up to 10 years of history. One real account ended up with 3,653 days in a single sheet.
 
-**Your own Postgres or Supabase database.** Every HealthKit sample, not a daily summary. Because it is a normal database, any MCP client can query it, including Claude Desktop, Claude Code and Cursor. This is the path for people who want raw samples and SQL.
+**Your own Supabase database.** Individual readings, not a daily summary; steps, distance and energy arrive as hourly totals. Because it is a normal database, any MCP client can query it, including Claude Desktop, Claude Code and Cursor. This is the path for people who want readings and SQL.
 
 The app is open source, so you can read what it does with your data. For the longer explanation see [how it works](/how-it-works/) and the [privacy page](/privacy/).
 
@@ -37,7 +37,7 @@ Version 1.0.1 is already live. The changes:
 - **Save to Google Sheets.** The new destination described above.
 - **Sync History.** A log of every sync, including the ones that ran while the app was closed. If you wonder whether a sync happened, this is where you look.
 - **Your Sources.** A list of every device and app writing to Apple Health, not only Apple Watch. Useful when two sources report the same metric and you want to know who is contributing what.
-- **A setup checklist.** It shows what is done and what is left.
+- **A setup checklist** for the database option. It shows what is done and what is left.
 - **Connect Your AI.** A copy-paste MCP configuration for the database path, so you do not have to hand-write the JSON.
 - **A warning about limited Health sharing.** If iOS is only sharing recent Health data with the app, health4ai says so. More on that below.
 - **A simpler first screen.**
@@ -60,7 +60,7 @@ The background on why this happens, and how to fix it for any app, is in [why yo
 
 Pick the **Google Sheet** if you want to open your data in a spreadsheet, make charts, hand a CSV to an AI assistant, or compare one week to another. It needs a Google account and nothing else.
 
-Pick **your own database** if you want every sample, want to run SQL, or want an AI client to query your history directly through MCP. It needs a Postgres or Supabase database you control. The [setup page](/setup/) walks through it.
+Pick **your own database** if you want individual readings, want to run SQL, or want an AI client to query your history directly through MCP. It needs a Supabase project you own. The [setup page](/setup/) walks through it.
 
 For a step-by-step Sheet walkthrough, see [Apple Health to Google Sheets with health4ai](/blog/apple-health-to-google-sheets-health4ai/).
 

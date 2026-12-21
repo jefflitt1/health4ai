@@ -1,6 +1,6 @@
 ---
 title: "Supabase as a Personal Health Database: Why It Works"
-description: "Why Postgres is the right choice for HealthKit data, how Supabase's free tier handles the data volume, schema overview, and RLS for privacy."
+description: "Why Postgres is the right choice for HealthKit data, how much Apple Watch data Supabase's free tier holds, schema overview, and RLS for privacy."
 pubDate: 2026-08-11
 slug: "supabase-personal-health-database"
 tags: ["supabase", "postgres", "healthkit", "apple-health", "schema", "rls", "personal-database"]
@@ -29,33 +29,33 @@ The Supabase free tier includes:
 - Unlimited API requests
 - 2 projects
 - 7-day log retention
-- Authentication (not needed for health4ai but available)
+- Authentication (health4ai signs in with it)
 - Dashboard and SQL editor
 
-500 MB is more than enough for years of HealthKit data. The `healthkit_metrics` table stores individual samples as rows — each row is roughly 300-400 bytes depending on the metadata. Five million rows is around 1.5-2 GB of raw data, but with compression and the tiered summary table, the active database footprint stays manageable.
+500 MB holds about a year of Apple Watch data. On the maintainer's own project, each row in `healthkit_metrics` costs about 2.9 KB with its indexes, so a free project holds roughly 170,000 rows. That is why health4ai imports only the last year by default.
 
-If you approach the limit (you won't for personal use), Supabase Pro is $25/month for 8 GB — still inexpensive for what you get.
+Importing everything needs a paid project. Supabase Pro is $25/month and includes 8 GB. An earlier version of this post said the free tier was enough for years of data. That was wrong.
 
 ## The Schema
 
-health4ai uses two tables:
+health4ai stores health data in two main tables. The definitions below are simplified. To set up a project, run the real [schema.sql](/schema.sql).
 
 ### healthkit_metrics
 
-Stores raw HealthKit samples:
+Stores individual readings, with steps, distance, energy and similar activity as merged hourly totals:
 
 ```sql
 CREATE TABLE healthkit_metrics (
-    id          BIGSERIAL PRIMARY KEY,
-    user_id     TEXT NOT NULL,
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id     UUID NOT NULL,
     metric_type TEXT NOT NULL,     -- HKQuantityTypeIdentifierStepCount, etc.
     value       DOUBLE PRECISION,
     unit        TEXT,
     started_at  TIMESTAMPTZ NOT NULL,
     ended_at    TIMESTAMPTZ,
-    source_name TEXT,
-    source_device TEXT,
-    metadata    JSONB
+    source_device TEXT NOT NULL DEFAULT '',
+    metadata    JSONB,
+    UNIQUE (user_id, metric_type, source_device, started_at)
 );
 
 CREATE INDEX ON healthkit_metrics (user_id, metric_type, started_at DESC);
@@ -69,36 +69,27 @@ Pre-aggregated daily data for historical queries:
 
 ```sql
 CREATE TABLE healthkit_daily_summaries (
-    id           BIGSERIAL PRIMARY KEY,
-    user_id      TEXT NOT NULL,
+    id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id      UUID NOT NULL,
     metric_type  TEXT NOT NULL,
-    date         DATE NOT NULL,
+    summary_date DATE NOT NULL,
     avg_value    DOUBLE PRECISION,
     min_value    DOUBLE PRECISION,
     max_value    DOUBLE PRECISION,
     sum_value    DOUBLE PRECISION,
     sample_count INTEGER,
-    UNIQUE (user_id, metric_type, date)
+    unit         TEXT NOT NULL DEFAULT '',
+    UNIQUE (user_id, metric_type, summary_date, unit)
 );
 
-CREATE INDEX ON healthkit_daily_summaries (user_id, metric_type, date DESC);
+CREATE INDEX ON healthkit_daily_summaries (user_id, summary_date DESC);
 ```
 
-Daily summaries are generated from raw samples as they age beyond 30 days. The MCP server handles this transparently — queries beyond 30 days automatically route to this table.
+This table is optional. For days older than 30 days, the MCP server uses a summary row where one exists and calculates the day from `healthkit_metrics` where it does not. A new project starts with no summary rows. health4ai doesn't delete old readings on a schedule. The schema does include a manual summarize function that deletes the readings it summarizes, so don't run it if you want to keep them.
 
-## Row Level Security (Optional)
+## Row Level Security
 
-If you have more than one user accessing the same Supabase project, or if you want additional isolation, enable RLS on both tables:
-
-```sql
-ALTER TABLE healthkit_metrics ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "users_own_data" ON healthkit_metrics
-    FOR ALL
-    USING (user_id = current_setting('app.user_id')::text);
-```
-
-For a personal database used only by you, RLS adds complexity without benefit — the `user_id` filter in queries already isolates your data. For any multi-user setup (family members, or building a product), RLS is the right approach.
+The real `schema.sql` turns on Row Level Security for you. A signed-in user can read and delete only their own rows, and can't add or change rows directly. New data goes through an Edge Function, which checks the signed-in user's token and writes only under that user's ID. Leave it on, even if you are the only user.
 
 ## Querying from the Dashboard
 
@@ -121,26 +112,28 @@ WHERE metric_type = 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN'
 ORDER BY started_at DESC;
 ```
 
-**Monthly average steps:**
+**Average daily steps by month:**
 ```sql
-SELECT 
-  DATE_TRUNC('month', date) as month,
-  AVG(avg_value)::integer as avg_daily_steps
-FROM healthkit_daily_summaries
-WHERE metric_type = 'HKQuantityTypeIdentifierStepCount'
-GROUP BY month
-ORDER BY month DESC;
+WITH daily AS (
+  SELECT (started_at AT TIME ZONE 'America/New_York')::date AS day, SUM(value) AS steps
+  FROM healthkit_metrics
+  WHERE metric_type = 'HKQuantityTypeIdentifierStepCount'
+  GROUP BY 1
+)
+SELECT DATE_TRUNC('month', day)::date AS month,
+       ROUND(AVG(steps)) AS avg_daily_steps
+FROM daily
+GROUP BY 1
+ORDER BY 1 DESC;
 ```
+
+Replace `America/New_York` with your own time zone.
 
 ## Connection String Details
 
-Supabase provides two connection options relevant to health4ai:
+The iOS app does not use a connection string. It takes your Project URL and anon key, and you sign in as a user you created in Supabase.
 
-**Direct connection** (port 5432): Use for the iOS app sync. Direct connections are appropriate for persistent connections with low parallelism.
-
-**Transaction pooler** (port 6543): Use if you're running the MCP server in an environment where you might have many short-lived connections. The MCP server uses psycopg2, which creates a new connection per tool call by default.
-
-The health4ai `.env` accepts either connection string. For most setups, the direct connection works fine. If you see connection limit errors (Supabase free tier allows 60 direct connections), switch to the transaction pooler at port 6543.
+The MCP server does need one, as `DATABASE_URL` in its `.env`. Use the **transaction pooler** string (port 6543) from your project's database connection settings, with your database password.
 
 ---
 

@@ -31,7 +31,7 @@ This returns:
 - Direction: improving / declining / stable
 - Delta in milliseconds
 
-For windows longer than 30 days, the tool pulls from pre-aggregated daily summaries rather than raw samples, which means 90-day queries are fast even on multi-year datasets.
+For windows longer than 30 days, the tool uses a daily summary where one exists and calculates the other days from raw samples.
 
 Example call and abbreviated response:
 
@@ -54,7 +54,7 @@ Example call and abbreviated response:
 }
 ```
 
-The `source` field tells you whether each day came from raw samples (last 30 days) or pre-aggregated summaries (older data).
+The `source` field tells you whether each day came from raw samples or a daily summary. A new project has no summaries, so every day shows `raw`.
 
 ## Asking the Right Questions
 

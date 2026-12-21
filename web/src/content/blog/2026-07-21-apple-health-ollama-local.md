@@ -1,6 +1,6 @@
 ---
-title: "Running health4ai Locally with Ollama — Zero Cloud Required"
-description: "How to connect health4ai's MCP server to Ollama via mcphost for a fully local, zero-cloud health data AI setup. Privacy posture and model recommendations."
+title: "Running health4ai with Ollama: No Cloud AI Required"
+description: "How to connect health4ai's MCP server to Ollama via mcphost so the AI model runs on your own Mac. Privacy posture and model recommendations."
 pubDate: 2026-07-21
 slug: "apple-health-ollama-local"
 tags: ["ollama", "local-ai", "healthkit", "apple-health", "mcp", "privacy", "llama"]
@@ -8,9 +8,9 @@ draft: false
 legacySetup: true
 ---
 
-If you self-host and care about data locality, running health4ai with Ollama is the configuration where your health data never touches a cloud AI service. The data lives in your Postgres database. The MCP server runs on your Mac. The model runs on your Mac. Queries happen entirely on your hardware.
+If you self-host and care about data locality, running health4ai with Ollama is the configuration where your health data never touches a cloud AI service. The data lives in your own Supabase project. The MCP server and the model both run on your Mac.
 
-This is an option, not the only path. Claude Code is faster and more capable for complex analysis. But for developers who want full data sovereignty, the local stack works.
+This is an option, not the only path. Claude Code is faster and more capable for complex analysis. But for developers who don't want an AI provider to see their health data, the local model works.
 
 ## What You Need
 
@@ -68,7 +68,7 @@ If your MCP server needs environment variables (it does — `DATABASE_URL` and `
 
 ```bash
 DATABASE_URL="postgresql://..." \
-HEALTHKIT_USER_ID="your_id" \
+HEALTHKIT_USER_ID="<your auth UID>" \
 mcphost --model ollama/llama3.2 \
   --mcp-server "health4ai:python /path/to/health4ai/mcp-server/main.py"
 ```
@@ -110,14 +110,14 @@ The model calls `get_health_summary(days=7)`, gets the JSON response, and return
 
 With this setup:
 
-- Your HealthKit data is in your Postgres database (Supabase, Neon, or local Docker)
+- Your HealthKit data is in your own Supabase project
 - The MCP server runs as a local process on your Mac
 - Ollama runs the model locally — no API calls to Anthropic, OpenAI, or anyone else
 - Queries and responses are local — nothing leaves your machine except the database connection to your Postgres host
 
-If your Postgres is also local (Docker on the same Mac), the setup is entirely air-gapped from cloud services. If you're using Supabase or Neon, your health data queries go to their servers, but the AI inference is local.
+The setup is not fully offline. Your data is stored in your Supabase project, and queries go to its servers. A plain Postgres container can't replace it, because the app writes through a Supabase Edge Function. Technical users can run the whole Supabase stack locally; see the [setup guide](https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md).
 
-This is the highest-privacy configuration available. For health data, some people care about this. For most developers, the tradeoff (slower, less capable) isn't worth it — but the option is there.
+No AI provider sees your data with this setup. For health data, some people care about this. For most developers, the tradeoff (slower, less capable) isn't worth it — but the option is there.
 
 ## Running as a Background Service
 
@@ -145,7 +145,7 @@ cat > ~/Library/LaunchAgents/com.health4ai.mcphost.plist << 'EOF'
     <key>DATABASE_URL</key>
     <string>postgresql://...</string>
     <key>HEALTHKIT_USER_ID</key>
-    <string>your_id</string>
+    <string>YOUR_AUTH_UID</string>
   </dict>
   <key>RunAtLoad</key>
   <true/>

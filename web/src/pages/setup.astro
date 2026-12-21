@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 ---
 <Layout
   title="Setup Apple Health MCP: Google Sheet in minutes, or your own database"
-  description="Apple Health MCP setup: save Health data to a Google Sheet in your own Drive in minutes, or use your own Supabase/Postgres database. Then connect Claude, Claude Code, or Cursor."
+  description="Apple Health MCP setup: save Health data to a Google Sheet in your own Drive in minutes, or use your own Supabase project. Then connect Claude, Claude Code, or Cursor."
 >
   <nav class="flex items-center justify-between px-6 py-5 max-w-5xl mx-auto">
     <a href="/" class="text-green-400 font-bold text-lg tracking-tight hover:opacity-80 transition-opacity">health4.ai</a>
@@ -20,45 +20,47 @@ import Layout from '../layouts/Layout.astro';
       <div class="text-green-500 text-xs font-mono mb-3 tracking-widest uppercase">Verified checklist</div>
       <h1 class="text-3xl font-bold text-white mb-4">Set up health4.ai: Google Sheet first, database if you want it</h1>
       <p class="text-neutral-400 text-sm leading-relaxed mb-3">
-        Your Apple Health data goes to a destination you own: a Google Sheet in your own Drive (the easiest option, a few minutes) or your own Supabase/Postgres database (about 15 minutes, for power users). health4.ai has no account and no server, and does not keep a copy.
+        Your Apple Health data goes to a destination you own: a Google Sheet in your own Drive (the easiest option, a few minutes) or your own Supabase project (about 15 minutes, for power users). health4.ai has no account and no server, and does not keep a copy.
       </p>
-      <p class="text-neutral-500 text-sm leading-relaxed mb-3">
+      <p class="text-neutral-400 text-sm leading-relaxed mb-3">
         Path: HealthKit on your iPhone → your Sheet or database → your AI in Claude, Claude Code, or Cursor.
         Full detail lives in <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" target="_blank" rel="noopener" class="text-green-400 hover:underline">docs/SETUP.md</a>.
         Prefer a comparison first? See <a href="/compare/" class="text-green-400 hover:underline">Apple Health MCP vs Health Auto Export</a>.
       </p>
-      <p class="text-neutral-500 text-xs leading-relaxed">
-        The iOS app is <strong class="text-neutral-400 font-medium">free and live on the App Store</strong>: <a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener" class="text-green-400 hover:underline">download it now</a>.
+      <p class="text-neutral-400 text-xs leading-relaxed">
+        The iOS app is <strong class="text-neutral-200 font-medium">free and live on the App Store</strong>: <a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener" class="text-green-400 hover:underline">download it now</a>.
       </p>
     </div>
 
     <section class="mb-16 max-w-2xl">
       <h2 class="text-white font-semibold text-sm mb-6 uppercase tracking-widest">Easy path: Google Sheet</h2>
-      <ol class="space-y-4 text-neutral-500 text-sm leading-relaxed list-decimal pl-5">
+      <ol class="space-y-4 text-neutral-400 text-sm leading-relaxed list-decimal pl-5">
         <li><a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener" class="text-green-400 hover:underline">Download health4.ai</a> and open it.</li>
-        <li>Choose <strong class="text-neutral-400 font-medium">Save to Google Sheets</strong> and sign in with Google. The app creates one spreadsheet in your Drive with one row per day (steps, sleep, heart rate, HRV, workouts and more). It uses the <code class="text-amber-400 text-xs">drive.file</code> scope, so it only sees files it creates.</li>
-        <li>Allow Health access, then follow the in-app setup checklist. Sync History shows what was written and Your Sources lists every device and app writing to Health. The app includes a <strong class="text-neutral-400 font-medium">What to save</strong> choice and an optional <a href="/blog/health4ai-1-0-4-what-to-save-sleep-stages/" class="text-green-400 hover:underline">Sleep stages tab</a>.</li>
-        <li>Open the sheet in Google Drive. Share it with an AI assistant that has Google Drive access, or download it as CSV and give it to any AI assistant. Want your AI to query live data over MCP? Use the database option below.</li>
+        <li>Tap <strong class="text-neutral-200 font-medium">Get Started</strong>, <strong class="text-neutral-200 font-medium">Continue</strong>, then <strong class="text-neutral-200 font-medium">Allow Health Access</strong>. When access is granted, tap <strong class="text-neutral-200 font-medium">Start Syncing</strong>. Nothing is saved until you connect Google in the next step.</li>
+        <li>On Home, tap <strong class="text-neutral-200 font-medium">Get started</strong> to open the <strong class="text-neutral-200 font-medium">Connect</strong> tab. Keep <strong class="text-neutral-200 font-medium">Google Sheet</strong> selected and tap <strong class="text-neutral-200 font-medium">Connect Google</strong>. iOS may ask for a few more Health types, then you sign in to Google. The first sync starts by itself.</li>
+        <li>The app creates one spreadsheet named <code class="text-amber-400 text-xs">health4ai</code> in your Drive with one row per day (steps, sleep, heart rate, HRV, workouts and more). It uses the <code class="text-amber-400 text-xs">drive.file</code> scope, so it only sees files it creates. On the Connect tab, <strong class="text-neutral-200 font-medium">What to save</strong> turns Workouts and an optional <a href="/blog/health4ai-1-0-4-what-to-save-sleep-stages/" class="text-green-400 hover:underline">Sleep stages tab</a> on or off.</li>
+        <li>After the first sync, go to Home and tap <strong class="text-neutral-200 font-medium">Open my sheet</strong>. <strong class="text-neutral-200 font-medium">Sync History</strong> shows what was written, and <strong class="text-neutral-200 font-medium">Your Sources</strong> lists every device and app writing to Health.</li>
+        <li>In an AI assistant that can read Google Drive, connect your Drive, then ask about your health4ai sheet. Or download the sheet as CSV and give it to any AI assistant. Want your AI to query live data over MCP? Use the database option below.</li>
       </ol>
-      <p class="text-neutral-500 text-xs mt-4">Background sync is best-effort: iOS decides when the app runs, so tap sync in the app if you need fresh data now. If iOS shares only recent Health data, the app warns you.</p>
+      <p class="text-neutral-400 text-xs mt-4">The app syncs each time you open it, and in the background when iOS allows. If iOS shares only recent Health data, the app warns you.</p>
     </section>
 
     <section class="mb-16">
       <h2 class="text-white font-semibold text-sm mb-2 uppercase tracking-widest">Power users: your own database</h2>
-      <p class="text-neutral-500 text-sm leading-relaxed mb-6 max-w-2xl">Skip this checklist if the Google Sheet is enough. Use it when you want every HealthKit sample in Postgres, queryable by any MCP client.</p>
+      <p class="text-neutral-400 text-sm leading-relaxed mb-6 max-w-2xl">Skip this checklist if the Google Sheet is enough. Use it when you want your AI to query live data over MCP. It stores individual readings, with steps, distance and energy as hourly totals. The app sends to one place at a time, so switching stops updates to your sheet.</p>
       <ol class="space-y-6">
         <li class="flex gap-4 items-start">
           <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">1</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Create a Supabase project</div>
-            <p class="text-neutral-500 text-sm leading-relaxed">Free tier at <a href="https://supabase.com" target="_blank" rel="noopener" class="text-green-400 hover:underline">supabase.com</a>. The database option needs Supabase Auth + Edge Functions: plain Postgres alone is not enough.</p>
+            <p class="text-neutral-400 text-sm leading-relaxed">Free tier at <a href="https://supabase.com" target="_blank" rel="noopener" class="text-green-400 hover:underline">supabase.com</a>. The database option needs Supabase Auth + Edge Functions: plain Postgres alone is not enough.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
           <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">2</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Create the health tables</div>
-            <p class="text-neutral-500 text-sm leading-relaxed mb-2">Paste and run <a href="/schema.sql" class="text-green-400 hover:underline">health4.ai/schema.sql</a> in the SQL editor. Do <strong class="text-neutral-400 font-medium">not</strong> use <code class="text-amber-400 text-xs">supabase db push</code> on a fresh project.</p>
+            <p class="text-neutral-400 text-sm leading-relaxed mb-2">Paste and run <a href="/schema.sql" class="text-green-400 hover:underline">health4.ai/schema.sql</a> in the SQL editor. Do <strong class="text-neutral-200 font-medium">not</strong> use <code class="text-amber-400 text-xs">supabase db push</code> on a fresh project.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
@@ -67,17 +69,18 @@ import Layout from '../layouts/Layout.astro';
             <div class="text-white text-sm font-medium mb-1">Deploy the ingest function</div>
             <pre class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-xs text-neutral-300 mb-2"><code>git clone https://github.com/jefflitt1/health4ai.git
 cd health4ai
-supabase functions deploy healthkit-ingest --project-ref &lt;ref&gt; --no-verify-jwt</code></pre>
-            <p class="text-neutral-500 text-xs">Also create your Auth user (Authentication → Users) and copy the UID.</p>
+supabase functions deploy healthkit-ingest \
+  --project-ref &lt;ref&gt; --no-verify-jwt</code></pre>
+            <p class="text-neutral-400 text-xs">Also create your Auth user (Authentication → Users) and copy the UID.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
           <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">4</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Install the iOS app and choose the database</div>
-            <p class="text-neutral-500 text-sm leading-relaxed">
+            <p class="text-neutral-400 text-sm leading-relaxed">
               <a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener" class="text-green-400 hover:underline">Download health4.ai from the App Store</a>.
-              Once installed: enter Project URL + anon key, sign in, start sync.
+              Finish the opening screens, then open the <strong class="text-neutral-200 font-medium">Connect</strong> tab and choose <strong class="text-neutral-200 font-medium">Your database</strong>. Enter the Project URL and anon key from your project's API settings, then tap <strong class="text-neutral-200 font-medium">Sign In to Supabase</strong> and sign in as the user from step 3. The first import covers the last year. A free Supabase project fills up after about a year of Apple Watch data, so upgrade the project before importing everything.
             </p>
           </div>
         </li>
@@ -85,22 +88,13 @@ supabase functions deploy healthkit-ingest --project-ref &lt;ref&gt; --no-verify
           <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">5</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Install the local MCP server</div>
+            <p class="text-neutral-400 text-sm leading-relaxed mb-2">From the folder where you cloned the repo:</p>
             <pre class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-xs text-neutral-300"><code>cd health4ai/mcp-server
-pip install -r requirements.txt
-cp .env.example .env</code></pre>
+pip install -r requirements.txt</code></pre>
           </div>
         </li>
         <li class="flex gap-4 items-start">
           <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">6</span>
-          <div class="min-w-0 flex-1">
-            <div class="text-white text-sm font-medium mb-1">Point MCP at your database</div>
-            <p class="text-neutral-500 text-sm mb-2">The app's <strong class="text-neutral-400 font-medium">Connect Your AI</strong> screen has copy-paste MCP config for Claude Desktop, Claude Code, and Cursor.</p>
-            <pre class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-xs text-neutral-300"><code>DATABASE_URL=postgresql://...   # transaction pooler, database password
-HEALTHKIT_USER_ID=&lt;your auth UID&gt;</code></pre>
-          </div>
-        </li>
-        <li class="flex gap-4 items-start">
-          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">7</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Connect Claude or Cursor</div>
             <pre class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-xs text-neutral-300"><code>{`{
@@ -110,20 +104,21 @@ HEALTHKIT_USER_ID=&lt;your auth UID&gt;</code></pre>
       "args": ["/path/to/health4ai/mcp-server/main.py"],
       "env": {
         "DATABASE_URL": "postgresql://...",
-        "HEALTHKIT_USER_ID": "<your auth UID>"
+        "HEALTHKIT_USER_ID": "<your auth UID>",
+        "HEALTH4AI_TZ": "America/New_York"
       }
     }
   }
 }`}</code></pre>
-            <p class="text-neutral-500 text-xs mt-2">Claude Desktop / Claude Code config, or <code class="text-amber-400">~/.cursor/mcp.json</code>. An npx one-liner is not published yet: clone + Python is the supported path.</p>
+            <p class="text-neutral-400 text-xs mt-2">Replace the path and all three values. <code class="text-amber-400">DATABASE_URL</code> is your project's transaction pooler string with your database password. <code class="text-amber-400">HEALTHKIT_USER_ID</code> is the UID from step 3. <code class="text-amber-400">HEALTH4AI_TZ</code> is your time zone. Claude Desktop: <code class="text-amber-400">claude_desktop_config.json</code>. Claude Code: <code class="text-amber-400">.mcp.json</code> in your project folder. Cursor: <code class="text-amber-400">~/.cursor/mcp.json</code>.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
-          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">8</span>
+          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">7</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Ask Claude for a health summary</div>
-            <p class="text-neutral-500 text-sm leading-relaxed">
-              In Claude Code run <code class="text-amber-400 text-xs">/mcp</code> and confirm <code class="text-green-400 text-xs">health4ai</code> is connected with 11 tools.
+            <p class="text-neutral-400 text-sm leading-relaxed">
+              In Claude Code run <code class="text-amber-400 text-xs">/mcp</code> and confirm <code class="text-green-400 text-xs">health4ai</code> is connected.
               Then ask: <em class="text-neutral-400">"Give me a health summary for the last 7 days."</em>{' '}
               Tool reference: <a href="/mcp-tools/" class="text-green-400 hover:underline">/mcp-tools</a>.
             </p>

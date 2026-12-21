@@ -22,7 +22,7 @@ From n8n's perspective, your health data is in a Postgres database. That's a sta
 
 You have two options for getting health data into n8n:
 
-**Option A: Direct Postgres queries** — Use n8n's built-in Postgres node. Connect to your Supabase or Neon database with your connection string. Write SQL to pull the data you want. No extra setup required if you have health4ai installed.
+**Option A: Direct Postgres queries** — Use n8n's built-in Postgres node. Connect to your Supabase database with your connection string. Write SQL to pull the data you want. This needs health4ai's database option already set up and syncing.
 
 **Option B: HTTP to health4ai tools** — Run a lightweight FastAPI wrapper around health4ai's [MCP tools](/mcp-tools/) (see the [n8n workflow article](/blog/apple-health-n8n-workflow/)). n8n calls your HTTP endpoint; the endpoint runs the tool and returns structured JSON.
 
@@ -32,12 +32,12 @@ For beginners, Option A (direct Postgres) is simpler. For more structured output
 
 1. In n8n, go to **Credentials → Add Credential → Postgres**
 2. Enter your database connection details:
-   - Host: your Supabase or Neon hostname
-   - Port: 5432 (direct) or 6543 (Supabase pooler)
+   - Host: your project's transaction pooler hostname
+   - Port: 6543
    - Database: `postgres`
-   - User: `postgres`
+   - User: `postgres.<project_ref>`
    - Password: your database password
-   - SSL: required (for Supabase/Neon)
+   - SSL: required
 3. Save and test the connection
 
 ## A Simple Weekly Health Digest Workflow
@@ -50,36 +50,49 @@ This workflow runs every Monday, pulls last week's health data from Postgres, an
 
 2. **Postgres — Get HRV data:**
 ```sql
-SELECT 
-  AVG(avg_value)::numeric(10,1) as avg_hrv,
-  MIN(avg_value)::numeric(10,1) as min_hrv,
-  MAX(avg_value)::numeric(10,1) as max_hrv,
-  COUNT(*) as days_with_data
-FROM healthkit_daily_summaries
-WHERE user_id = 'your_user_id'
-  AND metric_type = 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN'
-  AND date >= CURRENT_DATE - INTERVAL '7 days'
+WITH daily AS (
+  SELECT (started_at AT TIME ZONE 'America/New_York')::date AS day, AVG(value) AS hrv
+  FROM healthkit_metrics
+  WHERE user_id = '<your auth UID>'
+    AND metric_type = 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN'
+    AND (started_at AT TIME ZONE 'America/New_York')::date >= (NOW() AT TIME ZONE 'America/New_York')::date - 7
+    AND (started_at AT TIME ZONE 'America/New_York')::date < (NOW() AT TIME ZONE 'America/New_York')::date
+  GROUP BY 1
+)
+SELECT ROUND(AVG(hrv)::numeric, 1) AS avg_hrv,
+       ROUND(MIN(hrv)::numeric, 1) AS min_hrv,
+       ROUND(MAX(hrv)::numeric, 1) AS max_hrv,
+       COUNT(*) AS days_with_data
+FROM daily
 ```
 
 3. **Postgres — Get step data:**
 ```sql
-SELECT 
-  ROUND(AVG(sum_value)) as avg_daily_steps,
-  SUM(sum_value) as total_steps_week
-FROM healthkit_daily_summaries
-WHERE user_id = 'your_user_id'
-  AND metric_type = 'HKQuantityTypeIdentifierStepCount'
-  AND date >= CURRENT_DATE - INTERVAL '7 days'
+WITH daily AS (
+  SELECT (started_at AT TIME ZONE 'America/New_York')::date AS day, SUM(value) AS steps
+  FROM healthkit_metrics
+  WHERE user_id = '<your auth UID>'
+    AND metric_type = 'HKQuantityTypeIdentifierStepCount'
+    AND (started_at AT TIME ZONE 'America/New_York')::date >= (NOW() AT TIME ZONE 'America/New_York')::date - 7
+    AND (started_at AT TIME ZONE 'America/New_York')::date < (NOW() AT TIME ZONE 'America/New_York')::date
+  GROUP BY 1
+)
+SELECT ROUND(AVG(steps)) AS avg_daily_steps,
+       ROUND(SUM(steps)) AS total_steps_week
+FROM daily
 ```
 
 4. **Postgres — Get workout count:**
 ```sql
 SELECT COUNT(*) as workout_count
 FROM healthkit_metrics
-WHERE user_id = 'your_user_id'
+WHERE user_id = '<your auth UID>'
   AND metric_type = 'HKWorkoutTypeIdentifier'
-  AND started_at >= NOW() - INTERVAL '7 days'
+  AND (started_at AT TIME ZONE 'America/New_York')::date >= (NOW() AT TIME ZONE 'America/New_York')::date - 7
+  AND (started_at AT TIME ZONE 'America/New_York')::date < (NOW() AT TIME ZONE 'America/New_York')::date
 ```
+
+Replace `<your auth UID>` with your user's UID from Supabase, and `America/New_York` with your time zone.
 
 5. **Set — Build the message:**
 ```javascript
@@ -104,21 +117,19 @@ Simple, factual, automated.
 
 ## Data Freshness and Timing
 
-health4ai syncs in the background when iOS allows, which can lag by minutes or hours. Monday morning's digest includes Sunday's workouts and overnight HRV/sleep only if they have synced by then.
-
-One timing consideration: if you run the cron at 8:00 AM Monday, Apple Watch's overnight HRV measurement (typically recorded during your morning wake-up) may have just been written. If you wake up at 7:55 AM and the cron fires at 8:00, Sunday night's HRV might not be in the database yet. Running the digest later in the morning, after you have opened the app, is safer.
+The digest covers the seven full days before it runs, so Monday morning's readings appear in next week's digest. health4ai syncs in the background when iOS allows, which can lag by minutes or hours. Open the app before the digest runs so Sunday's data is in.
 
 ## Common n8n Health Patterns
 
 **Threshold alerts:**
 
 ```sql
-SELECT avg_value, date
-FROM healthkit_daily_summaries
-WHERE user_id = 'your_user_id'
+SELECT ROUND(AVG(value)::numeric, 1) AS avg_hrv
+FROM healthkit_metrics
+WHERE user_id = '<your auth UID>'
   AND metric_type = 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN'
-  AND date = CURRENT_DATE - 1
-  AND avg_value < 40
+  AND (started_at AT TIME ZONE 'America/New_York')::date = (NOW() AT TIME ZONE 'America/New_York')::date - 1
+HAVING AVG(value) < 40
 ```
 
 If this returns a row, send an alert: yesterday's HRV was below threshold. Wire to an IF node — if the query returns results, send alert; if not, do nothing.
@@ -126,20 +137,18 @@ If this returns a row, send an alert: yesterday's HRV was below threshold. Wire 
 **Monthly trend report:**
 
 ```sql
-SELECT 
-  DATE_TRUNC('month', date) as month,
-  ROUND(AVG(avg_value)::numeric, 1) as avg_hrv,
-  ROUND(AVG(CASE WHEN metric_type = 'HKQuantityTypeIdentifierRestingHeartRate' 
-    THEN avg_value END)::numeric, 1) as avg_resting_hr
-FROM healthkit_daily_summaries
-WHERE user_id = 'your_user_id'
+SELECT DATE_TRUNC('month', started_at AT TIME ZONE 'America/New_York')::date AS month,
+       ROUND((AVG(value) FILTER (WHERE metric_type = 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN'))::numeric, 1) AS avg_hrv,
+       ROUND((AVG(value) FILTER (WHERE metric_type = 'HKQuantityTypeIdentifierRestingHeartRate'))::numeric, 1) AS avg_resting_hr
+FROM healthkit_metrics
+WHERE user_id = '<your auth UID>'
   AND metric_type IN (
     'HKQuantityTypeIdentifierHeartRateVariabilitySDNN',
     'HKQuantityTypeIdentifierRestingHeartRate'
   )
-  AND date >= CURRENT_DATE - INTERVAL '6 months'
-GROUP BY month
-ORDER BY month DESC
+  AND started_at >= NOW() - INTERVAL '6 months'
+GROUP BY 1
+ORDER BY 1 DESC
 ```
 
 Send this as a monthly health summary email.
