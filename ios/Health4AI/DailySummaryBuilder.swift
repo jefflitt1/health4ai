@@ -114,7 +114,11 @@ final class DailySummaryBuilder {
             HKWorkoutType.workoutType()
         ]
         guard SheetsDestinationState.load()?.nutritionEnabled == true else { return base }
-        return base.union(nutrition.map { HKQuantityType($0.id) })
+        return base.union(nutritionTypes)
+    }
+
+    static var nutritionTypes: Set<HKSampleType> {
+        Set(nutrition.map { HKQuantityType($0.id) as HKSampleType })
     }
 
     /// The food columns, in sheet order (Q to U). Labels match DailyColumn.index.
