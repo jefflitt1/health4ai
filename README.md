@@ -46,7 +46,7 @@ Apple Health holds years of your biometric data — sleep stages, HRV, heart rat
 | Problem | health4.ai fix |
 |---------|---------------|
 | Apple has no HealthKit server API — all access requires an on-device app | Native iOS app with `HKObserverQuery` + `BGTaskScheduler` background sync |
-| Health Auto Export only works on the same WiFi | Your data lands in Postgres — queryable from any AI, anywhere |
+| Health Auto Export's MCP server is local: on your iPhone for the same network, or on your Mac for that Mac | Your data lands in Postgres, so MCP clients can query it from any network |
 | The claude.ai Apple Health connector doesn't reach Claude Code CLI or Cursor | Standard MCP (stdio) — one config block works everywhere |
 | Most solutions require a managed cloud service | Bring your own Supabase project — health4ai runs no server |
 

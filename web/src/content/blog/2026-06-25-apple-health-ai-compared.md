@@ -32,15 +32,15 @@ This is the single most common misunderstanding in this space. A developer who s
 
 ## Approach 2: Health Auto Export
 
-A well-established app ($24.99 lifetime) that has been doing HealthKit data export for years. It recently added an MCP server feature.
+A well-established HealthKit export app with an MCP server. In the US App Store on December 20, 2026, the free tier had widgets and charts, Basic was $2.99 once for manual export, and Premium was $1.99 a month, $6.99 a year or $24.99 for life for automatic export.
 
-**What it does:** Exports HealthKit data in various formats. The MCP server feature runs a TCP server locally and lets Claude Desktop connect to it.
+**What it does:** Exports HealthKit data in various formats, by hand or automatically to places like Google Drive, Dropbox or a REST API. Its MCP server runs on your iPhone or your Mac. The [connection guide](https://help.healthyapps.dev/en/health-auto-export/automations/server-connection/) recommends HTTP, with HTTPS as an option.
 
-**The constraint:** The MCP server requires the iOS app and the MCP client to be on the same WiFi network. This is a hard architectural limit — the TCP connection is local. If you're SSH'd into a remote machine, running Claude Code on a different network, or using any setup where your Mac and iPhone aren't on the same LAN, the MCP server is unreachable.
+**The constraint:** The MCP server is local. On the iPhone it needs the app open, the phone unlocked and your AI client on the same local network. On the Mac it is for apps on that same Mac, using data synced to it. If you run Claude Code on a remote machine, neither is set up for that. The automatic exports do not depend on your local network.
 
-Background sync reliability is also a documented issue — iOS aggressively throttles background processes, and polling-based sync will miss data when the phone is idle.
+Background timing is up to iOS, as it is for every app here. Its [help pages](https://help.healthyapps.dev/en/health-auto-export/automations/) say the sync frequency is a desired cadence and that automations run only while the phone is unlocked.
 
-**Who this is for:** Developers who work exclusively on a local machine on the same network as their iPhone, don't need remote access, and prefer a one-time paid app.
+**Who this is for:** People who want a range of export formats and destinations, or whose AI client runs on their own Mac or home network.
 
 ## Approach 3: VitalTrends
 
@@ -89,7 +89,7 @@ Full backfill on first launch imports your complete HealthKit history. The datab
 | Solution | App Store | Remote Access | MCP Server | Background Sync Method | Database | Price |
 |---|---|---|---|---|---|---|
 | claude.ai connector | — | Web only | No | Apple's pipe | Apple servers | Free (Anthropic account) |
-| Health Auto Export | Yes | Same WiFi only | Yes (local TCP) | BGProcessingTask | None (export files) | $24.99 |
+| Health Auto Export | Yes | Exports yes, MCP no | Yes (local) | Automatic with Premium; iOS decides when | None (files or your API) | Free tier; exports from $2.99 |
 | VitalTrends | TestFlight | In-app only | No | BGProcessingTask | Proprietary | $5/mo |
 | Open Wearables | No (Discord TF) | Yes (self-hosted) | No | Varies | Self-hosted | Free |
 | Health Bridge | No | Yes | No | HKObserverQuery | Your Postgres | Free |

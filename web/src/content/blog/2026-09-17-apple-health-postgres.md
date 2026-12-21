@@ -9,7 +9,7 @@ draft: false
 
 **Apple Health Postgres** is the search phrase people use when they already know the punchline: HealthKit on the phone is not enough. They want samples in a database they control so Claude, Cursor, or a local model can query years of history with SQL-backed MCP tools.
 
-That is the own-DB wedge. health4.ai implements it as **HealthKit → your Supabase/Postgres → local MCP**. This post is about *why* that path exists, what "Postgres" means in practice (spoiler: Supabase Auth + Edge Functions for the iOS app), and how it differs from Health Auto Export LAN MCP and neiltron-style export+npx stacks.
+That is the own-DB wedge. health4.ai implements it as **HealthKit → your Supabase/Postgres → local MCP**. This post is about *why* that path exists, what "Postgres" means in practice (spoiler: Supabase Auth + Edge Functions for the iOS app), and how it differs from Health Auto Export's local MCP server and neiltron-style export+npx stacks.
 
 Setup checklist: [/setup](/setup/). Comparison matrix: [/compare](/compare/). Schema and ops notes: [/docs](/docs/). Tool reference: [/mcp-tools](/mcp-tools/).
 
@@ -74,13 +74,13 @@ Indexes on `(user_id, metric_type, started_at)` make the common MCP patterns che
 
 This is also why own-DB beats a flat JSON snapshot for agent work: you can join, filter, and re-aggregate without re-exporting the phone. For a longer schema walkthrough see [Apple Health Data Schema](/blog/apple-health-data-schema/) and [Supabase as a Personal Health Database](/blog/supabase-personal-health-database/).
 
-## Contrast: Health Auto Export folk stack
+## Contrast: Health Auto Export's local MCP server
 
-Health Auto Export's MCP flow is optimized around the phone as the live endpoint — often same-Wi‑Fi TCP from Mac → iPhone. That is convenient when everything stays home.
+Health Auto Export runs its MCP server on your iPhone, for clients on the same local network, or on your Mac, for clients on that Mac ([connection guide](https://help.healthyapps.dev/en/health-auto-export/automations/server-connection/)). That is convenient when everything stays in one place.
 
 Own-DB flips the dependency: the phone *writes* when HealthKit fires; the agent *reads* your database from anywhere with network access to Supabase. You trade "no cloud project to create" for "agents keep working on travel days."
 
-Reliability framing matters too. Background delivery via HealthKit observers is a different mechanism than opportunistic background processing. If your pain is stale morning metrics when the Mac cannot see the phone, Postgres-backed sync is the architecture that matches the failure mode. See [/compare](/compare/) for the side-by-side.
+Timing matters too. iOS decides when any app can sync in the background, so neither approach guarantees fresh data. The difference is that once samples reach Postgres, your agent can read them whether or not the phone is nearby. See [/compare](/compare/) for the side-by-side.
 
 ## Contrast: neiltron export + npx MCP
 

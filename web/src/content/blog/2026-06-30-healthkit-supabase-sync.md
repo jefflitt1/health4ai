@@ -23,11 +23,9 @@ iOS aggressively limits what apps can do in the background. This is by design �
 
 The practical difference: `BGProcessingTask` runs when iOS decides it's convenient. `HKObserverQuery` runs when HealthKit has new data. For a sync system where you want your Supabase database to reflect current readings, only one of these works.
 
-## Why Health Auto Export's Sync Fails
+## Why Scheduled Sync Falls Behind
 
-[Health Auto Export](/compare/) — the most established app in this space — uses background processing for sync rather than HealthKit observer queries. This is why users report their data in the MCP server being hours out of date.
-
-It's not a bug in the implementation — it's the ceiling of what `BGProcessingTask` can provide. When you ask the MCP server for your HRV from this morning's Apple Watch reading, the server returns what was synced during the last background processing window. If iOS didn't schedule one today, you don't have today's data.
+An app that relies only on `BGProcessingTask` can't sync more often than iOS schedules it. When you ask for your HRV from this morning's Apple Watch reading, you get what was synced during the last background window. If iOS didn't schedule one today, you don't have today's data.
 
 The same constraint applies to polling-based architectures more broadly. Any sync that works by "check for new data on a schedule" is at iOS's mercy on what that schedule actually looks like.
 

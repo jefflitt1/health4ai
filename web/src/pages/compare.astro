@@ -30,18 +30,20 @@ import Layout from '../layouts/Layout.astro';
         <strong class="text-neutral-300 font-medium">health4.ai's wedge:</strong> Apple Health → a Google Sheet in your own Drive (easiest option) or a Supabase/Postgres database you own (power users). The database option connects to Claude, Claude Code, Cursor and other MCP clients. A Sheet is for spreadsheet work, or for sharing with an AI chat that can read it. Both get ongoing background sync (best-effort, as iOS decides when apps run), and neither needs your computer to be on the same network as your phone.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed">
-        This page compares the realistic options today: health4.ai, Health Auto Export, ChatGPT Health, neiltron/apple-health-mcp-style export+npx MCP, the claude.ai native connector, VitalTrends, and manual XML export. Ready to try the own-DB path? Start with the
+        This page compares the realistic options today: health4.ai, Health Auto Export, ChatGPT Health, neiltron/apple-health-mcp-style export+npx MCP, the claude.ai native connector, VitalTrends, and manual XML export. Ready to try the own-DB path? Start with the{' '}
         <a href="/setup/" class="text-green-400 hover:underline">~15-minute Apple Health MCP setup</a>.
       </p>
     </section>
 
     <!-- ─── Comparison table ─── -->
-    <section id="comparison-table" class="mb-16 overflow-x-auto">
+    <section id="comparison-table" class="mb-16">
       <h2 class="text-white font-semibold text-base mb-5">Full feature comparison</h2>
+      <p class="md:hidden text-neutral-400 text-xs mb-3">Swipe the table sideways to see every app.</p>
+      <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Feature comparison table">
       <table class="w-full text-xs border-collapse min-w-[680px]">
         <thead>
           <tr class="border-b border-neutral-700">
-            <th class="text-left py-3 px-4 text-neutral-500 font-medium w-48">Feature</th>
+            <th class="text-left py-3 px-4 text-neutral-500 font-medium w-28 md:w-48">Feature</th>
             <th class="text-center py-3 px-4 text-green-400 font-bold bg-green-950/30 border border-green-900/40 rounded-t-sm">health4.ai</th>
             <th class="text-center py-3 px-4 text-neutral-300 font-medium">Health Auto Export</th>
             <th class="text-center py-3 px-4 text-neutral-300 font-medium">claude.ai connector</th>
@@ -107,6 +109,7 @@ import Layout from '../layouts/Layout.astro';
 
         </tbody>
       </table>
+      </div>
       <p class="text-neutral-400 text-xs mt-3 max-w-3xl">
         * US <a href="https://apps.apple.com/us/app/health-auto-export-json-csv/id1115567069" target="_blank" rel="noopener" class="underline hover:text-neutral-200">App Store pricing</a> checked December 20, 2026: the free tier has widgets and charts. Basic is $2.99 once and adds manual export. Premium adds automatic exports for $1.99 a month, $6.99 a year or $24.99 for life. Prices change, so check the App Store.
       </p>
@@ -116,7 +119,7 @@ import Layout from '../layouts/Layout.astro';
     <section id="same-wifi-problem" class="mb-14 max-w-3xl">
       <h2 class="text-white font-semibold text-base mb-4">Your own Sheet or database vs a local MCP server</h2>
       <p class="text-neutral-400 text-sm leading-relaxed mb-3">
-        Health Auto Export can run its MCP server on your iPhone or your Mac. Its <a href="https://help.healthyapps.dev/en/health-auto-export/automations/server-connection/" target="_blank" rel="noopener" class="text-green-400 hover:underline">connection guide</a> recommends HTTP, with HTTPS as an option. The iPhone server needs the app open, the phone unlocked and your AI client on the same local network. The Mac server answers only on that Mac, using data synced to it. If you always work at one Mac, that may be all you need. Premium can also export automatically to places like Google Drive, Dropbox or your own REST API, which do not depend on your local network.
+        Health Auto Export can run its MCP server on your iPhone or your Mac. Its <a href="https://help.healthyapps.dev/en/health-auto-export/automations/server-connection/" target="_blank" rel="noopener" class="text-green-400 hover:underline">connection guide</a> recommends HTTP, with HTTPS as an option. The iPhone server needs the app open, the phone unlocked and your AI client on the same local network. The Mac server is for apps on that same Mac, using data synced to it. If you always work at one Mac, that may be all you need. Premium can also export automatically to places like Google Drive, Dropbox or your own REST API, which do not depend on your local network.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed">
         health4.ai syncs in the background (when iOS allows it) into a Google Sheet in your Drive or a Supabase database you control. Your data sits in the cloud account you own, reachable from anywhere with an internet connection. health4.ai's own MCP server reads the database, not the Sheet.
