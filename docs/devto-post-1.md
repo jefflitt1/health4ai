@@ -81,7 +81,7 @@ Edit `mcp-server/.env`:
 
 ```env
 DATABASE_URL=postgresql://...    # your Postgres connection string
-HEALTHKIT_USER_ID=your_user_id   # any string to identify your data
+HEALTHKIT_USER_ID=<your auth user UID>   # must be that UUID; the server won't start otherwise
 ```
 
 Install dependencies:
@@ -100,7 +100,7 @@ cd mcp-server && pip install -r requirements.txt
       "args": ["/path/to/health4ai/mcp-server/main.py"],
       "env": {
         "DATABASE_URL": "postgresql://...",
-        "HEALTHKIT_USER_ID": "your_user_id"
+        "HEALTHKIT_USER_ID": "<your auth user UID>"
       }
     }
   }

@@ -63,7 +63,7 @@ For most developers, sending health metrics to the Claude API is acceptable — 
 
 ## No Account Required
 
-health4ai doesn't have user accounts. You don't create a health4ai account to use the product. The user ID in your configuration (`HEALTHKIT_USER_ID`) is a string you choose — it namespaces your data in your own database. health4ai doesn't know what value you used.
+health4ai doesn't have user accounts. You don't create a health4ai account to use the product. The user ID in your configuration (`HEALTHKIT_USER_ID`) is the ID of the user you created in your own Supabase project. health4ai never receives it.
 
 This is deliberate. An account system would require health4ai to store at least an email address and a link between you and your database. We chose not to build that. There's nothing to subpoena.
 

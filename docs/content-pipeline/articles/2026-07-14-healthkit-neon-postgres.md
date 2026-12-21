@@ -54,7 +54,7 @@ Edit `.env`:
 
 ```
 DATABASE_URL=postgresql://[user]:[password]@[endpoint].neon.tech/[dbname]?sslmode=require
-HEALTHKIT_USER_ID=your_user_id
+HEALTHKIT_USER_ID=<your auth user UID>
 ```
 
 Then install and test:
@@ -78,7 +78,7 @@ The config block is identical to the Supabase setup:
       "args": ["/path/to/health4ai/mcp-server/main.py"],
       "env": {
         "DATABASE_URL": "postgresql://[user]:[password]@[endpoint].neon.tech/[dbname]?sslmode=require",
-        "HEALTHKIT_USER_ID": "your_user_id"
+        "HEALTHKIT_USER_ID": "<your auth user UID>"
       }
     }
   }

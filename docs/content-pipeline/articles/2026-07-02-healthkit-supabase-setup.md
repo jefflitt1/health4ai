@@ -71,10 +71,10 @@ Open `.env` and add two values:
 
 ```
 DATABASE_URL=postgresql://postgres:[password]@db.[project-ref].supabase.co:5432/postgres
-HEALTHKIT_USER_ID=your_user_id
+HEALTHKIT_USER_ID=<your auth user UID>
 ```
 
-The `HEALTHKIT_USER_ID` is any string you choose — it namespaces your data in the database. Use something like your name or "jeff". Then install dependencies and run a quick test:
+`HEALTHKIT_USER_ID` must be the exact UID of the user you created in Supabase (Authentication → Users). An email address or username will not work. Then install dependencies and run a quick test:
 
 ```bash
 pip install -r requirements.txt
@@ -95,7 +95,7 @@ Add the MCP server to your `claude_desktop_config.json`:
       "args": ["/path/to/health4ai/mcp-server/main.py"],
       "env": {
         "DATABASE_URL": "postgresql://...",
-        "HEALTHKIT_USER_ID": "your_user_id"
+        "HEALTHKIT_USER_ID": "<your auth user UID>"
       }
     }
   }

@@ -65,7 +65,7 @@ In `claude_desktop_config.json`:
       "args": ["/path/to/mcp-server/main.py"],
       "env": {
         "DATABASE_URL": "postgresql://...",
-        "HEALTHKIT_USER_ID": "user123"
+        "HEALTHKIT_USER_ID": "<your auth user UID>"
       }
     }
   }

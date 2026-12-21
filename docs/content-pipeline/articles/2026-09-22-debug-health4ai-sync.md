@@ -55,7 +55,7 @@ In the Supabase SQL Editor (or any Postgres client):
 ```sql
 SELECT metric_type, COUNT(*) as rows, MAX(started_at) as latest_record
 FROM healthkit_metrics
-WHERE user_id = 'your_user_id'
+WHERE user_id = '<your auth user UID>'
 GROUP BY metric_type
 ORDER BY latest_record DESC
 LIMIT 10;
@@ -70,7 +70,7 @@ What you're looking for:
 ```sql
 SELECT MAX(started_at) as last_record
 FROM healthkit_metrics
-WHERE user_id = 'your_user_id';
+WHERE user_id = '<your auth user UID>';
 ```
 
 If `last_record` is from hours or days ago and you've been active, sync has a problem. Go back to Step 1.
