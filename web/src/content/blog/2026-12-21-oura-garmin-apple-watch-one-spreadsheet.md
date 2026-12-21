@@ -7,7 +7,7 @@ tags: ["oura", "garmin", "apple-watch", "google-sheets", "apple-health"]
 draft: false
 ---
 
-How do I get my Oura, Garmin and Apple Watch data into one spreadsheet? Use the Health app as the meeting point, then health4ai to save daily summaries to Google Sheets. For proprietary scores or separate device totals, use direct Oura and Garmin exports instead. The steps and sources below explain both routes.
+To get Oura, Garmin and Apple Watch data into one spreadsheet, use the Health app as the meeting point, then health4ai to save daily summaries to Google Sheets. For proprietary scores or separate device totals, use direct Oura and Garmin exports instead. The steps and sources below explain both routes.
 
 ## Connect the sources, then the Sheet
 

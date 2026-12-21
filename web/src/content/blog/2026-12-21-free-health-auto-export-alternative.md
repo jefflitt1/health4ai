@@ -7,7 +7,7 @@ tags: ["apple-health", "health-auto-export", "google-sheets", "export", "health4
 draft: false
 ---
 
-What is a free alternative to Health Auto Export? Choose health4ai for an automatic daily Google Sheet or your own database, the Health app's built-in export for an XML snapshot, or Simple Health Export CSV for CSV files. Health Auto Export's free tier offers widgets and charts; manual export needs its one-time $2.99 Basic tier, and automatic export needs Premium. [Tier details](https://apps.apple.com/us/app/health-auto-export-json-csv/id1115567069).
+For a free alternative to Health Auto Export, choose health4ai for an automatic daily Google Sheet or your own database, the Health app's built-in export for an XML snapshot, or Simple Health Export CSV for CSV files. Health Auto Export's free tier offers widgets and charts; manual export needs its one-time $2.99 Basic tier, and automatic export needs Premium. [Tier details](https://apps.apple.com/us/app/health-auto-export-json-csv/id1115567069).
 
 ## Start with Health Auto Export's price and strengths
 
@@ -21,7 +21,7 @@ This comparison is written by health4ai. Pick the tool that matches where you wa
 
 | Option | Cost to start | Best fit | Main limit |
 | --- | --- | --- | --- |
-| health4ai | Free app | Daily Google Sheet or your own database | Background timing depends on iOS |
+| [health4ai](https://apps.apple.com/app/health4ai/id6783074944) | Free app | Daily Google Sheet or your own database | Background timing depends on iOS |
 | [Health Auto Export](https://apps.apple.com/us/app/health-auto-export-json-csv/id1115567069) | Free charts/widgets; manual export from $2.99 once | Flexible export workflows | Automatic exports require Premium |
 | [The Health app's export](https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios) | Built in | An XML snapshot | Repeat the export for a fresh snapshot |
 | [Simple Health Export CSV](https://apps.apple.com/us/app/simple-health-export-csv/id1535380115) | Free download, in-app purchases listed | Health quantities as CSV | Check your required data types before relying on it |
