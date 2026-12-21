@@ -160,6 +160,16 @@ prefix/status, and last-used date; numbers must not break across narrow table co
 Errors are live alerts; copy results use a live status. Pending requests disable their
 action, and revoking the newly issued key clears its one-time copy panel.
 
+### Netlify dashboard (2026-12-21)
+
+The dashboard opens with a masked read-key field and one primary action using
+the pink contrast exception above. Keep Lock in the sticky header while charts
+are visible. The 7, 30, 90 and 365 day controls and Custom date picker wrap at
+phone width. The selected period must match the displayed data even when a
+previous request finishes late. Trend cards use a responsive grid with a 300px
+minimum column width and 12px gaps. Check the single column at 375px. On Lock,
+hide health data immediately and show a live alert if key removal is uncertain.
+
 ## Website (2026-11-16)
 
 The website shares the pink accent; its dark surfaces use the tokens in

@@ -18,6 +18,7 @@
   input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--muted); background: var(--bg); color: var(--fg); font: inherit; }
   button { min-height: 44px; min-width: 44px; margin-top: 10px; padding: 9px 14px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
+  button.secondary { background: transparent; color: var(--fg); border: 1px solid var(--muted); }
   table { width: 100%; table-layout: fixed; overflow-wrap: break-word; border-collapse: collapse; font-size: 14px; }
   td, th { text-align: left; padding: 6px 4px; border-bottom: 1px solid color-mix(in srgb, var(--muted) 30%, transparent); }
   .error { color: var(--danger); }
@@ -40,6 +41,7 @@
   </section>
 
   <div id="panel" hidden>
+    <p class="muted">This tab keeps the setup secret until you press Lock, so the setup page opens without asking for it. A browser can bring the secret back with a reopened or duplicated tab, so press Lock before you leave a shared computer. <button class="secondary" id="lock-btn">Lock</button></p>
     <h2>Card</h2>
     <section class="card">
       <label for="zone">The machine's clock</label>
@@ -73,8 +75,24 @@
 <script type="module">
   import { STUB_MINUTES, pickCardFiles, readCard, readCardClock, readLeakFile, sameClock, uploadSamples, wallToInstant } from './cpap.js'
 
-  // The secret lives only in this variable: never stored, so closing the tab locks the page.
+  // The secret is kept in this tab's sessionStorage, which this page and the setup page share, so
+  // moving between them does not ask for it again. Lock forgets it; closing the tab usually does too,
+  // but a browser restores sessionStorage with a reopened tab and copies it to a duplicated one. Where
+  // the browser refuses storage, the secret lives only in `secret` and each page asks for it.
+  const KEPT = 'h4a-setup-secret'
+  const kept = {
+    get() { try { return sessionStorage.getItem(KEPT) } catch { return null } },
+    /** True when the browser stored it; false where it refuses storage and each page asks again. */
+    set(value) { try { sessionStorage.setItem(KEPT, value); return true } catch { return false } },
+    forget() {
+      try {
+        try { sessionStorage.removeItem(KEPT) } catch { sessionStorage.setItem(KEPT, '') }
+        return !sessionStorage.getItem(KEPT)
+      } catch { return false }
+    },
+  }
   let secret = ''
+  let keptHere = false
   /** @type {{ str: Uint8Array, events: { path: string, bytes: Uint8Array }[], leaks: import('./cpap.js').LeakFile[] } | null} */
   let card = null
   let imported = null
@@ -157,22 +175,46 @@
     } catch { couldNot() }
   }
 
-  $('unlock-btn').onclick = async () => {
+  /** Unlocks with `typed`, or with the secret an earlier page kept: that one never goes in the field. */
+  async function unlock(typed) {
     if ($('unlock-btn').disabled) return
     $('unlock-btn').disabled = true
-    secret = $('secret').value
+    secret = typed
     $('unlock-error').hidden = true
     $('secret').removeAttribute('aria-invalid')
     try {
       const res = await fetch('/api/setup', { headers: headers() })
       const body = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(body.error || (res.status === 429 ? 'Too many attempts. Wait a minute and try again.' : `Request failed (${res.status})`))
+      if (!res.ok) throw Object.assign(new Error(body.error || (res.status === 429 ? 'Too many attempts. Wait a minute and try again.' : `Request failed (${res.status})`)), { status: res.status })
+      keptHere = kept.set(secret)
       $('unlock').hidden = true
       $('panel').hidden = false
-    } catch (e) { secret = ''; $('secret').setAttribute('aria-invalid', 'true'); showError('unlock-error', e) }
+    } catch (e) {
+      secret = ''
+      // Only a refused secret is dropped; after a network error or a 429 the next page tries it again.
+      if (e.status === 403) kept.forget()
+      $('secret').setAttribute('aria-invalid', 'true'); showError('unlock-error', e)
+    }
     finally { $('unlock-btn').disabled = false }
   }
+  $('unlock-btn').onclick = () => unlock($('secret').value)
   $('secret').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('unlock-btn').click() })
+  $('lock-btn').onclick = () => {
+    // A reload in the middle of an upload stops it after the batches already sent.
+    if (uploading && !confirm('Lock now? The upload stops, and only the part already sent is stored.')) return
+    card = null
+    imported = null
+    pick++
+    secret = ''
+    $('secret').value = ''
+    $('panel').hidden = true
+    if (kept.forget()) return location.reload()
+    $('unlock').hidden = false
+    $('unlock-btn').disabled = true
+    showError('unlock-error', new Error('Could not confirm the saved secret was cleared. Clear site data before reopening this site.'))
+  }
+  // Back to this page after Lock on another page: the page from the cache still holds the secret.
+  addEventListener('pageshow', (e) => { if (e.persisted && secret && (!keptHere || kept.get() !== secret)) location.reload() })
 
   $('folder').onchange = async () => {
     const mine = ++pick
@@ -336,6 +378,10 @@
       updateUploadButton()
     }
   }
+
+  // A secret kept by an earlier page in this tab unlocks this one without typing.
+  const keptSecret = kept.get()
+  if (keptSecret) unlock(keptSecret)
 </script>
 </body>
 </html>
