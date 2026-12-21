@@ -144,6 +144,17 @@ do {
     response["namedRanges"] = [marker]
     let retry = try NutritionColumns.reservation(metadata: JSONSerialization.data(withJSONObject: response))
     check(retry == nil, "reserve_marker_prevents_double_insert")
+    var zero = marker
+    zero["range"] = ["startColumnIndex": 16, "endColumnIndex": 21]
+    response["namedRanges"] = [zero]
+    let omitted = try NutritionColumns.reservation(metadata: JSONSerialization.data(withJSONObject: response))
+    check(omitted == nil, "range_with_omitted_zero_sheet_id")
+    zero["range"] = ["sheetId": 1, "startColumnIndex": 16, "endColumnIndex": 21]
+    response["namedRanges"] = [zero]
+    do {
+        _ = try NutritionColumns.reservation(metadata: JSONSerialization.data(withJSONObject: response))
+        check(false, "wrong_tab_blocks_writes")
+    } catch SheetsError.columnsChanged { check(true, "wrong_tab_blocks_writes") }
 } catch { check(false, "reservation_payload_\(error)") }
 check(AccessLimit.widened(previous: "2026-08-22", current: nil), "access_lifted_is_widened")
 check(AccessLimit.widened(previous: "2026-08-22", current: "2026-01-01"), "access_earlier_is_widened")

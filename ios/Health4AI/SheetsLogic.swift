@@ -318,7 +318,10 @@ enum NutritionColumns {
               let width = tab.gridProperties?.columnCount, width >= 16 else { throw SheetsError.badResponse }
         let columns = ["sheetId": tab.sheetId, "startColumnIndex": 16, "endColumnIndex": 21]
         if let existing = meta.namedRanges?.first(where: { $0.namedRangeId == marker }) {
-            guard existing.range == columns else { throw SheetsError.badResponse }
+            // A zero-valued GridRange sheet ID may be omitted. No other tab may match.
+            var recorded = existing.range
+            if recorded["sheetId"] == nil { recorded["sheetId"] = 0 }
+            guard recorded == columns else { throw SheetsError.columnsChanged }
             return nil
         }
         var requests: [[String: Any]] = []

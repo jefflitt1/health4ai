@@ -10,6 +10,7 @@ import Foundation
 enum SheetsError: LocalizedError {
     /// The spreadsheet is gone: deleted, trashed, or (drive.file) no longer visible to the app.
     case spreadsheetMissing
+    case columnsChanged
     /// A first sync found no health data at all. HealthKit reports a DENIED read as an empty
     /// result, so this is usually missing Health access, not an empty history; treating it as
     /// success is how this app once showed a green "Complete" for three months with no data.
@@ -24,6 +25,7 @@ enum SheetsError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .spreadsheetMissing: return "Your health4ai sheet was deleted or moved out of reach."
+        case .columnsChanged: return "Sync paused because the Daily nutrition columns moved or their named range is missing. Create a new sheet to resume. The original stays in Drive."
         case .noHealthData(let checked): return "No health data found to add to your sheet. Checked \(checked)."
         case .healthNotAsked: return "health4ai has not yet asked for all the Health data your sheet uses."
         case .http(let status, _): return "Google Sheets returned an error (HTTP \(status))."

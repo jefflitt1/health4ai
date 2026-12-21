@@ -80,6 +80,7 @@ enum SheetsAttention: Equatable {
     case reconnectGoogle
     /// The sheet was deleted or is out of reach. The fix makes a new one.
     case sheetMissing
+    case columnsChanged
     /// A first sync found nothing: almost always Health read access.
     case healthAccess
     /// iOS has not been asked for every type the sheet reads. The fix shows the Health prompt.
@@ -89,6 +90,7 @@ enum SheetsAttention: Equatable {
         switch self {
         case .reconnectGoogle: return "Google access was removed or expired. Reconnect Google to keep your sheet updated."
         case .sheetMissing: return "Your health4ai sheet was deleted or moved. Create a new one to keep saving your data."
+        case .columnsChanged: return SheetsError.columnsChanged.localizedDescription
         case .healthAccess: return "No health data found. In the Health app, tap your profile picture, then Apps > health4ai, and turn on the data you want saved. Then check again."
         case .healthPermission: return "Your sheet now includes Health data health4ai cannot read yet. Allow access to keep your sheet updated."
         }
@@ -97,7 +99,7 @@ enum SheetsAttention: Equatable {
     var actionTitle: String {
         switch self {
         case .reconnectGoogle: return "Reconnect Google"
-        case .sheetMissing: return "Create a new sheet"
+        case .sheetMissing, .columnsChanged: return "Create a new sheet"
         case .healthAccess: return "Check again"
         case .healthPermission: return "Allow Health access"
         }
@@ -107,6 +109,7 @@ enum SheetsAttention: Equatable {
         switch error {
         case GoogleAuthError.accessRevoked, GoogleAuthError.notSignedIn: return .reconnectGoogle
         case SheetsError.spreadsheetMissing: return .sheetMissing
+        case SheetsError.columnsChanged: return .columnsChanged
         case SheetsError.noHealthData: return .healthAccess
         case SheetsError.healthNotAsked: return .healthPermission
         default: return nil
@@ -260,9 +263,9 @@ final class SheetsSink: @unchecked Sendable {
         let units = await SheetUnits.preferred(from: store)
         let created = try await client.createSpreadsheet(
             title: "health4ai", tabs: [SheetLayout.dailyTab, SheetLayout.workoutsTab, SheetLayout.aboutTab])
-        try await client.reserveNutritionColumns(spreadsheetId: created.spreadsheetId, allowInsert: true)
+        // Reserve Q:U in the first sync after saving state, so a retry uses the same file.
         try await client.writeRanges(spreadsheetId: created.spreadsheetId, [
-            ("\(SheetLayout.dailyTab)!A1:U1", [SheetLayout.dailyHeader(units)]),
+            ("\(SheetLayout.dailyTab)!A1:P1", [Array(SheetLayout.dailyHeader(units).prefix(16))]),
             ("\(SheetLayout.workoutsTab)!A1:H1", [SheetLayout.workoutsHeader(units)]),
             ("\(SheetLayout.aboutTab)!A1:B\(SheetLayout.about(units).count)", SheetLayout.about(units)),
         ])

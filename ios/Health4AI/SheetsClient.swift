@@ -131,7 +131,7 @@ final class SheetsClient: SheetsAPI, @unchecked Sendable {
         url.queryItems = [URLQueryItem(name: "fields", value: "sheets.properties(sheetId,title,gridProperties.columnCount),namedRanges(namedRangeId,range)")]
         let data = try await send(method: "GET", url: url.url!, json: nil)
         guard let body = try NutritionColumns.reservation(metadata: data) else { return }
-        guard allowInsert else { throw SheetsError.badResponse }
+        guard allowInsert else { throw SheetsError.columnsChanged }
         _ = try await send(method: "POST", url: Self.base.appendingPathComponent("\(id):batchUpdate"),
                            json: body, replay: .unsafe)
     }

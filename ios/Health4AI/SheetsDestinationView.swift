@@ -167,6 +167,7 @@ struct SheetsConnectSection: View {
 
         if syncState.isAuthenticated {
             SheetsSaveChoicesSection()
+                .id(SheetsDestinationState.load()?.spreadsheetId)
         }
 
         Section {
@@ -192,7 +193,7 @@ struct SheetsConnectSection: View {
         case .reconnectGoogle:
             // Same sheet: drive.file access to a file the app created returns with sign-in.
             connect(keepSheet: true)
-        case .sheetMissing:
+        case .sheetMissing, .columnsChanged:
             SheetsDestinationState.clear()
             syncState.sheetsNeedsAttention = nil
             SyncEngine.shared.performForegroundSync(trigger: .manual)
