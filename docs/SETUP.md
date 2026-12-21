@@ -1,11 +1,11 @@
 # health4ai — Setup Guide
 
-health4ai moves your Apple Health data into a **Supabase project you own**, and a local MCP
-server lets your AI client query it. health4ai runs no backend and never receives your data.
+Choose a [Google Sheet in your Drive](https://health4.ai/setup/), a
+[Netlify site you deploy](../backends/netlify/README.md), or a Supabase project you own.
+The two database options support a local MCP server. health4.ai never receives your data.
 
-**Supabase only.** The iOS app signs in with Supabase Auth and writes through a Supabase Edge
-Function (`healthkit-ingest`). Plain Postgres — Neon, a local Docker container — has neither,
-and health4ai ships no other ingest path.
+The steps below cover **Supabase**. The iOS app signs in with Supabase Auth and writes
+through the `healthkit-ingest` Edge Function. A standalone Postgres database lacks those services.
 
 > Verified 2026-09-12 end to end on a fresh local Supabase stack: this schema plus this function
 > accepted synced samples, and `scripts/verify_tenant_isolation.py` passed all 14 checks.

@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 ---
 <Layout
   title="Apple Health MCP comparison — vs Health Auto Export & export-file MCP"
-  description="Compare Apple Health MCP options: health4.ai (your own Google Sheet or Supabase/Postgres, for Claude/Cursor) vs Health Auto Export's local MCP server and neiltron/apple-health-mcp export+npx."
+  description="Compare Apple Health MCP options: health4.ai (your own Google Sheet or Postgres on Supabase or Netlify, for Claude/Cursor) vs Health Auto Export's local MCP server and neiltron/apple-health-mcp export+npx."
 >
   <nav class="flex items-center justify-between px-6 py-5 max-w-5xl mx-auto">
     <a href="/" class="text-green-400 font-bold text-lg tracking-tight hover:opacity-80 transition-opacity">health4.ai</a>
@@ -27,7 +27,7 @@ import Layout from '../layouts/Layout.astro';
         Apple has no server-side HealthKit API. Every sync must originate from your iPhone — so the bridge you pick decides whether Claude, Cursor, or ChatGPT can reach your health data at all.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed mb-4">
-        <strong class="text-neutral-300 font-medium">health4.ai's wedge:</strong> Apple Health → a Google Sheet in your own Drive (easiest option) or a Supabase/Postgres database you own (power users). The database option connects to Claude, Claude Code, Cursor and other MCP clients. A Sheet is for spreadsheet work, or for sharing with an AI chat that can read it. Both get ongoing background sync (best-effort, as iOS decides when apps run), and neither needs your computer to be on the same network as your phone.
+        <strong class="text-neutral-300 font-medium">health4.ai's wedge:</strong> Apple Health → a Google Sheet in your own Drive (easiest option) or a Postgres database you own on Supabase or Netlify (power users). The database option connects to Claude, Claude Code, Cursor and other MCP clients. A Sheet is for spreadsheet work, or for sharing with an AI chat that can read it. Both get ongoing background sync (best-effort, as iOS decides when apps run), and neither needs your computer to be on the same network as your phone.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed">
         This page compares the realistic options today: health4.ai, Health Auto Export, ChatGPT Health, neiltron/apple-health-mcp-style export+npx MCP, the claude.ai native connector, VitalTrends, and manual XML export. Ready to try the own-DB path? Start with the{' '}
@@ -122,7 +122,7 @@ import Layout from '../layouts/Layout.astro';
         Health Auto Export can run its MCP server on your iPhone or your Mac. Its <a href="https://help.healthyapps.dev/en/health-auto-export/automations/server-connection/" target="_blank" rel="noopener" class="text-green-400 hover:underline">connection guide</a> recommends HTTP, with HTTPS as an option. The iPhone server needs the app open, the phone unlocked and your AI client on the same local network. The Mac server is for apps on that same Mac, using data synced to it. If you always work at one Mac, that may be all you need. Premium can also export automatically to places like Google Drive, Dropbox or your own REST API, which do not depend on your local network.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed">
-        health4.ai syncs in the background (when iOS allows it) into a Google Sheet in your Drive or a Supabase database you control. Your data sits in the cloud account you own, reachable from anywhere with an internet connection. health4.ai's own MCP server reads the database, not the Sheet.
+        health4.ai syncs in the background (when iOS allows it) into a Google Sheet in your Drive or a database you control on Supabase or Netlify. Your data sits in the cloud account you own, reachable from anywhere with an internet connection. health4.ai's own MCP server reads the database, not the Sheet.
       </p>
     </section>
 
