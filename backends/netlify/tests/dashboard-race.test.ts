@@ -32,5 +32,17 @@ test('returning to a cached period invalidates a pending load', async () => {
     expect(request).toHaveBeenCalledTimes(2)
     expect(get('first-run').hidden).toBe(false)
     expect(get('charts-status').hidden).toBe(true)
+    request.mockResolvedValueOnce(Response.json({}, { status: 429 }))
+    button.dataset.days = '365'
+    button.onclick()
+    await new Promise(done => setImmediate(done))
+    expect(get('error').hidden).toBe(false)
+    expect(get('charts').hidden).toBe(true)
+    expect(get('first-run').hidden).toBe(true)
+    button.dataset.days = '7'
+    button.onclick()
+    expect(get('charts').hidden).toBe(false)
+    expect(get('first-run').hidden).toBe(false)
+    expect(request).toHaveBeenCalledTimes(3)
   } finally { vi.unstubAllGlobals() }
 })

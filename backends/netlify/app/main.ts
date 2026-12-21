@@ -193,7 +193,11 @@ async function loadCharts(): Promise<boolean> {
   // Only the newest request may render: a slow 365-day answer must not replace a newer 30-day one.
   const request = ++latestRequest
   const status = $('charts-status')
-  if (loadedFor === asked && lastSeries) {
+  const cached = loadedFor === asked && lastSeries !== null
+  // Never show the previous period under a new selection, even on a failed fetch.
+  $('charts').hidden = !cached
+  $('first-run').hidden = !cached || firstDate !== null
+  if (cached) {
     status.hidden = true
     return true
   }
@@ -213,6 +217,7 @@ async function loadCharts(): Promise<boolean> {
   firstDate = data.first_date
   lastSeries = data.series
   loadedFor = asked
+  $('charts').hidden = false
   limitRange()
   // Nothing synced at all: one card says what to do, in place of a grid of empty charts.
   $('first-run').hidden = firstDate !== null

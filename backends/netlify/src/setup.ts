@@ -1,6 +1,6 @@
 // Setup API behind the setup secret: shows the Owner's person ID and issues, lists and revokes
 // the Owner's Device keys. It never returns the database connection string or health data, but a
-// leaked setup secret lets someone issue a write key, and a read key for whatever accepts one.
+// leaked setup secret lets someone issue a write key or read health trends via a new read key.
 //
 //   GET  /api/setup                    -> { person_id }
 //   GET  /api/setup/keys               -> { keys: [...] }
