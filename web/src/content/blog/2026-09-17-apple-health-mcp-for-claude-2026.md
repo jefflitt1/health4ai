@@ -19,7 +19,7 @@ Three architectures dominate searches for *apple health mcp server* and *apple h
 
 1. **Local MCP from an export app**: the app runs an MCP server on your iPhone, reachable on the same local network, or on your Mac, reachable from that Mac (Health Auto Export).
 2. **Export + npx MCP** — you manually export Health data (XML/CSV), then wrap the file in an MCP server you often start with `npx` (e.g. neiltron/apple-health-mcp-style projects).
-3. **Own-DB wedge** — HealthKit syncs continuously into a Postgres/Supabase project *you* control; a **local** MCP process on your Mac reads that DB for Claude, Claude Code, Cursor, ChatGPT clients that speak MCP, or Ollama.
+3. **Own-DB wedge** — HealthKit syncs continuously into a Supabase Postgres database *you* control; a **local** MCP process on your Mac reads that DB for Claude, Claude Code, Cursor, ChatGPT clients that speak MCP, or Ollama.
 
 health4.ai is built for path 3. The rest of this post is about when that is worth it — and when it is not.
 
@@ -55,13 +55,13 @@ Projects like [neiltron/apple-health-mcp](https://github.com/neiltron/apple-heal
 
 **Choose this when:** you want to prove Claude can reason over HealthKit *at all*, you accept re-exporting when you want newer data, and you do not need continuous observer-based sync.
 
-**Trade-offs:** the export is a snapshot. There is no `HKObserverQuery` keeping a database warm overnight. health4.ai deliberately does **not** ship an npx package yet — install is still clone the repo and run the Python MCP server (see [/setup](/setup/)).
+**Trade-offs:** the export is a snapshot. There is no `HKObserverQuery` keeping a database warm overnight. health4.ai deliberately does **not** ship an npx package yet — install it with `pip install health4ai` and use the command `health4ai` ([config example](https://github.com/jefflitt1/health4ai/tree/main/mcp-server)), or clone the repo and run the Python MCP server (see [/setup](/setup/)).
 
 ## Path C — Own Postgres + local MCP (the health4.ai wedge)
 
 Architecture in one line:
 
-**HealthKit → your Supabase/Postgres → local MCP → Claude / Cursor / ChatGPT / Ollama**
+**HealthKit → your own Supabase Postgres database → local MCP → Claude / Cursor / ChatGPT / Ollama**
 
 The iOS app registers HealthKit observers, authenticates to *your* Supabase project, and posts samples through an Edge Function you deploy. The MCP server runs on your machine, reads `DATABASE_URL`, and registers tools documented on [/mcp-tools](/mcp-tools/).
 

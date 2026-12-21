@@ -6,6 +6,7 @@ Scope: website performance pass (2026-09-10), not a redesign or iOS specificatio
 
 Use the website tokens documented in [the root design contract](../design.md#website-2026-11-16)
 and current Tailwind typography, spacing and responsive breakpoints.
+That contract also covers the lightened `neutral-500`/`neutral-600` text grays.
 This pass changes no color, font, radius or content token. Do not substitute a
 different venture's design system. Existing layout is the visual baseline.
 

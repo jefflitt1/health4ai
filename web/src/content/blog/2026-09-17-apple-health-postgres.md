@@ -1,6 +1,6 @@
 ---
 title: "Apple Health → Postgres: The Own-DB Path to Claude and Cursor"
-description: "Why Apple Health + your own Postgres/Supabase is the durable path for MCP agents — HealthKit sync, schema, and how it differs from export-only stacks."
+description: "Why Apple Health + your own Supabase Postgres database is the durable path for MCP agents — HealthKit sync, schema, and how it differs from export-only stacks."
 pubDate: 2026-09-17
 slug: "apple-health-postgres"
 tags: ["apple-health", "postgres", "supabase", "healthkit", "mcp", "own-db"]
@@ -9,7 +9,7 @@ draft: false
 
 **Apple Health Postgres** is the search phrase people use when they already know the punchline: HealthKit on the phone is not enough. They want samples in a database they control so Claude, Cursor, or a local model can query years of history with SQL-backed MCP tools.
 
-That is the own-DB wedge. health4.ai implements it as **HealthKit → your Supabase/Postgres → local MCP**. This post is about *why* that path exists, what "Postgres" means in practice (spoiler: Supabase Auth + Edge Functions for the iOS app), and how it differs from Health Auto Export's local MCP server and neiltron-style export+npx stacks.
+That is the own-DB wedge. health4.ai implements it as **HealthKit → your own Supabase Postgres database → local MCP**. This post is about *why* that path exists, what "Postgres" means in practice (spoiler: Supabase Auth + Edge Functions for the iOS app), and how it differs from Health Auto Export's local MCP server and neiltron-style export+npx stacks.
 
 Setup checklist: [/setup](/setup/). Comparison matrix: [/compare](/compare/). Schema and ops notes: [/docs](/docs/). Tool reference: [/mcp-tools](/mcp-tools/).
 
@@ -88,7 +88,7 @@ Export-file MCP servers are excellent for demos. You leave Apple's export UI wit
 
 They are a weak fit when you want continuous HealthKit observer sync into **apple health postgres**. You re-export whenever freshness matters; there is no always-on warehouse unless you build one yourself.
 
-health4.ai does not publish an npx package yet; the supported MCP install remains clone + `pip install` + config JSON (again, [/setup](/setup/)). If your goal this weekend is "prove Claude can see *any* HealthKit file," export+npx wins on time-to-first-query. If your goal is "Claude Code on Monday morning with Sunday night's sleep already ingested," own-DB wins.
+health4.ai does not publish an npx package yet; the supported MCP install is `pip install health4ai` ([config example](https://github.com/jefflitt1/health4ai/tree/main/mcp-server)) or a clone of the repo (again, [/setup](/setup/)), plus config JSON. If your goal this weekend is "prove Claude can see *any* HealthKit file," export+npx wins on time-to-first-query. If your goal is "Claude Code on Monday morning with Sunday night's sleep already ingested," own-DB wins.
 
 ## What you can ask once data is in Postgres
 
