@@ -102,7 +102,7 @@ supabase functions deploy healthkit-ingest --project-ref <your-project-ref> --no
 
 **3. Create your user.** In the dashboard, Authentication → Users → add a user, and copy its UID. The app signs in; it does not sign up.
 
-**4. Connect the iOS app.** Install it from the [App Store](https://apps.apple.com/app/health4ai/id6783074944), open the **Connect** tab and choose **Your database**. Enter your Project URL and anon key, then sign in as the user you created. Signing in starts the first import, which covers the last year. For older history, set **History to import** to **Everything** under Health History; that can take hours. For a TestFlight beta build, follow [the tester-isolation guide](docs/TESTFLIGHT-BETA.md); never use another person's backend or credentials.
+**4. Connect the iOS app.** Install it from the [App Store](https://apps.apple.com/app/health4ai/id6783074944), open the **Connect** tab and choose **Your database**. Enter your Project URL and anon key, then sign in as the user you created. Signing in starts the first import, which covers the last year. A free Supabase project fills up after about a year of Apple Watch data, so upgrade the project before you set **History to import** to **Everything** under **Health History**. The full import can take hours. For a TestFlight beta build, follow [the tester-isolation guide](docs/TESTFLIGHT-BETA.md); never use another person's backend or credentials.
 
 **5. Set up the MCP server** (from the same checkout):
 

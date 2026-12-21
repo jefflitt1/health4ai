@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS healthkit_metrics (
 
 The `metadata` jsonb column stores type-specific fields — sleep stage values, workout type identifiers, heart rate zone data. The schema is intentionally flat: all metric types land in one table, differentiated by `metric_type`, which mirrors HealthKit's own type identifier naming convention (`HKQuantityTypeIdentifierHeartRateVariabilitySDNN`, `HKCategoryTypeIdentifierSleepAnalysis`, etc.).
 
-For historical data beyond 30 days, samples are aggregated into `healthkit_daily_summaries`:
+For history beyond 30 days, `healthkit_daily_summaries` can hold one pre-aggregated row per day. Days without one are calculated from the raw samples:
 
 ```sql
 CREATE TABLE IF NOT EXISTS healthkit_daily_summaries (
@@ -109,7 +109,7 @@ CREATE INDEX IF NOT EXISTS healthkit_metrics_metadata
 
 The composite `(user_id, metric_type, started_at DESC)` index means queries like "give me all HRV readings for this user in the last 30 days" go straight to the right rows. The GIN index on `metadata` supports queries into the jsonb fields — workout types, sleep stage values, zone data.
 
-In Supabase, the free tier (500MB database) handles personal data volumes comfortably. The daily summaries table keeps the raw table from growing indefinitely — samples older than 30 days are aggregated and the originals can be pruned.
+A free Supabase project (500 MB) fills up after about a year of Apple Watch data, so importing everything needs a paid project. health4ai does not delete old samples to save space.
 
 ## Setting Up Your Project
 

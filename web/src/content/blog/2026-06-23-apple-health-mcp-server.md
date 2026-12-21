@@ -85,7 +85,7 @@ The `--no-verify-jwt` flag is deliberate: the function checks the signed-in user
 
 **Step 3: Create your user.** In the Supabase dashboard, open Authentication → Users, add a user with an email and password, and copy the UID. The app signs in; it does not sign up.
 
-**Step 4: Connect the iOS app.** Install [health4ai](https://apps.apple.com/app/health4ai/id6783074944) and open the **Connect** tab. Under Where your data goes, choose **Your database**. Enter the Project URL and anon key from your Supabase project's API settings, then sign in as the user from Step 3. Signing in starts the first import, which covers the last year. For older history, set **History to import** to **Everything** under Health History; that can take hours.
+**Step 4: Connect the iOS app.** Install [health4ai](https://apps.apple.com/app/health4ai/id6783074944) and open the **Connect** tab. Under **Where your data goes**, choose **Your database**. Enter the Project URL and anon key from your Supabase project's API settings, then sign in as the user from Step 3. Signing in starts the first import, which covers the last year. A free Supabase project fills up after about a year of Apple Watch data, so upgrade the project before you set **History to import** to **Everything** under **Health History**. The full import can take hours.
 
 **Step 5: Configure the MCP server.** From the `health4ai` folder you cloned:
 
