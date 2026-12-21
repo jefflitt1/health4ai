@@ -7,7 +7,7 @@ tags: ["ios", "background-sync", "healthkit", "hkobserverquery", "bgprocessingta
 draft: false
 ---
 
-The reason most HealthKit sync solutions have unreliable data freshness comes down to a single architecture decision: how they handle iOS background execution. iOS is aggressive about killing background processes. The mechanism you use to wake your app when new health data is available determines whether you get real-time sync or data that can be hours — or days — stale.
+The reason most HealthKit sync solutions have unreliable data freshness comes down to a single architecture decision: how they handle iOS background execution. iOS is aggressive about killing background processes. The mechanism you use to wake your app when new health data is available affects whether new data can trigger a sync or has to wait for a scheduled window.
 
 ## iOS Background Execution: The Constraint
 
@@ -19,7 +19,7 @@ iOS doesn't let apps run freely in the background. An app that goes to the backg
 
 **Push Notifications (silent)** — Requires a server you control sending push notifications to wake your app. Adds a cloud component and is unreliable due to Apple's rate limiting and delivery guarantees.
 
-**HKObserverQuery** — The HealthKit-specific mechanism. You register a query for a specific metric type, and HealthKit calls your app's handler when new data is written for that type. Apple Watch records a new HRV sample → HealthKit fires → your app wakes → sync happens. This is true push delivery from HealthKit.
+**HKObserverQuery** — The HealthKit-specific mechanism. You register a query for a specific metric type, and HealthKit calls your app's handler when new data is written for that type. Apple Watch records a new HRV sample → HealthKit fires → your app wakes → sync happens. New data is the trigger, although iOS still decides the exact timing.
 
 ## Why BGProcessingTask Fails for Health Data
 
@@ -34,8 +34,6 @@ Consider a typical day:
 - Your HRV reading from 6:45 AM is 14 hours stale in the database
 
 For a personal health dashboard where you're checking data occasionally, 14-hour staleness might be acceptable. For an AI coaching brief that runs at 7:30 AM, it's not — you'd be asking Claude to analyze yesterday's HRV, not today's.
-
-**[Health Auto Export](/compare/)** uses BGProcessingTask for its sync mechanism. This is the documented reason why its data can be stale — not a bug, just the constraint of the mechanism.
 
 ## How HKObserverQuery Works
 
@@ -65,24 +63,24 @@ healthStore.enableBackgroundDelivery(
 )
 ```
 
-The `enableBackgroundDelivery` call with `.immediate` frequency is what makes this push delivery rather than polling. HealthKit wakes the app immediately when new data arrives for the registered metric type.
+The `enableBackgroundDelivery` call is what lets new data trigger a sync, rather than polling. The `.immediate` frequency asks HealthKit to wake the app as soon as it can. It does not guarantee when that happens.
 
-health4ai registers `HKObserverQuery` for each metric type it syncs — steps, HRV, heart rate, sleep, workouts, VO2 max, and the rest. When Apple Watch writes new data for any of these, HealthKit pushes the notification and sync happens within seconds.
+health4ai registers `HKObserverQuery` for each metric type it syncs — steps, HRV, heart rate, sleep, workouts, VO2 max, and the rest. When Apple Watch writes new data for any of these, HealthKit can wake the app to sync it. iOS decides the timing, and Health data can't be read while the phone is locked, so the delay can be minutes or hours.
 
 ## The Practical Difference
 
 With HKObserverQuery:
 - Apple Watch records HRV at 6:45 AM
-- HealthKit fires the observer immediately
-- health4ai syncs the reading to Postgres in the background
-- The data is in your database by 6:46 AM
+- HealthKit can wake health4ai once the reading reaches your iPhone
+- If the phone is locked, the sync waits until it is unlocked
+- The data enters your database when the app gets to run, or when you open it
 
 With BGProcessingTask:
 - Apple Watch records HRV at 6:45 AM
 - BGProcessingTask fires next time the device is idle + charging + on WiFi
 - The data enters your database when it fires — could be minutes, could be hours
 
-This is not a subtle difference. It's the reason why a morning health brief that runs at 7:30 AM can reference today's HRV if you're using push-based sync, but will reference yesterday's if you're using task-based sync.
+The difference is the trigger. With an observer, new data can start a sync at any point in the day. With a processing task, it waits for the phone to be idle and charging. Neither guarantees that a 7:30 AM health brief sees today's HRV, so open the app first if the brief depends on it.
 
 ## What This Means for App Design
 
@@ -94,7 +92,7 @@ The tradeoff is implementation complexity. HKObserverQuery requires:
 
 BGProcessingTask requires one API call and fires whenever iOS decides to give you time. It's simpler to implement but fundamentally limited in freshness guarantees.
 
-For a personal health database where query freshness matters, HKObserverQuery is the correct choice. Health Auto Export, VitalTrends, and several other apps chose BGProcessingTask because the implementation is simpler. The tradeoff shows up in data freshness.
+For a personal health database where query freshness matters, HKObserverQuery is the correct choice. BGProcessingTask is simpler to implement, and the tradeoff shows up in data freshness. For how specific apps compare, see the [comparison page](/compare/).
 
 ---
 

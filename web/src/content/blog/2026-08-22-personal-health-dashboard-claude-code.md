@@ -139,7 +139,7 @@ For a daily dashboard at 7:00 AM:
 </plist>
 ```
 
-The dashboard reflects data that's already in your Postgres database — no fresh API calls to Apple, no waiting for sync. health4ai's `HKObserverQuery` listeners have been updating your database in real-time overnight, so the 7 AM dashboard has current data.
+The dashboard reflects data that's already in your Postgres database, so it makes no fresh calls to Apple. It is only as current as the last sync. health4ai syncs in the background when iOS allows, and Health data can't be read while the phone is locked, so last night's data may not be there at 7 AM. Open the app first, or schedule the dashboard for later in the morning.
 
 ---
 

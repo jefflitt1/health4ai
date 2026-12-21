@@ -31,9 +31,9 @@ The standard iOS background task API is `BGProcessingTask`. It's used for all ki
 
 For health sync, it's the wrong choice because of when it fires: when the device is idle, charging, and on WiFi. A user who unplugs their phone in the morning, uses it all day, and plugs it in at night won't see BGProcessingTask fire until evening. All the health data written throughout the day is stale in your database until then.
 
-The correct API for HealthKit is `HKObserverQuery`. Register an observer for each metric type with `enableBackgroundDelivery(frequency: .immediate)`. HealthKit calls your completion handler immediately when new data is written for that type — not on iOS's schedule, but on HealthKit's schedule.
+The correct API for HealthKit is `HKObserverQuery`. Register an observer for each metric type with `enableBackgroundDelivery(frequency: .immediate)`. HealthKit can then wake your app and call its handler when new data is written for that type. The `.immediate` setting is a request: iOS still decides the exact timing.
 
-The practical difference: with BGProcessingTask, morning HRV arrives in your database when iOS decides to give you background time. With HKObserverQuery + immediate delivery, it arrives within seconds of Apple Watch recording it.
+The practical difference: with BGProcessingTask, morning HRV arrives in your database when iOS decides to give you background time. With HKObserverQuery, the new reading itself can trigger the sync. It can still be delayed by minutes or hours, and your app can't read Health data while the phone is locked, so plan for late data.
 
 ## The HealthKit Data Model
 
@@ -84,7 +84,7 @@ Once you have data in Postgres, the MCP server layer is the bridge to AI clients
 
 **Handle aggregation in the tool.** The tool should return pre-computed answers: daily averages, trend direction, baselines. Don't return raw rows and expect the AI to aggregate — it's slow and unreliable for large windows.
 
-**Route across data tiers transparently.** Recent data (last 30 days) comes from raw samples. Historical data comes from pre-aggregated daily summaries. The tool should handle this routing so the caller doesn't need to know which table to query.
+**Route across data tiers transparently.** Recent data (last 30 days) comes from raw samples. Older data can come from daily summaries where they exist, or be calculated from the raw samples. The tool should handle this routing so the caller doesn't need to know which table to query.
 
 **Validate and clamp parameters.** `days=99999` is a valid call from a confused LLM. Your tool should clamp it to your maximum window (5 years is health4ai's limit) rather than running a table scan.
 

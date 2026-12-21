@@ -12,7 +12,7 @@ test('export troubleshooting leads to both setup options before the checklist', 
   const end = article.indexOf('A quick checklist', start);
   assert.ok(start > 0 && end > start);
   assert.match(article.slice(start, end), /<a [^>]*href="\/setup\/"[^>]*>Set up Google Sheets or a database<\/a>/);
-  assert.ok(html('setup').includes('Save to Google Sheets'));
+  assert.ok(html('setup').includes('Connect Google'));
 });
 
 for (const route of ['', 'blog', 'blog/apple-health-data-schema']) {
@@ -93,7 +93,7 @@ for (const [route, label] of [
 // the default destination, so the one sentence about data flow on those pages named the wrong
 // place. Both destinations are the reader's own; the banner must name both.
 test('legacy-setup banner names both destinations the app writes to', () => {
-  const page = html('blog/apple-health-mcp-server');
+  const page = html('blog/healthkit-mcp-engineering');
   const banner = page.match(/<aside role="note"[\s\S]*?<\/aside>/)?.[0];
   assert.ok(banner, 'legacy post renders the setup banner');
   assert.ok(!/syncs only to a Supabase project/.test(banner), 'banner must not say Supabase is the only destination');

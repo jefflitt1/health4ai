@@ -8,6 +8,8 @@ draft: false
 legacySetup: true
 ---
 
+This guide covers the database option, which uses a Supabase project you own.
+
 Sync issues in a system with multiple components — iOS app, Postgres database, MCP server, AI client — can have multiple root causes. Here's a systematic debugging approach.
 
 ## The Full Pipeline
@@ -32,18 +34,17 @@ If the last sync time is recent (within the last few minutes for a waking device
 
 **"Last sync: never"** — The app hasn't completed its initial connection. Check:
 - HealthKit permissions were granted (Settings → Health → Data Access & Devices → health4ai)
-- The database credentials were entered correctly on the Connection screen
-- Network access to your Postgres host is available (try switching from WiFi to cellular, or vice versa)
+- The Project URL and anon key were entered correctly on the **Connect** tab, and you are signed in
+- Your phone can reach your Supabase project (try switching from WiFi to cellular, or vice versa)
 
-**"Connection error"** — The database connection string is wrong. Common mistakes:
-- Copy-pasted the connection string with extra whitespace
-- Used the wrong port (Supabase direct = 5432, pooler = 6543)
-- SSL mode missing from the connection string (`?sslmode=require` for Supabase/Neon)
-- Password contains special characters that need URL encoding
+**The app can't connect or sign in.** The app uses your Project URL and anon key, not a database connection string. Common mistakes:
+- The Project URL or anon key was pasted with extra whitespace, or comes from a different project
+- The user doesn't exist yet: add one under Authentication → Users in Supabase, then sign in as that user
+- The `healthkit-ingest` function isn't deployed, or was deployed without `--no-verify-jwt`
 
-**Test the connection string** outside the app — paste it into `psql "$DATABASE_URL"` from your Mac terminal. If that fails, the connection string is wrong.
+On the **Connect** tab, tap **Test Connection**, then check the **Setup Checklist** to see which step isn't done.
 
-**Backfill stuck** — The initial backfill of historical data is a large operation. If it appears stuck, check the Supabase dashboard (or query `SELECT COUNT(*) FROM healthkit_metrics`) to see if rows are being written. The backfill runs in batches; it may be in progress even if the app appears idle.
+**Backfill stuck** — The initial backfill of historical data is a large operation. If it appears stuck, check the Supabase dashboard (or query `SELECT COUNT(*) FROM healthkit_metrics`) to see if rows are being written. The backfill runs in batches; it may be in progress even if the app appears idle. If rows stop arriving partway through, check your project's database size: a free Supabase project fills up after about a year of Apple Watch data.
 
 ## Step 2: Verify Data Is in the Database
 
@@ -54,7 +55,7 @@ In the Supabase SQL Editor (or any Postgres client):
 ```sql
 SELECT metric_type, COUNT(*) as rows, MAX(started_at) as latest_record
 FROM healthkit_metrics
-WHERE user_id = 'your_user_id'
+WHERE user_id = '<your auth UID>'
 GROUP BY metric_type
 ORDER BY latest_record DESC
 LIMIT 10;
@@ -69,7 +70,7 @@ What you're looking for:
 ```sql
 SELECT MAX(started_at) as last_record
 FROM healthkit_metrics
-WHERE user_id = 'your_user_id';
+WHERE user_id = '<your auth UID>';
 ```
 
 If `last_record` is from hours or days ago and you've been active, sync has a problem. Go back to Step 1.
@@ -83,11 +84,11 @@ cd /path/to/health4ai/mcp-server
 python main.py
 ```
 
-A working server starts and waits (no output until it receives a tool call). If it throws an error, that's your problem. Common MCP server errors:
+A working server prints a startup line, then waits. If it throws an error, that's your problem. Common MCP server errors:
 
 **`No database connection configured`** — `DATABASE_URL` is not in the `.env` file or not in the environment. Check `mcp-server/.env` exists and has the correct value.
 
-**`psycopg2.OperationalError: could not connect to server`** — Database is unreachable. The same connection string that works in the iOS app should work here. Test with `psql "$DATABASE_URL"` from the same terminal.
+**`psycopg2.OperationalError: could not connect to server`** — Database is unreachable. Check that `DATABASE_URL` is your project's transaction pooler string (port 6543) with your database password. The iOS app doesn't use this string, so the app can sync while this fails. Test with `psql "$DATABASE_URL"` from the same terminal.
 
 **`ModuleNotFoundError`** — Dependencies not installed. Run `pip install -r requirements.txt` from the `mcp-server/` directory.
 
@@ -101,9 +102,9 @@ In Claude Code, run:
 /mcp
 ```
 
-You should see `health4ai` listed with a green status and all 11 tools. If it's not listed:
+You should see `health4ai` listed with a green status and its tools. If it's not listed:
 
-1. The `claude_desktop_config.json` has a JSON syntax error (missing comma, wrong bracket)
+1. The config file (`.mcp.json` for Claude Code, `claude_desktop_config.json` for Claude Desktop) has a JSON syntax error (missing comma, wrong bracket)
 2. The path to `main.py` is wrong or not absolute
 3. Python in the config resolves to a different installation than where you installed dependencies
 
@@ -140,9 +141,9 @@ Claude will call `get_daily_snapshot` or `get_health_summary` and return what's 
 
 **Steps appear low** — If the query runs before the end of the day, the day's step total is partial. This is expected.
 
-**Sleep data shows yesterday's date** — Sleep that starts before midnight and ends after midnight gets assigned to the prior day in America/New_York timezone. A sleep session starting at 11 PM on the 14th appears as date 2026-09-14 in the database, even if you woke up on the 15th.
+**Data shows on the wrong date** — The MCP server groups days using the `HEALTH4AI_TZ` setting, which defaults to UTC. Set it in `mcp-server/.env` to the time zone you live in, for example `America/New_York`.
 
-**Oura sleep not appearing** — `get_sleep` filters to Oura data. If Oura hasn't synced to HealthKit yet (the Oura app needs to be opened or background refresh needs to run), the sleep data won't appear. Open the Oura app to force a sync.
+**Oura sleep not appearing** — `get_sleep` uses one source per night, and prefers Oura when it has data. If the Oura app hasn't written to Apple Health yet, you'll see another source or nothing. Open the Oura app to make it sync.
 
 ---
 

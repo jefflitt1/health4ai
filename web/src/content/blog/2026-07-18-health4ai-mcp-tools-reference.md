@@ -1,22 +1,22 @@
 ---
-title: "The health4ai MCP Tools Reference — All 11 Tools Explained"
-description: "Complete reference for every health4ai MCP tool: parameters, return structure, example calls, and when to use each one."
+title: "The health4ai MCP Tools Reference"
+description: "Reference for health4ai's main MCP tools: parameters, return structure, example calls, and when to use each one."
 pubDate: 2026-07-18
 slug: "health4ai-mcp-tools-reference"
 tags: ["mcp", "healthkit", "apple-health", "reference", "tools", "claude-code"]
 draft: false
 ---
 
-health4ai exposes 11 MCP tools. Here's what each one does, its parameters, what it returns, and when to reach for it instead of another tool.
+Here's what health4ai's main MCP tools do: their parameters, what they return, and when to use each one.
 
 ## Architecture Note
 
 The MCP server uses a two-tier storage architecture:
 
-- **Raw data (last 30 days):** `healthkit_metrics` table — individual HealthKit samples with timestamps
-- **Summarized data (beyond 30 days):** `healthkit_daily_summaries` table — pre-aggregated daily values
+- **Readings:** `healthkit_metrics` table — individual readings, plus hourly totals for steps, distance, energy and similar activity
+- **Daily summaries (optional):** `healthkit_daily_summaries` table — empty on a new project
 
-Most tools handle this transparently. When a tool queries a 90-day window, it reads from the summary table for days 30-90 and from raw samples for the last 30 days, merges them, and returns a single coherent series. This is why long-window queries are fast.
+Most tools handle this transparently. When a tool queries a 90-day window, it reads the last 30 days from the readings. For older days it uses a summary where one exists and calculates the rest from the readings. You get one series back.
 
 ---
 

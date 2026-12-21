@@ -16,7 +16,7 @@ health4ai is a free iOS app that writes your Health data to a Google Sheet in yo
 - One sheet in your Google Drive, one row per day.
 - Columns for steps, sleep, heart rate, HRV, workouts and more.
 - Up to 10 years of history on the first sync. One real account produced 3,653 days.
-- No health4ai account and no health4ai server. The app never receives your data; it writes straight to your Drive.
+- No health4ai account and no health4ai server. We never receive your data; the app writes straight to your Drive.
 
 On permissions: the Google scope is `drive.file`. That means the app can only see files it created. It cannot read your other documents.
 
@@ -27,14 +27,12 @@ You need an iPhone with the Health app holding some data, and a Google account. 
 ## Step by step
 
 1. **Install health4ai** from the [App Store](https://apps.apple.com/app/health4ai/id6783074944). It is free.
-2. **Choose Save to Google Sheets** as the destination.
-3. **Sign in to Google** and approve access. You are approving the narrow `drive.file` scope described above.
-4. **Grant Health access.** iOS shows a permission sheet listing the data types. Turn on the ones you want in the sheet. If iOS 27 offers a choice about how much history to share, choose all data. Otherwise the app only sees the last 30 days. The full explanation is in [why your Apple Health export only shows 30 days on iOS 27](/blog/apple-health-export-only-30-days-ios-27/).
-5. **Run the first sync.** The backfill can take a while for a long history. Leave the app open and let it work.
+2. **Grant Health access.** Tap **Get Started**, **Continue**, then **Allow Health Access**. iOS shows a permission sheet listing the data types. Turn on the ones you want in the sheet. If iOS 27 offers a choice about how much history to share, choose all data. Otherwise the app only sees the last 30 days. The full explanation is in [why your Apple Health export only shows 30 days on iOS 27](/blog/apple-health-export-only-30-days-ios-27/). Then tap **Start Syncing**. Nothing is saved until you connect Google.
+3. **Open the Connect tab.** On Home, tap **Get started**. Keep **Google Sheet** selected and tap **Connect Google**. iOS may ask for a few more Health types.
+4. **Sign in to Google** and approve access. You are approving the narrow `drive.file` scope described above. The app creates one spreadsheet named `health4ai`.
+5. **Let the first sync run.** It starts by itself after you sign in. A long history can take a while, so leave the app open and let it work.
 6. **Check Sync History** inside the app. It lists every sync, including ones that ran while the app was closed, so you can confirm rows were written.
-7. **Open the sheet** from your Google Drive and look at the rows.
-
-The in-app setup checklist tracks these steps, so you can see what is left if you stop partway.
+7. **Tap Open my sheet** in the app, or open it from your Google Drive, and look at the rows.
 
 ## After the first sync
 
@@ -81,6 +79,6 @@ Apple Health lives on your phone. A sheet in your Drive is a copy you control, t
 
 ## Sheet or database?
 
-The sheet is the easiest path. If you later want every raw sample and SQL access, health4ai also supports your own Postgres or Supabase database. Compare them in [how it works](/how-it-works/). Your data stays yours either way. See [privacy](/privacy/).
+The sheet is the easiest path. If you later want individual readings and SQL access, health4ai also supports a Supabase project you own. Steps, distance and energy arrive there as hourly totals. Compare them in [how it works](/how-it-works/). Your data stays yours either way. See [privacy](/privacy/).
 
 health4ai is free on the App Store: [Download on the App Store](https://apps.apple.com/app/health4ai/id6783074944).

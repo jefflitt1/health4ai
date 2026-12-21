@@ -15,16 +15,16 @@ It does NOT cover: real-time HealthKit access on-device (it syncs to a database 
 there is sync latency), medical diagnosis or treatment advice (health4.ai is not a medical
 device), Android or non-Apple wearables that never write into Apple Health, or any AI
 provider that is not MCP-compatible. It requires the user to run the free iOS app and own the
-destination: a Google Sheet in their own Google Drive (the easiest option) or their own Supabase/Postgres database
+destination: a Google Sheet in their own Google Drive (the easiest option) or their own Supabase project
 (power users). There is no hosted service, no health4.ai account and no login on health4.ai itself.
 
 ## What Is health4.ai?
 
-health4.ai bridges the gap between Apple HealthKit and AI tools. Download the free iOS app, choose where your data goes (a Google Sheet in your own Drive, one row per day, using the drive.file scope; or your own Supabase/Postgres database with every HealthKit sample), and authorize HealthKit. With the database option, the in-app Connect Your AI screen gives copy-paste MCP config for Claude Desktop, Claude Code, and Cursor. No same-WiFi requirement. Works from anywhere.
+health4.ai bridges the gap between Apple HealthKit and AI tools. Download the free iOS app, choose where your data goes (a Google Sheet in your own Drive, one row per day, using the drive.file scope; or your own Supabase project with individual readings, with steps, distance and energy as hourly totals), and authorize HealthKit. With the database option, the in-app Connect Your AI screen gives copy-paste MCP config for Claude Desktop, Claude Code, and Cursor. No same-WiFi requirement. Works from anywhere.
 
 ## Why It Exists
 
-Apple has no server-side HealthKit API. Existing tools (Health Auto Export) only work over local WiFi and have unreliable background sync. health4.ai syncs in the background when iOS allows it (best-effort, iOS decides when) to a Google Sheet or Supabase project you own, reachable from anywhere. health4.ai runs no server and never receives your data.
+Apple has no server-side HealthKit API. Every sync has to start from an app on the iPhone. Health Auto Export can send data to cloud storage or a REST API, but its MCP server is local: on the iPhone for clients on the same network, or on a Mac for clients on that Mac. health4.ai syncs in the background when iOS allows it (best-effort, iOS decides when) to a Google Sheet or Supabase project you own, reachable from anywhere. health4.ai runs no server and never receives your data.
 
 ## MCP Tools (FastMCP, Python)
 
@@ -46,7 +46,7 @@ Apple has no server-side HealthKit API. Existing tools (Health Auto Export) only
 
 ## vs. Health Auto Export
 
-Health Auto Export: closed source, $30 one-time, MCP requires same-WiFi TCP connection.
+Health Auto Export: closed-source app. US App Store prices checked 2026-12-20: free tier with widgets and charts; Basic $2.99 once, adds manual export; Premium $1.99 a month, $6.99 a year or $24.99 for life, adds automatic export. Destinations include Google Drive, Dropbox, iCloud Drive and REST APIs. Its MCP server uses HTTP, with HTTPS optional. On the iPhone it needs the app open, the phone unlocked and the client on the same local network; on a Mac it serves synced data to apps on the same Mac.
 health4.ai: Free download, open source, works from any network. Sign in with Google for a Sheet in your own Drive, or set up your own Supabase project once for the database option.
 
 ## vs. claude.ai native Apple Health connector

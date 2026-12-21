@@ -17,7 +17,7 @@ Before querying anything, verify Claude Code can see the health4ai tools. Run:
 /mcp
 ```
 
-You should see `health4ai` listed as a connected server with its tools. If it's not there, the MCP config block in `claude_desktop_config.json` has an issue — check the path and restart Claude Code.
+You should see `health4ai` listed as a connected server with its tools. If it's not there, the MCP config block in `.mcp.json` has an issue — check the path and restart Claude Code.
 
 The full tool list you should see:
 
@@ -85,7 +85,7 @@ Claude calls `get_daily_snapshot(date="2026-06-15")` and returns every metric re
 
 Ask: *"Show me my resting heart rate trend over the last 2 years."*
 
-Claude calls `get_long_term_trend(metric_type="HKQuantityTypeIdentifierRestingHeartRate", months=24)` and returns monthly averages across your full history. This is where the backfill earns its value — you can see multi-year trends that would be invisible in any 30-day dashboard.
+Claude calls `get_long_term_trend(metric_type="HKQuantityTypeIdentifierRestingHeartRate", months=24)` and returns monthly averages for the history you imported (the last year unless you chose **Everything**). This is where the backfill earns its value — you can see multi-year trends that would be invisible in any 30-day dashboard.
 
 ## Combining Tools in One Conversation
 

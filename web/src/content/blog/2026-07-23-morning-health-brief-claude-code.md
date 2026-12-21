@@ -118,7 +118,7 @@ Save to `~/Library/LaunchAgents/com.health4ai.morning-brief.plist` and load it:
 launchctl load ~/Library/LaunchAgents/com.health4ai.morning-brief.plist
 ```
 
-The brief arrives at 7:30 AM. Apple Watch's overnight HRV and sleep data will be in HealthKit and synced to Postgres by then via health4ai's `HKObserverQuery` listener.
+The brief arrives at 7:30 AM. It uses whatever has synced to Postgres by then, so open the health4ai app when you wake up to bring in last night's HRV and sleep.
 
 ## Timing Considerations
 
@@ -126,7 +126,7 @@ The brief arrives at 7:30 AM. Apple Watch's overnight HRV and sleep data will be
 
 **What if I slept in?** The brief is keyed to the current date, so `get_daily_snapshot(date=today)` will show whatever HRV and sleep data is in the database at run time. If you wake up at 9 AM and the brief ran at 7:30, the sleep stage data may be incomplete. You can run it again interactively.
 
-**Data freshness:** health4ai's iOS app uses `HKObserverQuery`, which means sync happens when HealthKit pushes new data — typically within seconds of Apple Watch writing a new reading. By 7:30 AM, overnight HRV and sleep data has been in Postgres for hours.
+**Data freshness:** health4ai's iOS app uses `HKObserverQuery`, so new data can trigger a sync, but iOS decides the timing and Health data can't be read while the phone is locked. Overnight data may not be in Postgres by 7:30 AM unless you have opened the app. If the brief looks a day behind, open the app and run it again.
 
 ## Extending the Brief
 

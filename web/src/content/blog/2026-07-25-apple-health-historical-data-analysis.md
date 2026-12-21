@@ -14,13 +14,12 @@ That changes when the data is in Postgres.
 
 ## What 5+ Years of HealthKit Data Looks Like
 
-health4ai's backfill imports your complete HealthKit history on first launch. The full import can produce millions of rows depending on how many metrics you've tracked and how long. A dataset with 5 years of Apple Watch data might include:
+health4ai imports the last year by default. To go further back, open **Health History** in the app and set **History to import** to **Everything**. A free Supabase project fills up after about a year of Apple Watch data, so upgrade it first. The full import can produce millions of rows depending on how many metrics you've tracked and how long. A dataset with 5 years of Apple Watch data might include:
 
 - ~5M+ raw samples in `healthkit_metrics` (Heart rate samples alone can be 500K+ rows)
 - Several hundred thousand rows of workout, sleep, and activity data
-- The `healthkit_daily_summaries` table aggregates this into daily averages for fast historical queries
 
-After the first 30 days, raw samples age out of the primary query path and are replaced by the pre-aggregated daily summaries. This keeps the database size manageable while preserving the full historical record.
+The `healthkit_daily_summaries` table can hold one row per metric per day, but it starts empty on a new project. The MCP server calculates days without a summary from the stored readings.
 
 To check what you have:
 
@@ -50,7 +49,7 @@ get_long_term_trend(
 
 Returns the monthly average resting HR for each of the last 60 months. The response includes `monthly_trend` (each month's avg, days with data, and data source) plus the full `daily_data` array if you need day-level resolution.
 
-The `sources` field on each monthly bucket tells you whether the data came from raw samples (recent) or daily summaries (historical). This matters because the summary and raw tiers use the same underlying data — summaries are generated from raw samples before the 30-day cutoff — so there's no discontinuity in the trend.
+The `sources` field on each monthly bucket tells you whether the data came from stored readings or daily summaries. On a new project it is always the readings.
 
 ## Four Multi-Year Queries Worth Running
 
@@ -117,26 +116,26 @@ SELECT
   AVG(value) as avg_hrv
 FROM healthkit_metrics
 WHERE metric_type = 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN'
-  AND user_id = 'your_user_id'
+  AND user_id = '<your auth UID>'
   AND started_at >= '2022-01-01'
 GROUP BY month
 ORDER BY month;
 ```
 
-**`healthkit_daily_summaries`** — aggregated daily data (query this for historical work)
+**Yearly averages from the same table:**
 ```sql
 SELECT 
-  date_trunc('year', date) as year,
-  AVG(avg_value) as yearly_hrv_avg,
-  COUNT(*) as days_with_data
-FROM healthkit_daily_summaries
+  date_trunc('year', started_at) as year,
+  AVG(value) as yearly_hrv_avg,
+  COUNT(DISTINCT started_at::date) as days_with_data
+FROM healthkit_metrics
 WHERE metric_type = 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN'
-  AND user_id = 'your_user_id'
+  AND user_id = '<your auth UID>'
 GROUP BY year
 ORDER BY year;
 ```
 
-The daily summaries table is faster for historical aggregations because it's pre-grouped. Raw samples are better if you need the precise timestamps.
+The second table, `healthkit_daily_summaries`, holds optional daily totals and averages. It starts empty, so query `healthkit_metrics` unless you have filled it yourself.
 
 ## What AI Surfaces That Dashboards Miss
 
