@@ -69,7 +69,7 @@ If your MCP server needs environment variables (it does — `DATABASE_URL` and `
 
 ```bash
 DATABASE_URL="postgresql://..." \
-HEALTHKIT_USER_ID="your_id" \
+HEALTHKIT_USER_ID="<your auth user UID>" \
 mcphost --model ollama/llama3.2 \
   --mcp-server "health4ai:python /path/to/health4ai/mcp-server/main.py"
 ```
@@ -146,7 +146,7 @@ cat > ~/Library/LaunchAgents/com.health4ai.mcphost.plist << 'EOF'
     <key>DATABASE_URL</key>
     <string>postgresql://...</string>
     <key>HEALTHKIT_USER_ID</key>
-    <string>your_id</string>
+    <string>&lt;your auth user UID&gt;</string>
   </dict>
   <key>RunAtLoad</key>
   <true/>

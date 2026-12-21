@@ -118,7 +118,7 @@ SELECT
   AVG(value) as avg_hrv
 FROM healthkit_metrics
 WHERE metric_type = 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN'
-  AND user_id = 'your_user_id'
+  AND user_id = '<your auth user UID>'
   AND started_at >= '2022-01-01'
 GROUP BY month
 ORDER BY month;
@@ -132,7 +132,7 @@ SELECT
   COUNT(*) as days_with_data
 FROM healthkit_daily_summaries
 WHERE metric_type = 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN'
-  AND user_id = 'your_user_id'
+  AND user_id = '<your auth user UID>'
 GROUP BY year
 ORDER BY year;
 ```

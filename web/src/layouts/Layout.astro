@@ -132,6 +132,8 @@ const canonicalUrl = Astro.props.canonicalUrl
     color-scheme: dark;
     --accent: #ff2d78;
     --accent-light: #ff6b9d;
+    /* The only pink that may sit behind white text: --accent is 3.56:1 with white, this is 4.9:1. */
+    --accent-fill: #d91860;
     --accent-glow: rgba(255, 45, 120, 0.22);
     --surface: #0f1225;
     --border: rgba(255, 45, 120, 0.14);

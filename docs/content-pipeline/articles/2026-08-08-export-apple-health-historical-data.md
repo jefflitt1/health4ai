@@ -65,7 +65,7 @@ SELECT
   MIN(started_at::date) as earliest,
   MAX(started_at::date) as latest
 FROM healthkit_metrics
-WHERE user_id = 'your_user_id'
+WHERE user_id = '<your auth user UID>'
 GROUP BY metric_type
 ORDER BY rows DESC
 LIMIT 20;

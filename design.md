@@ -182,6 +182,12 @@ Two Tailwind steps are overridden in the same file so small gray text meets WCAG
 #858585 (2026-12-21). Use them for text only; borders and fills use neutral-700 and
 darker. Do not use a dimmer gray for text.
 
+White text on a filled button meets AA too (2026-12-21). Pink fills use `--accent-fill`
+#d91860 (4.9:1); `--accent` is for text, icons, borders, focus rings and glow, never a fill
+behind white text. Green fills use `bg-green-700` with `hover:bg-green-800`. The iOS and
+Netlify pink-button exception above does not apply to the website.
+`web/scripts/readability.test.mjs` checks this on every build.
+
 The consent panel sits fixed at the bottom with 16px gutters and a 720px maximum
 width. Accept and Decline always have equal weight, neither pink, and minimum
 44px touch height. Neutral muted borders distinguish both controls; keyboard

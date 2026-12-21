@@ -57,7 +57,7 @@ SELECT
   MAX(avg_value)::numeric(10,1) as max_hrv,
   COUNT(*) as days_with_data
 FROM healthkit_daily_summaries
-WHERE user_id = 'your_user_id'
+WHERE user_id = '<your auth user UID>'
   AND metric_type = 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN'
   AND date >= CURRENT_DATE - INTERVAL '7 days'
 ```
@@ -68,7 +68,7 @@ SELECT
   ROUND(AVG(sum_value)) as avg_daily_steps,
   SUM(sum_value) as total_steps_week
 FROM healthkit_daily_summaries
-WHERE user_id = 'your_user_id'
+WHERE user_id = '<your auth user UID>'
   AND metric_type = 'HKQuantityTypeIdentifierStepCount'
   AND date >= CURRENT_DATE - INTERVAL '7 days'
 ```
@@ -77,7 +77,7 @@ WHERE user_id = 'your_user_id'
 ```sql
 SELECT COUNT(*) as workout_count
 FROM healthkit_metrics
-WHERE user_id = 'your_user_id'
+WHERE user_id = '<your auth user UID>'
   AND metric_type = 'HKWorkoutTypeIdentifier'
   AND started_at >= NOW() - INTERVAL '7 days'
 ```
@@ -116,7 +116,7 @@ One timing consideration: if you run the cron at 8:00 AM Monday, Apple Watch's o
 ```sql
 SELECT avg_value, date
 FROM healthkit_daily_summaries
-WHERE user_id = 'your_user_id'
+WHERE user_id = '<your auth user UID>'
   AND metric_type = 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN'
   AND date = CURRENT_DATE - 1
   AND avg_value < 40
@@ -133,7 +133,7 @@ SELECT
   ROUND(AVG(CASE WHEN metric_type = 'HKQuantityTypeIdentifierRestingHeartRate' 
     THEN avg_value END)::numeric, 1) as avg_resting_hr
 FROM healthkit_daily_summaries
-WHERE user_id = 'your_user_id'
+WHERE user_id = '<your auth user UID>'
   AND metric_type IN (
     'HKQuantityTypeIdentifierHeartRateVariabilitySDNN',
     'HKQuantityTypeIdentifierRestingHeartRate'

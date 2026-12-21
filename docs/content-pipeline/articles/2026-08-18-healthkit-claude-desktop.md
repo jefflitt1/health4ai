@@ -42,14 +42,14 @@ If the file doesn't exist yet, create it. If it exists and has other MCP servers
       "args": ["/path/to/health4ai/mcp-server/main.py"],
       "env": {
         "DATABASE_URL": "postgresql://...",
-        "HEALTHKIT_USER_ID": "your_user_id"
+        "HEALTHKIT_USER_ID": "<your auth user UID>"
       }
     }
   }
 }
 ```
 
-Replace `/path/to/health4ai` with the absolute path to where you cloned the health4ai repository. Use the same `DATABASE_URL` and `HEALTHKIT_USER_ID` you configured for the iOS app.
+Replace `/path/to/health4ai` with the absolute path to where you cloned the health4ai repository. With Supabase, `DATABASE_URL` is your project's transaction pooler connection string, and `HEALTHKIT_USER_ID` is the UID of the user you created there (Authentication → Users). The server won't start unless `HEALTHKIT_USER_ID` is a UUID.
 
 After saving, **quit and relaunch Claude Desktop** (not just close the window — fully quit from the menu bar). Claude Desktop spawns MCP servers on launch.
 
@@ -75,7 +75,7 @@ For the PATH issue, use the full path to your Python interpreter:
       "args": ["/path/to/health4ai/mcp-server/main.py"],
       "env": {
         "DATABASE_URL": "postgresql://...",
-        "HEALTHKIT_USER_ID": "your_user_id"
+        "HEALTHKIT_USER_ID": "<your auth user UID>"
       }
     }
   }
