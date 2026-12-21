@@ -1,5 +1,5 @@
 // The dashboard's read key, kept in this tab's sessionStorage: moving to the setup page and back, or
-// reloading, keeps the dashboard open. Closing the tab or pressing Lock clears it. Where storage is
+// reloading, keeps the dashboard open. Restored tabs can retain a copy. Where storage is
 // refused (some private windows), the key is not kept and each page load asks for it again.
 
 const ENTRY = 'h4a-read-key'
@@ -20,6 +20,10 @@ export function saveKey(store: KeyStorage | undefined, key: string) {
   try { store?.setItem(ENTRY, key) } catch { /* not kept: the next page load asks again */ }
 }
 
-export function forgetKey(store: KeyStorage | undefined) {
-  try { store?.removeItem(ENTRY) } catch { /* nothing was kept */ }
+export function forgetKey(store: KeyStorage | undefined): boolean {
+  if (!store) return false
+  try {
+    try { store.removeItem(ENTRY) } catch { store.setItem(ENTRY, '') }
+    return !store.getItem(ENTRY)
+  } catch { return false }
 }

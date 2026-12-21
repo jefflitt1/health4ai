@@ -69,7 +69,12 @@ $('unlock-form').onsubmit = async (e) => {
 
 function lock(message?: string) {
   key = ''
-  forgetKey(tabStorage())
+  if (!forgetKey(tabStorage())) {
+    message = 'Could not confirm the saved key was cleared. Clear site data before leaving this device.'
+  }
+  clearError()
+  $('trend').replaceChildren()
+  $<HTMLInputElement>('key').value = ''
   // A load still on its way must not refill the page after it is locked.
   latestRequest++
   freeCharts()
@@ -84,6 +89,9 @@ function lock(message?: string) {
   $('key').focus()
 }
 $('lock').onclick = () => lock()
+addEventListener('pageshow', e => {
+  if (e.persisted && key && savedKey(tabStorage()) !== key) lock()
+})
 
 // --- Period ----------------------------------------------------------------
 
@@ -182,10 +190,13 @@ function freeTrend() {
  */
 async function loadCharts(): Promise<boolean> {
   const asked = periodQuery(period)
-  if (loadedFor === asked && lastSeries) return true
   // Only the newest request may render: a slow 365-day answer must not replace a newer 30-day one.
   const request = ++latestRequest
   const status = $('charts-status')
+  if (loadedFor === asked && lastSeries) {
+    status.hidden = true
+    return true
+  }
   status.textContent = 'Loading…'
   status.hidden = false
   let data: Awaited<ReturnType<typeof fetchDashboard>>

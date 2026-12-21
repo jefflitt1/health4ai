@@ -48,3 +48,12 @@ test('without storage the key is not kept, and nothing throws', () => {
     expect(() => forgetKey(store)).not.toThrow()
   }
 })
+
+test('failed removal overwrites the key or reports failure', () => {
+  const store = memoryStorage()
+  saveKey(store, 'synthetic')
+  store.removeItem = refusing.removeItem
+  expect(forgetKey(store)).toBe(true)
+  expect(savedKey(store)).toBe('')
+  expect(forgetKey(refusing)).toBe(false)
+})
