@@ -27,8 +27,9 @@ account. Vocabulary: [GLOSSARY.md](GLOSSARY.md).
   gets its summary from `STR.edf` and no events or leak trace.
 - `/dashboard/` and `GET /api/dashboard`: a dashboard of daily trends (steps, Stand hours, HRV,
   resting heart rate, sleeping wrist temperature, weight in kg, and workouts per week) over 7, 30,
-  90 or 365 days or a custom range. It opens with a Read Device key, which the page keeps only
-  while its tab is open, and shows the data of the person the key belongs to. The charts use the
+  90 or 365 days or a custom range. It opens with a Read Device key for one person.
+  Press Lock before leaving. A restored or duplicated tab can retain its own copy of the key.
+  The charts use the
   same daily figures as the MCP server's tools, dated in `HEALTH4AI_TZ`.
 - `netlify/database/migrations/`: the schema, applied by Netlify on every deploy.
 

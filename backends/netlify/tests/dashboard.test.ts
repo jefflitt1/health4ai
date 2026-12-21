@@ -44,7 +44,7 @@ beforeEach(async () => {
 async function dashboard(query = 'days=30', tz = 'UTC', key: string | null = readKey) {
   const headers: Record<string, string> = key === null ? {} : { Authorization: `Bearer ${key}` }
   const res = await handleDashboard(new Request(`https://example.test/api/dashboard?${query}`, { headers }), () => pool, tz)
-  return { status: res.status, body: await res.json() }
+  return { status: res.status, cache: res.headers.get("cache-control"), body: await res.json() }
 }
 
 type Row = [metric: string, value: number | null, unit: string, startMs: number, endMs?: number, metadata?: Record<string, unknown>]
@@ -77,10 +77,11 @@ describe('who may see what', () => {
   test('a read key shows its own Person\'s data, never anyone else\'s', async () => {
     await insert(otherId, [['HKQuantityTypeIdentifierStepCount', 500, 'count', noon(1), noon(1) + H]], 'iPhone')
     const own = await dashboard()
-    expect(own.body.person).toEqual({ id: ownerId })
+    expect(own.body.person).toBeUndefined()
+    expect(own.cache).toBe("private, no-store")
     expect(series(own.body, 'steps').points).toEqual([])
     const theirs = await dashboard('days=30', 'UTC', (await issueDeviceKey(pool, otherId, 'theirs', 'read')).key)
-    expect(theirs.body.person).toEqual({ id: otherId })
+    expect(theirs.body.person).toBeUndefined()
     expect(series(theirs.body, 'steps').points).toEqual([[dateOf(1), 500]])
   })
 

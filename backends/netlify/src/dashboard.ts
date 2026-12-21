@@ -267,7 +267,7 @@ export async function dashboardSeries(ctx: ToolContext, period: Period): Promise
 
 /**
  * GET /api/dashboard?days=7|30|90|365 (or from=YYYY-MM-DD&to=YYYY-MM-DD) with
- * `Authorization: Bearer <read key>` -> { person: { id }, days, from, to, first_date, time_zone,
+ * `Authorization: Bearer <read key>` -> { days, from, to, first_date, time_zone,
  * series: Series[] } for the Person the key belongs to. Only a read Device key opens it: a write
  * key, a revoked key and the setup secret are all refused with 401. `tz` is HEALTH4AI_TZ, the zone
  * that mcp-server dates days in.
@@ -290,5 +290,7 @@ export async function handleDashboard(req: Request, getDb: () => Queryable, tz =
   if (typeof period === 'string') return json({ error: period }, 400)
   const ctx = { db, userId, days: local }
   const [series, first] = await Promise.all([dashboardSeries(ctx, period), firstDataDate(ctx)])
-  return json({ person: { id: userId }, days: period.days, from: period.from, to: period.to, first_date: first, time_zone: tz, series })
+  const response = json({ days: period.days, from: period.from, to: period.to, first_date: first, time_zone: tz, series })
+  response.headers.set('Cache-Control', 'private, no-store')
+  return response
 }
