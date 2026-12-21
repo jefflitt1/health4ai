@@ -125,6 +125,17 @@ final class SheetsClient: SheetsAPI, @unchecked Sendable {
         return props.gridProperties.rowCount + add
     }
 
+    /// Insert and mark in one atomic request. After a lost reply the next pass reads the marker.
+    func reserveNutritionColumns(spreadsheetId id: String, allowInsert: Bool) async throws {
+        var url = URLComponents(url: Self.base.appendingPathComponent(id), resolvingAgainstBaseURL: false)!
+        url.queryItems = [URLQueryItem(name: "fields", value: "sheets.properties(sheetId,title,gridProperties.columnCount),namedRanges(namedRangeId,range)")]
+        let data = try await send(method: "GET", url: url.url!, json: nil)
+        guard let body = try NutritionColumns.reservation(metadata: data) else { return }
+        guard allowInsert else { throw SheetsError.columnsChanged }
+        _ = try await send(method: "POST", url: Self.base.appendingPathComponent("\(id):batchUpdate"),
+                           json: body, replay: .unsafe)
+    }
+
     /// Adds `title` as a new tab with a frozen header row, unless the sheet already has it.
     /// Checked on every pass that writes the tab, so a tab the person deleted comes back
     /// instead of every append failing on a range that no longer exists.

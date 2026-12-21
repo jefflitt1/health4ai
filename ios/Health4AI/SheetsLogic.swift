@@ -283,12 +283,56 @@ enum HistoryVersion {
     /// 4: 1.0.3. The sweep start now considers every type the sheet reads, not only steps,
     /// heart rate, sleep and workouts, so a sheet whose oldest data is weight, HRV or resting
     /// HR starts earlier; rebuild once so existing sheets pick that history up.
-    static let current = 4
+    /// 5: the food columns (Q to U, issue #93). Rebuild once so existing sheets get their history.
+    static let current = 5
 
     /// True for a sheet that already has rows but was last swept before `current`. A sheet
     /// that has never written (`lastWrittenDay == nil`) does a full sweep anyway.
     static func needsRebuild(lastWrittenDay: String?, historyVersion: Int?) -> Bool {
         lastWrittenDay != nil && (historyVersion ?? 0) < current
+    }
+}
+
+/// Older versions explicitly reserved Q onward for user notes. Never copy cell values:
+/// inserting whole columns moves formulas, notes and formatting together.
+enum NutritionColumns {
+    static let marker = "health4ai_daily_nutrition_v5"
+    private struct Metadata: Decodable {
+        struct Sheet: Decodable {
+            struct Properties: Decodable {
+                struct Grid: Decodable { let columnCount: Int }
+                let title: String
+                let sheetId: Int
+                let gridProperties: Grid?
+            }
+            let properties: Properties
+        }
+        struct Named: Decodable { let namedRangeId: String; let range: [String: Int] }
+        let sheets: [Sheet]
+        let namedRanges: [Named]?
+    }
+
+    static func reservation(metadata: Data) throws -> [String: Any]? {
+        let meta = try JSONDecoder().decode(Metadata.self, from: metadata)
+        guard let tab = meta.sheets.first(where: { $0.properties.title == SheetTabs.daily })?.properties,
+              let width = tab.gridProperties?.columnCount, width >= 16 else { throw SheetsError.badResponse }
+        let columns = ["sheetId": tab.sheetId, "startColumnIndex": 16, "endColumnIndex": 21]
+        if let existing = meta.namedRanges?.first(where: { $0.namedRangeId == marker }) {
+            // A zero-valued GridRange sheet ID may be omitted. No other tab may match.
+            var recorded = existing.range
+            if recorded["sheetId"] == nil { recorded["sheetId"] = 0 }
+            guard recorded == columns else { throw SheetsError.columnsChanged }
+            return nil
+        }
+        var requests: [[String: Any]] = []
+        if width < 21 {
+            requests.append(["appendDimension": ["sheetId": tab.sheetId, "dimension": "COLUMNS", "length": 21 - width]])
+        }
+        let span: [String: Any] = ["sheetId": tab.sheetId, "dimension": "COLUMNS", "startIndex": 16, "endIndex": 21]
+        requests.append(["insertDimension": ["range": span, "inheritFromBefore": false]])
+        // The fixed ID also rejects a concurrent second insert, rolling back its whole batch.
+        requests.append(["addNamedRange": ["namedRange": ["namedRangeId": marker, "name": marker, "range": columns]]])
+        return ["requests": requests]
     }
 }
 
@@ -464,7 +508,7 @@ enum SheetsForbidden: Equatable {
 /// times, names, sources and record IDs. Matches SheetLayout's headers.
 enum SheetSchema {
     static let numericColumns: [String: Set<Int>] = [
-        SheetTabs.daily: Set(1...15),        // Steps through VO2 max
+        SheetTabs.daily: Set(1...20),        // Steps through Dietary fiber
         SheetTabs.workouts: [3, 4, 5],       // Duration, Active energy, Distance
         SheetTabs.sleepStages: [4],          // Duration (min)
     ]
