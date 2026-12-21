@@ -61,7 +61,7 @@ import TrackerFlow from '../components/TrackerFlow.astro';
 supabase functions deploy healthkit-ingest \
   --project-ref &lt;ref&gt; --no-verify-jwt
 # 3. Authentication → Users → add the user you will sign in as</code></pre>
-            <p class="text-neutral-400 text-xs mt-2">Supabase only: the app signs in with Supabase Auth and writes through a Supabase Edge Function. <a href="/schema.sql" class="text-green-400 hover:underline">Download schema.sql</a> · <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" class="text-green-400 hover:underline">Full setup guide</a></p>
+            <p class="text-neutral-400 text-xs mt-2">For Supabase, the app signs in with Supabase Auth and writes through a Supabase Edge Function. <a href="/schema.sql" class="text-green-400 hover:underline">Download schema.sql</a> · <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" class="text-green-400 hover:underline">Full setup guide</a></p>
           </div>
         </div>
 
@@ -170,7 +170,7 @@ cp .env.example .env
             <span class="text-neutral-600 group-open:rotate-180 transition-transform">▾</span>
           </summary>
           <p class="px-5 pb-4 text-neutral-400 text-sm leading-relaxed border-t border-neutral-800 pt-4">
-            No. The app sends data to a Supabase Edge Function or to a Netlify site you deploy from the health4.ai repository, and each stores it in its own Postgres database. The Google Sheet option needs no database at all. Neon, local Docker and other plain Postgres hosts have no way to receive data from the app. <a href="/setup/" class="text-green-400 hover:underline">Netlify setup</a> · <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" class="text-green-400 hover:underline">Full setup guide</a>
+            No. The app sends data to a Supabase Edge Function or to a Netlify site you deploy from the health4.ai repository, and each stores it in its own Postgres database. The Google Sheet option needs no database at all. Neon, local Docker and other plain Postgres hosts have no way to receive data from the app. <a href="/setup/#netlify" class="text-green-400 hover:underline">Netlify setup</a> · <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" class="text-green-400 hover:underline">Full setup guide</a>
           </p>
         </details>
 

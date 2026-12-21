@@ -114,5 +114,7 @@ test('the pages that list destinations name the Netlify site, and setup gives it
   }
   assert.match(html(''), /Supabase project or Netlify site you own/);
   assert.match(html('how-it-works'), /Netlify site/);
+  assert.doesNotMatch(html('how-it-works'), /Supabase only:/);
+  assert.ok(setup.includes('id="netlify"'));
   assert.match(readFileSync(resolve(root, 'llms.txt'), 'utf8'), /Netlify site/);
 });
