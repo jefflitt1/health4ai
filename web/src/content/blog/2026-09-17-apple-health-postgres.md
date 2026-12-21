@@ -17,7 +17,7 @@ Setup checklist: [/setup](/setup/). Comparison matrix: [/compare](/compare/). Sc
 
 HealthKit is an on-device store. There is no Apple-hosted query API you can call from Claude Code on a laptop in another city. Every serious bridge does one of three things:
 
-1. Keep the query surface on the phone (local MCP / same-Wi‑Fi TCP)
+1. Keep the query surface local (an MCP server on the phone or on one Mac)
 2. Freeze a snapshot (XML/CSV export → file-backed MCP)
 3. Mirror samples into a durable store you own (**apple health postgres** / **healthkit supabase**)
 
@@ -125,7 +125,7 @@ The point of the wedge is not a prettier chart. It is that Claude and Cursor bec
 
 Skip this path if you refuse to create a Supabase project, if you only need a one-time research snapshot, or if you already get reliable answers from a LAN MCP and never leave home Wi‑Fi. Own-DB is operationally heavier than `npx` against an export — that cost buys continuity and remote agents.
 
-If you are still choosing among MCP architectures (LAN phone, export file, own-DB), start with [Apple Health MCP for Claude in 2026](/blog/apple-health-mcp-for-claude-2026/), then come back here when you are ready to stand up Postgres.
+If you are still choosing among MCP architectures (local app server, export file, own-DB), start with [Apple Health MCP for Claude in 2026](/blog/apple-health-mcp-for-claude-2026/), then come back here when you are ready to stand up Postgres.
 
 ---
 

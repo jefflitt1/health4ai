@@ -38,7 +38,7 @@ A well-established HealthKit export app with an MCP server. In the US App Store 
 
 **The constraint:** The MCP server is local. On the iPhone it needs the app open, the phone unlocked and your AI client on the same local network. On the Mac it is for apps on that same Mac, using data synced to it. If you run Claude Code on a remote machine, neither is set up for that. The automatic exports do not depend on your local network.
 
-Background timing is up to iOS, as it is for every app here. Its [help pages](https://help.healthyapps.dev/en/health-auto-export/automations/) say the sync frequency is a desired cadence and that automations run only while the phone is unlocked.
+Background timing is up to iOS, as it is for any iOS app, including health4ai. Health Auto Export's [help pages](https://help.healthyapps.dev/en/health-auto-export/automations/) say the sync frequency is a desired cadence and that automations run only while the phone is unlocked.
 
 **Who this is for:** People who want a range of export formats and destinations, or whose AI client runs on their own Mac or home network.
 
@@ -76,7 +76,7 @@ A free, open-source tool that syncs HealthKit data directly to a Postgres databa
 
 Full-stack: iOS app + MCP server + schema, built as a system.
 
-**What it does:** The iOS app registers `HKObserverQuery` listeners for each metric type — when Apple Watch records new data, HealthKit pushes it to the app, which writes it to your Postgres database. This is push delivery, not polling, which is why sync reflects current data rather than whatever was available during the last background window.
+**What it does:** The iOS app registers `HKObserverQuery` listeners for each metric type — when Apple Watch records new data, HealthKit pushes it to the app, which writes it to your Postgres database. HealthKit can wake the app when new data arrives, so it does not rely only on a schedule. iOS still decides the exact timing.
 
 The MCP server provides nine tools covering everything from a daily snapshot (`get_daily_snapshot(date)`) to long-term trend analysis (`get_long_term_trend(metric, months)`) to arbitrary metric queries (`query_metric(metric_type, days)`). It runs on your Mac and connects to any MCP-compatible client — Claude Code, Cursor, Ollama via mcphost.
 
@@ -89,7 +89,7 @@ Full backfill on first launch imports your complete HealthKit history. The datab
 | Solution | App Store | Remote Access | MCP Server | Background Sync Method | Database | Price |
 |---|---|---|---|---|---|---|
 | claude.ai connector | — | Web only | No | Apple's pipe | Apple servers | Free (Anthropic account) |
-| Health Auto Export | Yes | Exports yes, MCP no | Yes (local) | Automatic with Premium; iOS decides when | None (files or your API) | Free tier; exports from $2.99 |
+| Health Auto Export | Yes | Exports yes, MCP no | Yes (local) | Not stated | None (files or your API) | Free tier; exports from $2.99 |
 | VitalTrends | TestFlight | In-app only | No | BGProcessingTask | Proprietary | $5/mo |
 | Open Wearables | No (Discord TF) | Yes (self-hosted) | No | Varies | Self-hosted | Free |
 | Health Bridge | No | Yes | No | HKObserverQuery | Your Postgres | Free |
