@@ -61,4 +61,3 @@ test('dates in the site\'s zone', () => {
   expect(todayIn('America/Toronto', new Date('2026-10-24T02:00:00Z'))).toBe('2026-10-23')
   expect(todayIn('UTC', new Date('2026-10-24T02:00:00Z'))).toBe('2026-10-24')
 })
-
