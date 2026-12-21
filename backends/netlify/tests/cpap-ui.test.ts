@@ -484,12 +484,33 @@ test('a page brought back by Back after Lock on another page locks itself', asyn
   expect(f.reloads()).toBe(1)
 })
 
-test('where the browser refuses storage, Back does not reload the page', async () => {
+test('where storage is refused, Back discards the cached secret', async () => {
   const deny = () => { throw new DOMException('denied', 'SecurityError') }
   const refused = { items: new Map<string, string>(), getItem: deny, setItem: deny, removeItem: deny }
   const f = fixture(undefined, { storage: refused })
   await f.get('unlock-btn').onclick!()
   expect(f.get('panel').hidden).toBe(false)
   f.showPage(true)
+  expect(f.reloads()).toBe(1)
+})
+
+test('Lock clears a saved secret even if removal throws', async () => {
+  const storage = tabStorage()
+  const f = fixture(undefined, { storage })
+  await f.get('unlock-btn').onclick!()
+  storage.removeItem = () => { throw new DOMException('denied', 'SecurityError') }
+  await f.get('lock-btn').onclick!()
+  expect(storage.getItem('h4a-setup-secret')).toBeFalsy()
+  expect(f.reloads()).toBe(1)
+})
+
+test('Lock hides the panel and stops reload if storage cannot be cleared', async () => {
+  const storage = tabStorage()
+  const f = fixture(undefined, { storage })
+  await f.get('unlock-btn').onclick!()
+  storage.removeItem = storage.setItem = () => { throw new DOMException('denied', 'SecurityError') }
+  await f.get('lock-btn').onclick!()
+  expect(f.get('panel').hidden).toBe(true)
+  expect(f.get('unlock-error').textContent).toContain('Clear site data')
   expect(f.reloads()).toBe(0)
 })

@@ -109,7 +109,12 @@
     get() { try { return sessionStorage.getItem(KEPT) } catch { return null } },
     /** True when the browser stored it; false where it refuses storage and each page asks again. */
     set(value) { try { sessionStorage.setItem(KEPT, value); return true } catch { return false } },
-    forget() { try { sessionStorage.removeItem(KEPT) } catch { /* nothing was kept */ } },
+    forget() {
+      try {
+        try { sessionStorage.removeItem(KEPT) } catch { sessionStorage.setItem(KEPT, '') }
+        return !sessionStorage.getItem(KEPT)
+      } catch { return false }
+    },
   }
   let secret = ''
   let keptHere = false
@@ -195,11 +200,22 @@
   $('lock-btn').onclick = () => {
     // The site shows a new key once: locking now would lose it.
     if (issuedId && !confirm('Lock now? The new key on screen will not be shown again.')) return
-    kept.forget()
-    location.reload()
+    if ($('issue-btn').disabled) {
+      showError('panel-error', new Error('Wait for key creation to finish, then press Lock again.'))
+      return
+    }
+    $('new-key-value').textContent = ''
+    issuedId = null
+    secret = ''
+    $('secret').value = ''
+    $('panel').hidden = true
+    if (kept.forget()) return location.reload()
+    $('unlock').hidden = false
+    $('unlock-btn').disabled = true
+    showError('unlock-error', new Error('Could not confirm the saved secret was cleared. Clear site data before reopening this site.'))
   }
   // Back to this page after Lock on another page: the page from the cache still holds the secret.
-  addEventListener('pageshow', (e) => { if (e.persisted && keptHere && kept.get() !== secret) location.reload() })
+  addEventListener('pageshow', (e) => { if (e.persisted && secret && (!keptHere || kept.get() !== secret)) location.reload() })
 
   $('issue-btn').onclick = async () => {
     if ($('issue-btn').disabled) return
