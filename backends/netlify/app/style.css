@@ -1,0 +1,75 @@
+/* The dashboard's styles. The colour tokens and form controls match the setup page's. */
+:root { color-scheme: light dark; --fg: #1d1d1f; --muted: #6e6e73; --bg: #fff; --card: #f5f5f7; --panel: #e8e8ed; --accent: #ff2d55; --danger: #c4002b; --link: #0066cc; }
+@media (prefers-color-scheme: dark) { :root { --fg: #f5f5f7; --muted: #a1a1a6; --bg: #000; --card: #1c1c1e; --panel: #2c2c2e; --accent: #ff375f; --danger: #ff453a; --link: #409cff; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 1.6rem; margin: 0; }
+h1 a { color: inherit; text-decoration: none; }
+h1 a:hover, h1 a:focus-visible { text-decoration: underline; }
+h2 { font-size: 1.1rem; margin: 0 0 8px; }
+h2.title { font-size: 1.5rem; margin: 0; }
+h3 { font-size: 1rem; margin: 0; }
+a { color: var(--link); text-underline-offset: 2px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.error { color: var(--danger); }
+section.card { background: var(--card); border-radius: 12px; padding: 16px; margin-top: 12px; }
+.narrow { max-width: 608px; }
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--muted); background: var(--bg); color: var(--fg); font: inherit; }
+/* Pink is for the one main action; other buttons are .secondary. Every button is at least 44 px high. */
+button { box-sizing: border-box; min-height: 44px; margin-top: 10px; padding: 9px 14px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button.secondary { background: transparent; color: var(--fg); border: 1px solid var(--muted); }
+button:disabled { opacity: .5; cursor: wait; }
+a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+td, th { text-align: left; padding: 6px 4px; border-bottom: 1px solid color-mix(in srgb, var(--muted) 30%, transparent); }
+[hidden] { display: none !important; }
+
+/* Stays at the top while the page scrolls, so the title (back to the dashboard) and Lock are in reach. */
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; background: var(--bg); }
+.topbar button { margin: 0; }
+html { scroll-padding-top: 72px; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 4px; }
+.range { display: flex; flex-wrap: wrap; gap: 6px; }
+.range button { margin-top: 0; }
+@media (max-width: 420px) { .range button { padding: 8px 10px; } }
+/* The period shown: a solid neutral fill, so pink stays for the one main action. */
+.range button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.custom-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; flex-basis: 100%; }
+.custom-range label { margin: 0; font-weight: 400; color: var(--muted); }
+.custom-range input { display: block; width: auto; margin-top: 4px; }
+.custom-range button { margin-top: 0; }
+.custom-range .error { flex-basis: 100%; margin: 0; }
+
+.trend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; }
+.trend-grid .card { margin-top: 0; }
+.card.chart h3 { margin: 0; }
+.card.chart h3 a { color: inherit; text-decoration: none; }
+.card.chart p { margin: 2px 0 8px; }
+/* A card that opens its own view shows a chevron at its top right, as an iOS row does. */
+.card.chart.opens { position: relative; cursor: pointer; }
+.card.chart.opens:hover { outline: 1px solid color-mix(in srgb, var(--muted) 50%, transparent); }
+.card.chart.opens > :first-child { padding-right: 28px; }
+.card.chart.opens::after { content: '›'; position: absolute; top: 10px; right: 16px; font-size: 1.4rem; line-height: 1; color: var(--muted); }
+.u-legend { font-size: 13px; }
+
+/* A trend's own view. */
+.view-head { display: flex; flex-direction: column; align-items: flex-start; }
+.view-head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; align-self: stretch; }
+.view-head .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--muted); text-decoration: none; }
+.view-head .back:hover { color: var(--fg); }
+.view-head h2.title:focus:not(:focus-visible) { outline: none; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.stack.tight { gap: 2px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px; }
+.tile { background: var(--panel); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.tile-label, .tile-detail { color: var(--muted); font-size: 13px; }
+.tile-detail { font-size: 12px; }
+.tile-value { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tile-value strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+table.values td:last-child, table.values th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+/* Grid and flex children may shrink below their content (charts, tables), so a phone never scrolls sideways. */
+.tiles > *, .trend-grid > *, .stack > * { min-width: 0; }

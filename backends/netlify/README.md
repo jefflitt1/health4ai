@@ -25,6 +25,11 @@ account. Vocabulary: [GLOSSARY.md](GLOSSARY.md).
   Events and leak traces come from the card's `DATALOG` folders, so a Night whose folder is not on
   the card (the card was not in the machine that night, or another tool such as OSCAR removed it)
   gets its summary from `STR.edf` and no events or leak trace.
+- `/dashboard/` and `GET /api/dashboard`: a dashboard of daily trends (steps, Stand hours, HRV,
+  resting heart rate, sleeping wrist temperature, weight in kg, and workouts per week) over 7, 30,
+  90 or 365 days or a custom range. It opens with a Read Device key, which the page keeps only
+  while its tab is open, and shows the data of the person the key belongs to. The charts use the
+  same daily figures as the MCP server's tools, dated in `HEALTH4AI_TZ`.
 - `netlify/database/migrations/`: the schema, applied by Netlify on every deploy.
 
 ## Set up
@@ -55,7 +60,10 @@ account. Vocabulary: [GLOSSARY.md](GLOSSARY.md).
      ```
 3. Open the site, unlock it with the secret, and issue a Device key for your phone, with the
    default Write scope. Paste the site URL and key into the app (Connection → Your Netlify site).
-   A Read key cannot send data, and nothing in this backend accepts one yet.
+   A Read key cannot send data. Issue one to open the dashboard at `/dashboard/`.
+   Set `HEALTH4AI_TZ` (an IANA name such as `America/New_York`) in the site's environment
+   variables to the zone you set for the MCP server, so both start a day at the same midnight;
+   without it the dashboard uses UTC.
 4. For the MCP server, copy the person ID into `HEALTHKIT_USER_ID`, and the connection string from
    Data & Storage → Database into `DATABASE_URL`.
 

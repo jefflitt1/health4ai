@@ -10,11 +10,13 @@
     "test": "vitest run && python3 scripts/test_verify_deploy.py",
     "test:cpap": "vitest run cpap/ --disableConsoleIntercept",
     "typecheck": "tsc --noEmit",
+    "build": "vite build",
     "setup-secret": "node scripts/setup-secret.ts"
   },
   "dependencies": {
     "@netlify/database": "2.0.1",
-    "@netlify/functions": "6.0.2"
+    "@netlify/functions": "6.0.2",
+    "uplot": "1.6.32"
   },
   "devDependencies": {
     "@netlify/database-dev": "1.0.1",
@@ -22,6 +24,7 @@
     "@types/pg": "8.23.1",
     "pg": "8.23.1",
     "typescript": "7.0.2",
+    "vite": "8.3.5",
     "vitest": "5.0.5"
   }
 }
