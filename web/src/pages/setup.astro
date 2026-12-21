@@ -89,13 +89,13 @@ import Layout from '../layouts/Layout.astro';
 
     <section class="mb-16">
       <h2 class="text-white font-semibold text-sm mb-2 uppercase tracking-widest">Power users: your own Supabase database</h2>
-      <p class="text-neutral-400 text-sm leading-relaxed mb-6 max-w-2xl">Skip this checklist if you chose Google Sheets or Netlify. Use it when you want your AI to query live data over MCP. It stores individual readings, with steps, distance and energy as hourly totals. The app sends to one place at a time, so switching stops updates to your sheet.</p>
+      <p class="text-neutral-400 text-sm leading-relaxed mb-6 max-w-2xl">Google Sheets users can skip this checklist. Netlify users can start at step 5 with the credentials above. Use it when you want your AI to query live data over MCP. It stores individual readings, with steps, distance and energy as hourly totals. The app sends to one place at a time, so switching stops updates to your sheet.</p>
       <ol class="space-y-6">
         <li class="flex gap-4 items-start">
           <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">1</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Create a Supabase project</div>
-            <p class="text-neutral-400 text-sm leading-relaxed">Free tier at <a href="https://supabase.com" target="_blank" rel="noopener" class="text-green-400 hover:underline">supabase.com</a>. The database option needs Supabase Auth + Edge Functions: plain Postgres alone is not enough.</p>
+            <p class="text-neutral-400 text-sm leading-relaxed">Free tier at <a href="https://supabase.com" target="_blank" rel="noopener" class="text-green-400 hover:underline">supabase.com</a>. The Supabase option needs Supabase Auth + Edge Functions: plain Postgres alone is not enough.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
@@ -146,13 +146,13 @@ pip install -r requirements.txt</code></pre>
       "args": ["/path/to/health4ai/mcp-server/main.py"],
       "env": {
         "DATABASE_URL": "postgresql://...",
-        "HEALTHKIT_USER_ID": "<your auth UID>",
+        "HEALTHKIT_USER_ID": "<Supabase auth UID or Netlify person ID>",
         "HEALTH4AI_TZ": "America/New_York"
       }
     }
   }
 }`}</code></pre>
-            <p class="text-neutral-400 text-xs mt-2">Replace the path and all three values. <code class="text-amber-400">DATABASE_URL</code> is your project's transaction pooler string with your database password. <code class="text-amber-400">HEALTHKIT_USER_ID</code> is the UID from step 3. <code class="text-amber-400">HEALTH4AI_TZ</code> is your time zone. Claude Desktop: <code class="text-amber-400">claude_desktop_config.json</code>. Claude Code: <code class="text-amber-400">.mcp.json</code> in your project folder. Cursor: <code class="text-amber-400">~/.cursor/mcp.json</code>.</p>
+            <p class="text-neutral-400 text-xs mt-2">Replace the path and all three values. <code class="text-amber-400">DATABASE_URL</code> is your Supabase transaction pooler string or your Netlify database connection string. <code class="text-amber-400">HEALTHKIT_USER_ID</code> is the Supabase UID from step 3 or the person ID from the Netlify setup page. <code class="text-amber-400">HEALTH4AI_TZ</code> is your time zone. Claude Desktop: <code class="text-amber-400">claude_desktop_config.json</code>. Claude Code: <code class="text-amber-400">.mcp.json</code> in your project folder. Cursor: <code class="text-amber-400">~/.cursor/mcp.json</code>.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
