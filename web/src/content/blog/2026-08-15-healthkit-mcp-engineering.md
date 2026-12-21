@@ -84,8 +84,6 @@ Getting the distinction between rate metrics (HRV, heart rate) and cumulative me
 
 **Background delivery is best effort.** An earlier version of this post called it surprisingly reliable. That was too strong: iOS decides when the app runs, and a locked phone delays the sync. That is why the app also asks for a periodic background refresh and keeps a Sync History you can check.
 
-**Connection string UX matters.** Asking users to paste a Postgres connection string is friction. The onboarding screen shows a direct link to the Supabase dashboard page where the connection string lives, with instructions. This reduced setup abandonment significantly.
-
 **MCP testing is tedious without tooling.** Testing an MCP server requires running an MCP client and manually inspecting tool call behavior. The workflow for iteration was: edit `tools.py` → restart the MCP server → ask Claude Code to call the tool → inspect the JSON response. Not elegant, but workable.
 
 ## What We'd Do Differently

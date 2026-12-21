@@ -41,7 +41,7 @@ Apple Health holds years of your biometric data — sleep stages, HRV, heart rat
 | | Google Sheet (default) | Your own Supabase project |
 |---|---|---|
 | **Setup** | A few minutes, just a Google account | About 15 minutes |
-| **What you get** | One row per day | Every HealthKit sample, for the types you share |
+| **What you get** | One row per day | Individual readings for the types you share; steps, distance and energy as merged hourly totals |
 | **How your AI reads it** | Share the Sheet, or download it as a CSV | Live queries through the MCP server |
 
 **You control the data.** It goes to a Google Sheet or a Supabase project that you own. health4.ai runs no backend and never stores or has access to your health data.
@@ -78,15 +78,15 @@ Claude:  Your recovery this week was mixed but trending positive.
 ## Quick start: Google Sheet
 
 1. Install the app from the [App Store](https://apps.apple.com/app/health4ai/id6783074944) and open it.
-2. Choose **Save to Google Sheets** and sign in with Google. The app creates one spreadsheet in your Drive. It uses the `drive.file` scope, so it only sees files it creates.
-3. Allow Health access and follow the in-app checklist.
+2. Keep **Google Sheet** as the destination and tap **Connect Google**. The app asks for Health access, then for your Google sign-in.
+3. The app creates one spreadsheet named `health4ai` in your Drive. It uses the `drive.file` scope, so it only sees files it creates. After the first sync, tap **Open my sheet**.
 4. Share the Sheet with an AI assistant that can read Google Drive, or download it as a CSV.
 
 iOS decides when background sync runs, so open the app when you need fresh data. The MCP server does not read the Sheet; for live queries, use the database option below.
 
 ## Quick start: your own database
 
-The database option needs a **Supabase project you own**. The app signs in with Supabase Auth and writes through a Supabase Edge Function, so plain Postgres (Neon, a local Docker container) is not a supported backend. Full walkthrough: [`docs/SETUP.md`](docs/SETUP.md).
+These steps use a **Supabase project you own**. The app signs in with Supabase Auth and writes through a Supabase Edge Function, so plain Postgres (Neon, a local Docker container) is not a supported backend. Full walkthrough: [`docs/SETUP.md`](docs/SETUP.md). To use your own Netlify site instead, follow [`backends/netlify/README.md`](backends/netlify/README.md).
 
 **1. Create the schema.** Create a project at [supabase.com](https://supabase.com), open its SQL editor, and run [`web/public/schema.sql`](web/public/schema.sql) (also at https://health4.ai/schema.sql). It is generated from `supabase/bootstrap/`: tables, row-level security, and grants that deny clients direct access. Do **not** use `supabase db push` — the numbered migrations do not apply to a fresh project.
 
@@ -102,10 +102,13 @@ supabase functions deploy healthkit-ingest --project-ref <your-project-ref> --no
 
 **3. Create your user.** In the dashboard, Authentication → Users → add a user, and copy its UID. The app signs in; it does not sign up.
 
-**Then set up the MCP server** (from the same checkout):
+**4. Connect the iOS app.** Install it from the [App Store](https://apps.apple.com/app/health4ai/id6783074944), open the **Connect** tab and choose **Your database**. Enter your Project URL and anon key, then sign in as the user you created. Signing in starts the first import, which covers the last year. For older history, set **History to import** to **Everything** under Health History; that can take hours. For a TestFlight beta build, follow [the tester-isolation guide](docs/TESTFLIGHT-BETA.md); never use another person's backend or credentials.
+
+**5. Set up the MCP server** (from the same checkout):
 
 ```bash
 cp mcp-server/.env.example mcp-server/.env
+pip install -r mcp-server/requirements.txt
 ```
 
 Edit `mcp-server/.env`:
@@ -115,7 +118,7 @@ DATABASE_URL=postgresql://...  # your project's pooler connection string (databa
 HEALTHKIT_USER_ID=...           # your Supabase Auth user's UID (see mcp-server/.env.example)
 ```
 
-**Add to your AI client:**
+**6. Add it to your AI client.** Replace the path and both `env` values with your own; they override the ones in `.env`.
 
 <details>
 <summary><strong>Claude Code / Claude Desktop</strong></summary>
@@ -154,8 +157,6 @@ mcphost --model ollama/llama3.2 \
 
 The model runs on your hardware and the MCP server runs locally; your health data is read from your own Supabase project.
 </details>
-
-**Install the iOS app** from the [App Store](https://apps.apple.com/app/health4ai/id6783074944), then connect it to that Supabase project (Project URL + anon key), sign in as the user you created, and tap **Start Sync**. For a TestFlight beta build, follow [the tester-isolation guide](docs/TESTFLIGHT-BETA.md); never use another person's backend or credentials.
 
 ---
 

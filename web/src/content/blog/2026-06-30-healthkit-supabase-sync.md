@@ -1,5 +1,5 @@
 ---
-title: "HealthKit → Supabase: Reliable Background Sync That Actually Works"
+title: "HealthKit → Supabase: How Background Sync Works on iOS"
 description: "Why iOS background sync is hard, why BGProcessingTask fails, how HKObserverQuery helps, and what iOS still controls."
 pubDate: 2026-06-23
 slug: "healthkit-supabase-sync"
@@ -19,7 +19,7 @@ iOS aggressively limits what apps can do in the background. This is by design �
 
 **`BGAppRefreshTask`** — Short-lived background execution (30 seconds) for fetching content. iOS throttles these based on how often the user opens the app. Low-usage apps get very few invocations.
 
-**`HKObserverQuery`** — A HealthKit-specific mechanism where HealthKit itself delivers a notification to your app when new data matching a registered query type is added. This is push delivery from HealthKit. When your Apple Watch syncs a new HRV reading to your iPhone, HealthKit can wake your app and call its observer.
+**`HKObserverQuery`** — A HealthKit-specific mechanism where HealthKit itself delivers a notification to your app when new data matching a registered query type is added. When your Apple Watch syncs a new HRV reading to your iPhone, HealthKit can wake your app and call its observer.
 
 The practical difference: `BGProcessingTask` runs when iOS decides it's convenient. `HKObserverQuery` is triggered by new HealthKit data. For a sync system where you want your Supabase database to stay close to current, the second is the better fit, but neither one guarantees timing.
 
@@ -92,7 +92,7 @@ The MCP server's query layer is tier-aware: windows within 30 days read raw samp
 
 ## What 5.6M Rows of HealthKit Data Looks Like
 
-The full backfill on first launch imports your complete HealthKit history. For someone who has worn Apple Watch for a few years, this is a significant data volume — 5+ years of readings across 30+ metric types runs into millions of rows.
+The first import covers the last year by default, and you can switch it to import everything. For someone importing everything who has worn Apple Watch for a few years, this is a significant data volume — 5+ years of readings across 30+ metric types runs into millions of rows.
 
 The three indexes on `healthkit_metrics` make this usable:
 
@@ -121,7 +121,9 @@ In a Supabase project you own:
 2. Deploy the ingest function with the Supabase CLI:
 
 ```bash
-supabase functions deploy healthkit-ingest --project-ref <your-project-ref> --no-verify-jwt
+supabase functions deploy healthkit-ingest \
+  --project-ref <your-project-ref> \
+  --no-verify-jwt
 ```
 
 3. Under **Authentication → Users**, add the user you will sign in as. The app signs in; it does not sign up.
