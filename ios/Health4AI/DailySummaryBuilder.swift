@@ -103,18 +103,19 @@ final class DailySummaryBuilder {
     /// type the app never asked about (it only hides a DENIED read as empty), so the Sheets
     /// connect flow requests this set on top of the chosen scope, and SheetsSink checks it
     /// before a pass. Stand hours are in neither scope, which is how build 54 failed.
-    static let readTypes: Set<HKSampleType> = [
-        HKQuantityType(.stepCount), HKQuantityType(.distanceWalkingRunning),
-        HKQuantityType(.activeEnergyBurned), HKQuantityType(.appleExerciseTime),
-        HKQuantityType(.flightsClimbed), HKQuantityType(.restingHeartRate),
-        HKQuantityType(.heartRate), HKQuantityType(.heartRateVariabilitySDNN),
-        HKQuantityType(.bodyMass), HKQuantityType(.vo2Max),
-        HKQuantityType(.dietaryEnergyConsumed), HKQuantityType(.dietaryProtein),
-        HKQuantityType(.dietaryFatTotal), HKQuantityType(.dietaryCarbohydrates),
-        HKQuantityType(.dietaryFiber),
-        HKCategoryType(.appleStandHour), HKCategoryType(.sleepAnalysis),
-        HKWorkoutType.workoutType()
-    ]
+    static var readTypes: Set<HKSampleType> {
+        let base: Set<HKSampleType> = [
+            HKQuantityType(.stepCount), HKQuantityType(.distanceWalkingRunning),
+            HKQuantityType(.activeEnergyBurned), HKQuantityType(.appleExerciseTime),
+            HKQuantityType(.flightsClimbed), HKQuantityType(.restingHeartRate),
+            HKQuantityType(.heartRate), HKQuantityType(.heartRateVariabilitySDNN),
+            HKQuantityType(.bodyMass), HKQuantityType(.vo2Max),
+            HKCategoryType(.appleStandHour), HKCategoryType(.sleepAnalysis),
+            HKWorkoutType.workoutType()
+        ]
+        guard SheetsDestinationState.load()?.nutritionEnabled == true else { return base }
+        return base.union(nutrition.map { HKQuantityType($0.id) })
+    }
 
     /// The food columns, in sheet order (Q to U). Labels match DailyColumn.index.
     private static let nutrition: [(label: String, id: HKQuantityTypeIdentifier, unit: HKUnit, decimals: Int)] = [
@@ -324,6 +325,7 @@ final class DailySummaryBuilder {
 
     /// One result per `nutrition` column, in order.
     private func nutritionStatistics(_ days: [Date]) async throws -> [DayStatistics] {
+        guard SheetsDestinationState.load()?.nutritionEnabled == true else { return [] }
         var out: [DayStatistics] = []
         for column in Self.nutrition { out.append(try await collection(column.id, .cumulativeSum, days)) }
         return out

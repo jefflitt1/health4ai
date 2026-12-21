@@ -20,6 +20,8 @@ struct SheetsDestinationState: Codable, Equatable {
     /// `HistoryVersion.current` once a full-history sweep of both tabs has started on this
     /// sheet. nil on a sheet from builds 54-55, which `HistoryVersion.needsRebuild` rebuilds.
     var historyVersion: Int?
+    var nutritionEnabled: Bool?
+    var nutritionReserved: Bool?
     /// Set when a history rebuild fails or is skipped: no new attempt before this time.
     var rebuildNotBefore: Date?
     /// iOS 27 limited-history cutoff ("YYYY-MM-DD") seen on the last pass, nil for full access.
@@ -174,6 +176,8 @@ final class SheetsSink: @unchecked Sendable {
         // Only the food headings (Q to U): older sheets have the rest, perhaps renamed.
         core.addedHeader = [("\(SheetLayout.dailyTab)!Q1:U1", [Array(SheetLayout.dailyHeader(state.units)[16...])])]
         let choices = SheetsSaveChoices.load()
+        core.saveNutrition = state.nutritionEnabled == true
+        core.previouslyReserved = state.nutritionReserved == true
         core.saveWorkouts = choices.workouts
         core.saveSleepStages = choices.sleepStages
         core.workoutsCatchUp = choices.workoutsCatchUp
@@ -196,6 +200,7 @@ final class SheetsSink: @unchecked Sendable {
                                       allowRebuild: allowRebuild, now: now) { saved in
                 state.lastWrittenDay = saved.lastWrittenDay
                 state.historyVersion = saved.historyVersion
+                if saved.historyVersion == HistoryVersion.current { state.nutritionReserved = true }
                 state.rebuildNotBefore = saved.rebuildNotBefore
                 state.sleepStagesThrough = saved.sleepStagesThrough
                 // Replaced the moment the refused days are filled, not at the end of the pass:
@@ -255,7 +260,7 @@ final class SheetsSink: @unchecked Sendable {
         let units = await SheetUnits.preferred(from: store)
         let created = try await client.createSpreadsheet(
             title: "health4ai", tabs: [SheetLayout.dailyTab, SheetLayout.workoutsTab, SheetLayout.aboutTab])
-        try await client.reserveNutritionColumns(spreadsheetId: created.spreadsheetId)
+        try await client.reserveNutritionColumns(spreadsheetId: created.spreadsheetId, allowInsert: true)
         try await client.writeRanges(spreadsheetId: created.spreadsheetId, [
             ("\(SheetLayout.dailyTab)!A1:U1", [SheetLayout.dailyHeader(units)]),
             ("\(SheetLayout.workoutsTab)!A1:H1", [SheetLayout.workoutsHeader(units)]),

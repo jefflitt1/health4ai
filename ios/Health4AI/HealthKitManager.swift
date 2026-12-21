@@ -31,7 +31,7 @@ final class HealthKitManager {
         var detail: String {
             switch self {
             case .essentials:
-                return "Steps, activity, workouts, sleep, heart rate, resting heart rate, and HRV. Saving to Google Sheets also reads weight, exercise, stand hours, flights climbed, and the calories, protein, fat, carbs and fiber you log."
+                return "Steps, activity, workouts, sleep, heart rate, resting heart rate, and HRV. Saving to Google Sheets also reads weight, exercise, stand hours and flights climbed. Turn on Nutrition history to include logged calories, protein, fat, carbs and fiber."
             case .complete:
                 return "Also includes sensitive categories such as reproductive health, symptoms, nutrition, and clinical-style measurements."
             }

@@ -150,7 +150,7 @@ struct SheetsProgress: Equatable {
 }
 
 protocol SheetsAPI {
-    func reserveNutritionColumns(spreadsheetId: String) async throws
+    func reserveNutritionColumns(spreadsheetId: String, allowInsert: Bool) async throws
     func readDateColumn(spreadsheetId: String, range: String) async throws -> [String]
     func readColumn(spreadsheetId: String, range: String) async throws -> [String]
     /// One column as stored (UNFORMATTED), numbers in en_US_POSIX digits (SheetCell.stored),
@@ -194,6 +194,8 @@ struct SheetsSyncCore {
     var addedHeader: [(range: String, rows: [[String]])] = []
     /// What to save (the person's choices). The Daily tab is always written: its column A is
     /// how a pass knows where the sheet is up to.
+    var saveNutrition = false
+    var previouslyReserved = false
     var saveWorkouts = true
     var saveSleepStages = false
     /// Workouts were just switched back on: merge every workout, not only the recent days,
@@ -232,14 +234,16 @@ struct SheetsSyncCore {
     /// Workouts switched off: none added. Catching up: `run` merges them all afterwards.
     private var mergeRecentWorkouts: Bool { saveWorkouts && !workoutsCatchUp }
 
+    private func selectedRows(_ chunk: DailyChunk) -> [[String]] {
+        saveNutrition ? chunk.rows : chunk.rows.map { Array($0.prefix(16)) }
+    }
+
     /// The Daily tab (rebuild or incremental) and, unless switched off, recent workouts.
     private func syncDaily(spreadsheetId id: String, progress: inout SheetsProgress, allowRebuild: Bool,
                            now: Date, persist: (SheetsProgress) -> Void) async throws -> SheetsPassResult {
         // Protect even an older sheet that has headers but has never completed its first sync.
         let needsNutrition = (progress.historyVersion ?? 0) < 5
-        if needsNutrition {
-            try await api.reserveNutritionColumns(spreadsheetId: id)
-        }
+        try await api.reserveNutritionColumns(spreadsheetId: id, allowInsert: needsNutrition && !previouslyReserved)
         let today = calendar.startOfDay(for: now)
         var existing = try await api.readDateColumn(spreadsheetId: id, range: "\(SheetTabs.daily)!A2:A")
         var result = SheetsPassResult(daysWritten: 0, workoutsAdded: 0)
@@ -301,7 +305,7 @@ struct SheetsSyncCore {
             try Task.checkCancellation()
             let chunkEnd = min(calendar.date(byAdding: .day, value: Self.chunkDays - 1, to: chunkStart)!, today)
             let chunk = try await source.dailyRows(from: chunkStart, through: chunkEnd)
-            let rows = chunk.rows
+            let rows = selectedRows(chunk)
             // First connect with nothing to write: do not report success and do not advance
             // lastWrittenDay over it (Reviewboard B, 2026-09-28). An empty chunk with later
             // days still to read is skipped, not failed: the sweep can start well before the
@@ -382,7 +386,7 @@ struct SheetsSyncCore {
             let chunk = try await source.dailyRows(from: day, through: day)
             result.addUnread(chunk.unread)
             // Only rows the tab still holds are rewritten; a row the person removed is left out.
-            ranges += UpsertPlan.make(existingDates: existing, rows: chunk.rows).updates.flatMap {
+            ranges += UpsertPlan.make(existingDates: existing, rows: selectedRows(chunk)).updates.flatMap {
                 DailyColumn.rewrite(row: $0.row, values: $0.values, refused: chunk.refusedColumns(on: $0.values[0]))
             }
         }
@@ -409,10 +413,12 @@ struct SheetsSyncCore {
             try Task.checkCancellation()
             let chunkEnd = min(calendar.date(byAdding: .day, value: Self.chunkDays - 1, to: chunkStart)!, today)
             let chunk = try await source.dailyRows(from: chunkStart, through: chunkEnd)
-            daily += chunk.rows
+            // With nutrition off, keep existing food values by date when a rebuild shifts rows.
+            daily += saveNutrition ? chunk.rows : chunk.rows.map { Array($0.prefix(16)) + Array(repeating: "", count: 5) }
             unread.addUnread(chunk.unread)
             for row in chunk.rows {
-                let cols = chunk.refusedColumns(on: row[0])
+                var cols = chunk.refusedColumns(on: row[0])
+                if !saveNutrition { cols.formUnion(16...20) }
                 if !cols.isEmpty { refused[row[0]] = cols }
             }
             chunkStart = calendar.date(byAdding: .day, value: 1, to: chunkEnd)!

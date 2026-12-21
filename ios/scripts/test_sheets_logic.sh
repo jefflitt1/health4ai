@@ -152,6 +152,6 @@ mutate "stored keeps padding zeros"    'while out.hasSuffix("0") { out.removeLas
 mutate "moved floor refuses rebuild"   'held < start { start = held }' 'false, held < start { start = held }' sync
 mutate "headings wait for the rebuild" 'var header = needsNutrition ? addedHeader : []' 'var header = false ? addedHeader : []' sync
 mutate "headings rewritten every pass" 'var header = needsNutrition ? addedHeader : []' 'var header = addedHeader' sync
-mutate "reservation omitted" 'try await api.reserveNutritionColumns(spreadsheetId: id)' 'try Task.checkCancellation()' sync
+mutate "reservation omitted" 'try await api.reserveNutritionColumns(spreadsheetId: id, allowInsert: needsNutrition && !previouslyReserved)' 'try Task.checkCancellation()' sync
 echo "survivors: $survivors"
 [ "$survivors" -eq 0 ]

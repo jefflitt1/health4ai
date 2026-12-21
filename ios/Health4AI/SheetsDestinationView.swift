@@ -256,6 +256,8 @@ struct SheetsConnectSection: View {
 struct SheetsSaveChoicesSection: View {
     @EnvironmentObject private var syncState: SyncState
     @State private var choices = SheetsSaveChoices.load()
+    @State private var nutrition = SheetsDestinationState.load()?.nutritionEnabled == true
+    @State private var consentError: String?
     /// Switched on here, and the pass that fills it has not finished yet.
     @State private var filling: [String: UUID] = [:]
 
@@ -264,12 +266,36 @@ struct SheetsSaveChoicesSection: View {
             // A fact, not a locked switch: a dimmed switch reads as a third state and VoiceOver
             // gives no reason for it (Sasha, 2026-10-19).
             LabeledContent("Daily summary", value: "Always saved")
+            Toggle("Nutrition history", isOn: Binding(get: { nutrition }, set: setNutrition))
+                .disabled(syncState.isSyncing || SheetsDestinationState.load() == nil)
+            if let consentError { StatusLine(text: consentError, symbol: "exclamationmark.triangle", tint: .orange) }
             toggle("Workouts", \.workouts)
             toggle("Sleep stages", \.sleepStages)
         } header: {
             Text("What to save")
         } footer: {
+            Text("Nutrition adds up to 10 years of calories, protein, fat, carbs and fiber to this Google Sheet. Anyone with access to the sheet can see them.")
             Text("Sleep stages adds a tab with each stretch of sleep and its stage: in bed, awake, core, deep or REM. Turning something off stops new rows; nothing already in your sheet is removed.")
+        }
+    }
+
+    private func setNutrition(_ enabled: Bool) {
+        guard !syncState.isSyncing, var state = SheetsDestinationState.load() else { return }
+        nutrition = enabled
+        consentError = nil
+        state.nutritionEnabled = enabled
+        if enabled {
+            state.historyVersion = nil
+            state.rebuildNotBefore = nil
+        }
+        state.save()
+        guard enabled else { return }
+        Task { @MainActor in
+            do {
+                try await HealthKitManager.shared.requestAuthorization(adding: DailySummaryBuilder.readTypes)
+                guard SheetsDestinationState.load()?.spreadsheetId == state.spreadsheetId, nutrition else { return }
+                SyncEngine.shared.performForegroundSync(trigger: .manual)
+            } catch { consentError = error.localizedDescription }
         }
     }
 

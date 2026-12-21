@@ -126,11 +126,12 @@ final class SheetsClient: SheetsAPI, @unchecked Sendable {
     }
 
     /// Insert and mark in one atomic request. After a lost reply the next pass reads the marker.
-    func reserveNutritionColumns(spreadsheetId id: String) async throws {
+    func reserveNutritionColumns(spreadsheetId id: String, allowInsert: Bool) async throws {
         var url = URLComponents(url: Self.base.appendingPathComponent(id), resolvingAgainstBaseURL: false)!
         url.queryItems = [URLQueryItem(name: "fields", value: "sheets.properties(sheetId,title,gridProperties.columnCount),namedRanges(namedRangeId,range)")]
         let data = try await send(method: "GET", url: url.url!, json: nil)
         guard let body = try NutritionColumns.reservation(metadata: data) else { return }
+        guard allowInsert else { throw SheetsError.badResponse }
         _ = try await send(method: "POST", url: Self.base.appendingPathComponent("\(id):batchUpdate"),
                            json: body, replay: .unsafe)
     }

@@ -8,9 +8,11 @@ struct Injected: Error {}
 
 final class FakeSheet: SheetsAPI {
     var reservations = 0
+    var movedColumns = false
     var loseReservationReply = false
     var personalHeading = ""
-    func reserveNutritionColumns(spreadsheetId: String) async throws {
+    func reserveNutritionColumns(spreadsheetId: String, allowInsert: Bool) async throws {
+        if movedColumns { throw Injected() }
         guard reservations == 0 else { return }
         reservations += 1
         if dailyHeader.count > 16 { personalHeading = dailyHeader[16] }
@@ -239,6 +241,7 @@ func runSyncTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (
         var p = progress; saved = []; lastResult = nil
         var core = SheetsSyncCore(api: sheet, source: src, calendar: cal)
         core.rebuildExtras = [("About!A1:B1", [["Column", "Meaning"]])]
+        core.saveNutrition = true
         core.addedHeader = [("Daily!Q1:U1", [foodHeader])]
         do {
             lastResult = try await core.run(spreadsheetId: "s", progress: &p, allowRebuild: allowRebuild, now: passNow ?? now) { saved.append($0) }
@@ -272,6 +275,23 @@ func runSyncTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (
     check(rb.error == nil && background.dailyHeader == foodHeader && background.daily.last?[16] == "2000"
           && rb.progress.historyVersion == nil, "background_pass_writes_food_headings_first")
     let current = oldSheet()
+    let shifted = oldSheet()
+    shifted.movedColumns = true
+    let stopped = await drive(shifted, source(), progress: SheetsProgress(lastWrittenDay: "2026-09-30", historyVersion: 5))
+    check(stopped.error != nil && shifted.writes == 0, "current_sheet_rechecks_marker_before_writes")
+    let optedOut = oldSheet()
+    optedOut.reservations = 1
+    optedOut.daily[0] += ["1234"]
+    var privatePass = SheetsProgress(lastWrittenDay: "2026-09-30", historyVersion: 5)
+    do {
+        let privateCore = SheetsSyncCore(api: optedOut, source: source(), calendar: cal)
+        _ = try await privateCore.run(spreadsheetId: "s", progress: &privatePass, allowRebuild: false, now: now) { _ in }
+        check(optedOut.daily.last?.count == 16, "nutrition_off_by_default")
+        privatePass.historyVersion = nil
+        _ = try await privateCore.run(spreadsheetId: "s", progress: &privatePass, allowRebuild: true, now: now) { _ in }
+        let original = optedOut.daily.first { $0.first == "2026-08-22" }
+        check(original?[16] == "1234" && optedOut.daily.last?[16] == "", "nutrition_off_rebuild_preserves_by_date")
+    } catch { check(false, "nutrition_off_pass_\(error)") }
     let rc = await drive(current, source(), progress: SheetsProgress(lastWrittenDay: "2026-09-30", historyVersion: HistoryVersion.current))
     check(rc.error == nil && current.headerRange == nil, "current_sheet_headings_left_alone")
 
