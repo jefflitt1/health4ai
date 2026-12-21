@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 ---
 <Layout
   title="Setup Apple Health MCP: Google Sheet in minutes, or your own database"
-  description="Apple Health MCP setup: save Health data to a Google Sheet in your own Drive in minutes, or use your own Supabase project. Then connect Claude, Claude Code, or Cursor."
+  description="Apple Health MCP setup: save Health data to a Google Sheet in your own Drive in minutes, or use your own Supabase project or Netlify site. Then connect Claude, Claude Code, or Cursor."
 >
   <nav class="flex items-center justify-between px-6 py-5 max-w-5xl mx-auto">
     <a href="/" class="text-green-400 font-bold text-lg tracking-tight hover:opacity-80 transition-opacity">health4.ai</a>
@@ -20,7 +20,7 @@ import Layout from '../layouts/Layout.astro';
       <div class="text-green-500 text-xs font-mono mb-3 tracking-widest uppercase">Verified checklist</div>
       <h1 class="text-3xl font-bold text-white mb-4">Set up health4.ai: Google Sheet first, database if you want it</h1>
       <p class="text-neutral-400 text-sm leading-relaxed mb-3">
-        Your Apple Health data goes to a destination you own: a Google Sheet in your own Drive (the easiest option, a few minutes) or your own Supabase project (about 15 minutes, for power users). health4.ai has no account and no server, and does not keep a copy.
+        Your Apple Health data goes to a destination you own: a Google Sheet in your own Drive (the easiest option, a few minutes) or your own Supabase project or Netlify site (about 15 minutes, for power users). health4.ai has no account and no server, and does not keep a copy.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed mb-3">
         Path: HealthKit on your iPhone → your Sheet or database → your AI in Claude, Claude Code, or Cursor.
@@ -46,14 +46,56 @@ import Layout from '../layouts/Layout.astro';
     </section>
 
     <section class="mb-16">
-      <h2 class="text-white font-semibold text-sm mb-2 uppercase tracking-widest">Power users: your own database</h2>
-      <p class="text-neutral-400 text-sm leading-relaxed mb-6 max-w-2xl">Skip this checklist if the Google Sheet is enough. Use it when you want your AI to query live data over MCP. It stores individual readings, with steps, distance and energy as hourly totals. The app sends to one place at a time, so switching stops updates to your sheet.</p>
+      <h2 id="netlify" class="text-white font-semibold text-sm mb-2 uppercase tracking-widest">Power users: your own Netlify site</h2>
+      <p class="text-neutral-400 text-sm leading-relaxed mb-6 max-w-2xl">The app sends the readings you select to a Postgres database on your own Netlify account, with no Supabase project. Needs health4.ai 1.0.7 or later. The <a href="https://github.com/jefflitt1/health4ai/tree/main/backends/netlify" target="_blank" rel="noopener" class="text-green-400 hover:underline">Netlify backend README</a> has the full steps.</p>
+      <ol class="space-y-6">
+        <li class="flex gap-4 items-start">
+          <span class="text-green-400 font-mono font-bold text-sm w-6 shrink-0">1</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-white text-sm font-medium mb-1">Deploy the site</div>
+            <p class="text-neutral-400 text-sm leading-relaxed"><a href="https://app.netlify.com/start/deploy?repository=https://github.com/jefflitt1/health4ai&base=backends/netlify" target="_blank" rel="noopener" class="text-green-400 hover:underline">Deploy to Netlify</a>. Netlify copies the repository to your GitHub account, creates the database and generates a setup secret.</p>
+          </div>
+        </li>
+        <li class="flex gap-4 items-start">
+          <span class="text-green-400 font-mono font-bold text-sm w-6 shrink-0">2</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-white text-sm font-medium mb-1">Read the setup secret</div>
+            <p class="text-neutral-400 text-sm leading-relaxed">In the Netlify UI, open your site, then <strong class="text-neutral-200 font-medium">Data &amp; Storage → Database</strong>, table <code class="text-amber-400 text-xs">setup_secret</code>. Keep the setup secret private. Use the Device key in the app.</p>
+          </div>
+        </li>
+        <li class="flex gap-4 items-start">
+          <span class="text-green-400 font-mono font-bold text-sm w-6 shrink-0">3</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-white text-sm font-medium mb-1">Issue a Device key</div>
+            <p class="text-neutral-400 text-sm leading-relaxed">Open your site, unlock it with the setup secret and issue a Device key with the Write scope.</p>
+          </div>
+        </li>
+        <li class="flex gap-4 items-start">
+          <span class="text-green-400 font-mono font-bold text-sm w-6 shrink-0">4</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-white text-sm font-medium mb-1">Connect the app</div>
+            <p class="text-neutral-400 text-sm leading-relaxed">On the Connect tab, choose <strong class="text-neutral-200 font-medium">Netlify</strong>. Under <strong class="text-neutral-200 font-medium">Your Netlify site</strong>, paste the site URL and the Device key, then start sync.</p>
+          </div>
+        </li>
+        <li class="flex gap-4 items-start">
+          <span class="text-green-400 font-mono font-bold text-sm w-6 shrink-0">5</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-white text-sm font-medium mb-1">Point MCP at your site's database</div>
+            <p class="text-neutral-400 text-sm leading-relaxed">Set <code class="text-amber-400 text-xs">HEALTHKIT_USER_ID</code> to the person ID on the setup page, and <code class="text-amber-400 text-xs">DATABASE_URL</code> to the connection string from Data &amp; Storage → Database. Then install the MCP server and connect Claude or Cursor as in steps 5 and 6 of the Supabase checklist below.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="mb-16">
+      <h2 class="text-white font-semibold text-sm mb-2 uppercase tracking-widest">Power users: your own Supabase database</h2>
+      <p class="text-neutral-400 text-sm leading-relaxed mb-6 max-w-2xl">Google Sheets users can skip this checklist. Netlify users can start at step 5 with the credentials above. Use it when you want your AI to query live data over MCP. It stores individual readings, with steps, distance and energy as hourly totals. The app sends to one place at a time, so switching stops updates to your sheet.</p>
       <ol class="space-y-6">
         <li class="flex gap-4 items-start">
           <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">1</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Create a Supabase project</div>
-            <p class="text-neutral-400 text-sm leading-relaxed">Free tier at <a href="https://supabase.com" target="_blank" rel="noopener" class="text-green-400 hover:underline">supabase.com</a>. The database option needs Supabase Auth + Edge Functions: plain Postgres alone is not enough.</p>
+            <p class="text-neutral-400 text-sm leading-relaxed">Free tier at <a href="https://supabase.com" target="_blank" rel="noopener" class="text-green-400 hover:underline">supabase.com</a>. The Supabase option needs Supabase Auth + Edge Functions: plain Postgres alone is not enough.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
@@ -88,7 +130,9 @@ supabase functions deploy healthkit-ingest \
           <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">5</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Install the local MCP server</div>
-            <p class="text-neutral-400 text-sm leading-relaxed mb-2">From the folder where you cloned the repo:</p>
+            <p class="text-neutral-400 text-sm leading-relaxed mb-2">Open a terminal on your computer. If you used Netlify and do not have a local copy, run this first:</p>
+            <pre class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-xs text-neutral-300 mb-2"><code>git clone https://github.com/jefflitt1/health4ai.git</code></pre>
+            <p class="text-neutral-400 text-sm leading-relaxed mb-2">From the folder containing the health4ai directory, run the commands below. If you are still inside health4ai from step 3, run <code class="text-amber-400">cd ..</code> first.</p>
             <pre class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-xs text-neutral-300"><code>cd health4ai/mcp-server
 pip install -r requirements.txt</code></pre>
           </div>
@@ -104,13 +148,13 @@ pip install -r requirements.txt</code></pre>
       "args": ["/path/to/health4ai/mcp-server/main.py"],
       "env": {
         "DATABASE_URL": "postgresql://...",
-        "HEALTHKIT_USER_ID": "<your auth UID>",
+        "HEALTHKIT_USER_ID": "<Supabase auth UID or Netlify person ID>",
         "HEALTH4AI_TZ": "America/New_York"
       }
     }
   }
 }`}</code></pre>
-            <p class="text-neutral-400 text-xs mt-2">Replace the path and all three values. <code class="text-amber-400">DATABASE_URL</code> is your project's transaction pooler string with your database password. <code class="text-amber-400">HEALTHKIT_USER_ID</code> is the UID from step 3. <code class="text-amber-400">HEALTH4AI_TZ</code> is your time zone. Claude Desktop: <code class="text-amber-400">claude_desktop_config.json</code>. Claude Code: <code class="text-amber-400">.mcp.json</code> in your project folder. Cursor: <code class="text-amber-400">~/.cursor/mcp.json</code>.</p>
+            <p class="text-neutral-400 text-xs mt-2">Replace the path and all three values. <code class="text-amber-400">DATABASE_URL</code> is your Supabase transaction pooler string or your Netlify database connection string. <code class="text-amber-400">HEALTHKIT_USER_ID</code> is the Supabase UID from step 3 or the person ID from the Netlify setup page. <code class="text-amber-400">HEALTH4AI_TZ</code> is your time zone. Claude Desktop: <code class="text-amber-400">claude_desktop_config.json</code>. Claude Code users should configure the server at user scope. Keep credentials out of project files and version control. Cursor: <code class="text-amber-400">~/.cursor/mcp.json</code>.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
