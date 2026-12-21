@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 ---
 <Layout
   title="Apple Health MCP comparison — vs Health Auto Export & export-file MCP"
-  description="Compare Apple Health MCP options: health4.ai (your own Google Sheet or Supabase/Postgres, for Claude/Cursor) vs Health Auto Export same-WiFi TCP and neiltron/apple-health-mcp export+npx."
+  description="Compare Apple Health MCP options: health4.ai (your own Google Sheet or Supabase/Postgres, for Claude/Cursor) vs Health Auto Export's local MCP server and neiltron/apple-health-mcp export+npx."
 >
   <nav class="flex items-center justify-between px-6 py-5 max-w-5xl mx-auto">
     <a href="/" class="text-green-400 font-bold text-lg tracking-tight hover:opacity-80 transition-opacity">health4.ai</a>
@@ -27,7 +27,7 @@ import Layout from '../layouts/Layout.astro';
         Apple has no server-side HealthKit API. Every sync must originate from your iPhone — so the bridge you pick decides whether Claude, Cursor, or ChatGPT can reach your health data at all.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed mb-4">
-        <strong class="text-neutral-300 font-medium">health4.ai's wedge:</strong> Apple Health → a Google Sheet in your own Drive (easiest option) or a Supabase/Postgres database you own (power users) → Claude, Claude Code, Cursor, ChatGPT, and Ollama. Ongoing background sync (best-effort, as iOS decides when apps run), not same-WiFi phone TCP and not a one-shot XML export.
+        <strong class="text-neutral-300 font-medium">health4.ai's wedge:</strong> Apple Health → a Google Sheet in your own Drive (easiest option) or a Supabase/Postgres database you own (power users). The database option connects to Claude, Claude Code, Cursor and other MCP clients. A Sheet is for spreadsheet work, or for sharing with an AI chat that can read it. Both get ongoing background sync (best-effort, as iOS decides when apps run), and neither needs your computer to be on the same network as your phone.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed">
         This page compares the realistic options today: health4.ai, Health Auto Export, ChatGPT Health, neiltron/apple-health-mcp-style export+npx MCP, the claude.ai native connector, VitalTrends, and manual XML export. Ready to try the own-DB path? Start with the
@@ -54,7 +54,7 @@ import Layout from '../layouts/Layout.astro';
           <tr class="hover:bg-neutral-900/30 transition-colors">
             <td class="py-3 px-4 text-neutral-400 font-medium">Works remotely (no home WiFi needed)</td>
             <td class="py-3 px-4 text-center text-green-400 bg-green-950/10">✓ Your own Sheet or database</td>
-            <td class="py-3 px-4 text-center text-neutral-500">✗ Same-WiFi TCP only</td>
+            <td class="py-3 px-4 text-center text-neutral-400">Partial: cloud exports yes, MCP server no</td>
             <td class="py-3 px-4 text-center text-neutral-400">✓ Web only</td>
             <td class="py-3 px-4 text-center text-neutral-400">✓</td>
             <td class="py-3 px-4 text-center text-neutral-500">✗ Manual</td>
@@ -62,8 +62,8 @@ import Layout from '../layouts/Layout.astro';
 
           <tr class="hover:bg-neutral-900/30 transition-colors">
             <td class="py-3 px-4 text-neutral-400 font-medium">Claude Code / API agents</td>
-            <td class="py-3 px-4 text-center text-green-400 bg-green-950/10">✓</td>
-            <td class="py-3 px-4 text-center text-neutral-500">✗</td>
+            <td class="py-3 px-4 text-center text-green-400 bg-green-950/10">✓ With the database option</td>
+            <td class="py-3 px-4 text-center text-neutral-400">✓ Local MCP or REST export</td>
             <td class="py-3 px-4 text-center text-neutral-500">✗</td>
             <td class="py-3 px-4 text-center text-neutral-400">Partial (REST, not MCP)</td>
             <td class="py-3 px-4 text-center text-neutral-500">✗</td>
@@ -81,7 +81,7 @@ import Layout from '../layouts/Layout.astro';
           <tr class="hover:bg-neutral-900/30 transition-colors">
             <td class="py-3 px-4 text-neutral-400 font-medium">Continuous background sync</td>
             <td class="py-3 px-4 text-center text-green-400 bg-green-950/10">✓ Background sync (best-effort) → your Sheet or database</td>
-            <td class="py-3 px-4 text-center text-neutral-400">Unreliable / same-WiFi TCP</td>
+            <td class="py-3 px-4 text-center text-neutral-400">✓ With Premium (iOS limits apply)</td>
             <td class="py-3 px-4 text-center text-neutral-400">✓</td>
             <td class="py-3 px-4 text-center text-neutral-400">✓</td>
             <td class="py-3 px-4 text-center text-neutral-500">✗</td>
@@ -90,7 +90,7 @@ import Layout from '../layouts/Layout.astro';
           <tr class="hover:bg-neutral-900/30 transition-colors">
             <td class="py-3 px-4 text-neutral-400 font-medium">All HealthKit types</td>
             <td class="py-3 px-4 text-center text-green-400 bg-green-950/10">✓ Dynamic enum</td>
-            <td class="py-3 px-4 text-center text-neutral-400">Most</td>
+            <td class="py-3 px-4 text-center text-neutral-400">150+ metrics</td>
             <td class="py-3 px-4 text-center text-neutral-400">Most</td>
             <td class="py-3 px-4 text-center text-neutral-400">Select metrics</td>
             <td class="py-3 px-4 text-center text-neutral-400">✓</td>
@@ -99,7 +99,7 @@ import Layout from '../layouts/Layout.astro';
           <tr class="hover:bg-neutral-900/30 transition-colors">
             <td class="py-3 px-4 text-neutral-400 font-medium">Price</td>
             <td class="py-3 px-4 text-center text-green-400 bg-green-950/10">Free</td>
-            <td class="py-3 px-4 text-center text-neutral-400">~$24.99 Premium Lifetime<sup class="text-neutral-600">*</sup></td>
+            <td class="py-3 px-4 text-center text-neutral-400">Free tier; exports from $2.99<sup class="text-neutral-400">*</sup></td>
             <td class="py-3 px-4 text-center text-neutral-400">Plus required</td>
             <td class="py-3 px-4 text-center text-neutral-400">$5/mo</td>
             <td class="py-3 px-4 text-center text-neutral-400">Free</td>
@@ -107,19 +107,19 @@ import Layout from '../layouts/Layout.astro';
 
         </tbody>
       </table>
-      <p class="text-neutral-600 text-xs mt-3 max-w-3xl">
-        * Health Auto Export App Store pricing as of mid-2026: Premium Lifetime is about $24.99; Premium subscription options also exist. Prices change — check the App Store.
+      <p class="text-neutral-400 text-xs mt-3 max-w-3xl">
+        * US <a href="https://apps.apple.com/us/app/health-auto-export-json-csv/id1115567069" target="_blank" rel="noopener" class="underline hover:text-neutral-200">App Store pricing</a> checked December 20, 2026: the free tier has widgets and charts. Basic is $2.99 once and adds manual export. Premium adds automatic exports for $1.99 a month, $6.99 a year or $24.99 for life. Prices change, so check the App Store.
       </p>
     </section>
 
-    <!-- ─── Continuous BYO vs same-WiFi ─── -->
+    <!-- ─── Own destination vs local MCP server ─── -->
     <section id="same-wifi-problem" class="mb-14 max-w-3xl">
-      <h2 class="text-white font-semibold text-base mb-4">Your own Sheet or database vs same-WiFi HAE TCP</h2>
+      <h2 class="text-white font-semibold text-base mb-4">Your own Sheet or database vs a local MCP server</h2>
       <p class="text-neutral-400 text-sm leading-relaxed mb-3">
-        Health Auto Export's MCP server opens a local TCP port on your iPhone and expects Claude Code (or another MCP client) to connect directly across your LAN. That works fine when your Mac and your phone are on the same home network — but Claude Code runs on your laptop, your laptop travels, and your phone doesn't always follow. The moment you open a terminal at a coffee shop or in the office, the MCP server is unreachable and your agent loses all health context.
+        Health Auto Export can run its MCP server on your iPhone or your Mac. Its <a href="https://help.healthyapps.dev/en/health-auto-export/automations/server-connection/" target="_blank" rel="noopener" class="text-green-400 hover:underline">connection guide</a> recommends HTTP, with HTTPS as an option. The iPhone server needs the app open, the phone unlocked and your AI client on the same local network. The Mac server answers only on that Mac, using data synced to it. If you always work at one Mac, that may be all you need. Premium can also export automatically to places like Google Drive, Dropbox or your own REST API, which do not depend on your local network.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed">
-        health4.ai syncs in the background (when iOS allows it) into a Google Sheet in your Drive or a Supabase database you control. Your data sits in the cloud account you own, reachable from anywhere with an internet connection, not behind a phone-side TCP socket.
+        health4.ai syncs in the background (when iOS allows it) into a Google Sheet in your Drive or a Supabase database you control. Your data sits in the cloud account you own, reachable from anywhere with an internet connection. health4.ai's own MCP server reads the database, not the Sheet.
       </p>
     </section>
 
