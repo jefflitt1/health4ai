@@ -152,7 +152,7 @@ It's not a wall of numbers. It's a paragraph you can actually act on.
 
 **Cron timing:** 8 AM Monday works well because Sunday night's sleep data will be in HealthKit by then. Running it at midnight would sometimes miss the final hours of the sleep session.
 
-**Data freshness:** health4ai's iOS app uses `HKObserverQuery` for real-time push sync, so when the cron fires Monday morning, your Sunday data is already in Postgres. You're not waiting for a background processing window.
+**Data freshness:** health4ai syncs in the background when iOS allows, which can lag by minutes or hours. Before the Monday cron fires, open the app to make sure Sunday's data is in Postgres, or schedule the digest for later in the morning.
 
 **Error handling:** Add an error branch in n8n that sends a Telegram message if any HTTP node fails. The most common failure is the health4ai API server not running — worth knowing about.
 

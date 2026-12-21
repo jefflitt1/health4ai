@@ -43,7 +43,7 @@ The schema for HealthKit data is straightforward:
 - `healthkit_metrics` — raw samples (metric type, value, unit, timestamps, source device)
 - `healthkit_daily_summaries` — pre-aggregated daily values for historical queries
 
-The sync mechanism matters more than the schema. An iOS app using `HKObserverQuery` receives push notifications from HealthKit when new data is written — Apple Watch records a new HRV reading, HealthKit fires, the app writes it to Postgres. This is real-time. An app using `BGProcessingTask` runs on iOS's background scheduling, which can be hours delayed and will miss samples when the phone is idle.
+The sync mechanism matters more than the schema. With `HKObserverQuery`, HealthKit can wake an iOS app when new data is written: Apple Watch records a new HRV reading, and that reading can trigger the sync to your database. An app that relies on `BGProcessingTask` waits for iOS to schedule it, typically when the phone is idle and charging. Neither is real-time, because iOS decides the exact timing.
 
 ## AI Layer
 

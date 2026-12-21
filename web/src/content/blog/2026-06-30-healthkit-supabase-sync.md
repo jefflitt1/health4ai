@@ -1,13 +1,13 @@
 ---
 title: "HealthKit → Supabase: Reliable Background Sync That Actually Works"
-description: "Why iOS background sync is hard, why BGProcessingTask fails, and how HKObserverQuery with a Postgres backend is the only architecture that holds up in practice."
+description: "Why iOS background sync is hard, why BGProcessingTask fails, how HKObserverQuery helps, and what iOS still controls."
 pubDate: 2026-06-23
 slug: "healthkit-supabase-sync"
 tags: ["healthkit", "supabase", "background-sync", "ios", "postgres", "mcp"]
 draft: false
 ---
 
-Getting HealthKit data syncing reliably to a remote database is harder than it looks. iOS has a set of background execution mechanisms, and the wrong one will give you data that's hours or days stale. The right one gives you near-real-time delivery.
+Getting HealthKit data syncing reliably to a remote database is harder than it looks. iOS has a set of background execution mechanisms, and the wrong one will give you data that's hours or days stale. The right one lets HealthKit wake your app when new data arrives, although iOS still decides the exact timing.
 
 Here's the technical difference, why most solutions use the wrong approach, and what the correct architecture looks like.
 
@@ -19,9 +19,9 @@ iOS aggressively limits what apps can do in the background. This is by design �
 
 **`BGAppRefreshTask`** — Short-lived background execution (30 seconds) for fetching content. iOS throttles these based on how often the user opens the app. Low-usage apps get very few invocations.
 
-**`HKObserverQuery`** — A HealthKit-specific mechanism where HealthKit itself delivers a notification to your app when new data matching a registered query type is added. This is push delivery from HealthKit. When your Apple Watch syncs a new HRV reading to your iPhone, HealthKit calls your registered observer immediately.
+**`HKObserverQuery`** — A HealthKit-specific mechanism where HealthKit itself delivers a notification to your app when new data matching a registered query type is added. This is push delivery from HealthKit. When your Apple Watch syncs a new HRV reading to your iPhone, HealthKit can wake your app and call its observer.
 
-The practical difference: `BGProcessingTask` runs when iOS decides it's convenient. `HKObserverQuery` runs when HealthKit has new data. For a sync system where you want your Supabase database to reflect current readings, only one of these works.
+The practical difference: `BGProcessingTask` runs when iOS decides it's convenient. `HKObserverQuery` is triggered by new HealthKit data. For a sync system where you want your Supabase database to stay close to current, the second is the better fit, but neither one guarantees timing.
 
 ## Why Scheduled Sync Falls Behind
 
@@ -44,9 +44,9 @@ healthStore.execute(query)
 healthStore.enableBackgroundDelivery(for: sampleType, frequency: .immediate) { _, _ in }
 ```
 
-`enableBackgroundDelivery` with `.immediate` frequency tells HealthKit to wake the app as soon as new data arrives — not on a schedule, not when the device is charging, but immediately when the sample is recorded.
+`enableBackgroundDelivery` with `.immediate` frequency asks HealthKit to wake the app when new data arrives, instead of waiting for a scheduled window. It is a request, not a guarantee.
 
-This means when your Apple Watch finishes an HRV measurement and syncs it to your iPhone, HealthKit fires the observer, your app wakes, and the reading is in Supabase within seconds. The Home screen in the app shows "Last sync" and "Next sync" timestamps — in practice, "next sync" is "as soon as your watch records something."
+iOS still decides when the app runs, and Health data can't be read while the phone is locked, so a reading can take minutes or hours to reach Supabase. health4ai also asks iOS for a periodic background refresh as a safety net. Opening the app is the reliable way to bring the database up to date, and Sync History shows what ran.
 
 ## The Schema
 
@@ -129,7 +129,7 @@ supabase functions deploy healthkit-ingest --project-ref <your-project-ref> --no
 
 The full walkthrough is [How to Set Up health4ai with Supabase](/blog/healthkit-supabase-setup/).
 
-Once you are signed in, the first backfill runs, and the app's Home screen shows its progress with the record count and how far back it has reached. After that, `HKObserverQuery` keeps it current automatically.
+Once you are signed in, the first backfill runs, and the app's Home screen shows its progress with the record count and how far back it has reached. After that, new data syncs in the background when iOS allows, or when you open the app.
 
 ---
 
