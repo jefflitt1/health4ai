@@ -18,7 +18,7 @@ and health4ai ships no other ingest path.
    https://health4.ai/schema.sql), and run it.
 
 `schema.sql` is generated from `supabase/bootstrap/001` + `002` by `scripts/build_schema_sql.sh`:
-the tables, row-level security, and grants that deny clients direct access. Health rows can only
+the tables, row-level security, and grants that let a signed-in user read and delete only their own rows. Health rows can only
 be written through the ingest function in Step 2.
 
 **Do not run `supabase db push`.** The numbered files in `supabase/migrations/` are the history of
@@ -72,11 +72,11 @@ add a user with an email and password, and copy that user's **UID** — Step 5 n
 ## Step 4: Connect the iOS app
 
 1. Install health4ai (TestFlight or the App Store).
-2. In the **Connect** tab, enter your **Project URL** and **anon key**, both in your project's API
-   settings. If the app offers a choice of backend, choose Supabase.
-3. Sign in as the user from Step 3, tap **Test Connection**, then start the sync.
+2. Finish the opening screens, then open the **Connect** tab. Under **Where your data goes**, choose
+   **Your database**. Enter your **Project URL** and **anon key**, both in your project's API settings.
+3. Sign in as the user from Step 3, then tap **Test Connection**. Signing in starts the first import.
 
-The first sync backfills your HealthKit history, which takes a while on a large archive.
+The first import covers the last year. A free Supabase project fills up after about a year of Apple Watch data, so upgrade the project before you set **History to import** to **Everything** under **Health History**. The full import can take hours.
 For TestFlight cohorts, also follow [Private TestFlight beta](TESTFLIGHT-BETA.md).
 
 ## Step 5: Configure the MCP server
@@ -104,7 +104,8 @@ job: days that have no `healthkit_daily_summaries` row are aggregated from raw s
 
 ## Step 6: Add it to your AI client
 
-**Claude Code / Claude Desktop** — add to `claude_desktop_config.json`:
+**Claude Desktop** — add to `claude_desktop_config.json`. **Claude Code** — put the same block in
+`.mcp.json` in your project folder:
 
 ```json
 {

@@ -36,12 +36,12 @@ This constraint is the reason every solution in this space requires an iOS app c
 
 Getting HealthKit data into an AI requires persistence. You need a database where the data lives so queries aren't limited by what the iOS app can return in real time.
 
-The right choice is Postgres. It's the default choice for structured data, it handles time-series queries well, and there are multiple free hosted options (Supabase, Neon) that make setup trivial.
+The right choice is Postgres. It's the default choice for structured data, it handles time-series queries well, and hosted options such as Supabase save you from running a server. For health4ai it has to be a Supabase project or a Netlify site you own; a plain Postgres host such as Neon can't receive data from the app.
 
 The schema for HealthKit data is straightforward:
 
-- `healthkit_metrics` — raw samples (metric type, value, unit, timestamps, source device)
-- `healthkit_daily_summaries` — pre-aggregated daily values for historical queries
+- `healthkit_metrics` — readings (metric type, value, unit, timestamps, source device)
+- `healthkit_daily_summaries` — optional daily values, empty on a new project
 
 The sync mechanism matters more than the schema. With `HKObserverQuery`, HealthKit can wake an iOS app when new data is written: Apple Watch records a new HRV reading, and that reading can trigger the sync to your database. An app that relies on `BGProcessingTask` waits for iOS to schedule it, typically when the phone is idle and charging. Neither is real-time, because iOS decides the exact timing.
 
@@ -62,7 +62,7 @@ Apple Watch / Oura → HealthKit (on-device)
                           ↓ (HKObserverQuery, push)
                  health4ai iOS app (background)
                           ↓ (TLS connection)
-              Your Postgres database (Supabase / Neon / local)
+              Your Postgres database (Supabase or Netlify, yours)
                           ↑ (SQL queries via psycopg2)
            health4ai MCP server (local process on your Mac)
                           ↑ (MCP protocol, stdio)
@@ -84,7 +84,7 @@ These questions require years of data, multiple metric types, and the ability to
 
 ## What's Still Hard
 
-**Multi-device deduplication.** If you wear both an Apple Watch and an Oura Ring, both write sleep stage data to HealthKit. Getting meaningful sleep analysis requires knowing which source to trust for which metric — the MCP server handles this for sleep by filtering to Oura data, but the general deduplication problem is real for users with multiple overlapping devices.
+**Multi-device deduplication.** If you wear both an Apple Watch and an Oura Ring, both write sleep stage data to HealthKit. Getting meaningful sleep analysis requires knowing which source to trust for which metric — the MCP server handles this for sleep by using one source per night, preferring Oura and then Apple Watch, but the general deduplication problem is real for users with multiple overlapping devices.
 
 **Context outside HealthKit.** Health data in isolation is limited. Your HRV dipped in April — was it travel, training load, illness, life stress? The AI doesn't know unless you tell it. The data answers "what" more reliably than "why."
 

@@ -40,7 +40,7 @@ When a developer who uses Claude Code asks how to connect Apple Health, pointing
 
 Claude Code gets its access to external data through MCP servers. An MCP server is a process that implements the Model Context Protocol, exposes a set of tools with defined parameters and return types, and runs alongside Claude Code as a local subprocess (or remote service).
 
-When you add an MCP server to `claude_desktop_config.json`, its tools become callable by Claude in any terminal session. Claude can call `get_hrv_trend(days=30)` the same way it can call any other tool — it's a structured function call that returns JSON.
+When you add an MCP server to Claude Code, for example in a project's `.mcp.json`, Claude can call its tools in your terminal session. Claude can call `get_hrv_trend(days=30)` the same way it can call any other tool — it's a structured function call that returns JSON.
 
 This is the mechanism that works for developer-level health data access. Not a web UI connector, not a browser tab — a Python process running on your machine that speaks MCP and queries a database where your health data lives.
 
@@ -54,24 +54,24 @@ The full configuration looks like this:
       "args": ["/path/to/health4ai/mcp-server/main.py"],
       "env": {
         "DATABASE_URL": "postgresql://...",
-        "HEALTHKIT_USER_ID": "your_user_id"
+        "HEALTHKIT_USER_ID": "<your auth UID>"
       }
     }
   }
 }
 ```
 
-After adding this and restarting Claude Code, run `/mcp` to confirm the server is registered and its tools are visible. You'll see the nine health4ai tools listed. Then you can ask: *"What was my HRV trend last month?"* — and Claude calls `get_hrv_trend(days=30)` against your Postgres database.
+After adding this and restarting Claude Code, run `/mcp` to confirm the server is registered and its tools are visible. You'll see the health4ai tools listed. Then you can ask: *"What was my HRV trend last month?"* — and Claude calls `get_hrv_trend(days=30)` against your Postgres database.
 
 ## The Architecture Required
 
 To close the gap for a developer using Claude Code, you need three things:
 
-**1. A database where your health data lives.** Apple Health data needs to exist somewhere Claude Code can reach — which means a Postgres instance (Supabase, Neon, or self-hosted), not an Apple server.
+**1. A database where your health data lives.** Apple Health data needs to exist somewhere Claude Code can reach — which means a database you own, not an Apple server. For health4ai that is a Supabase project or a Netlify site; plain Postgres hosts such as Neon can't receive data from the app.
 
 **2. An iOS app that syncs HealthKit to that database.** There's no server-side API for this. An app running on your iPhone reads from HealthKit and writes to your database over TLS. health4ai's iOS app uses `HKObserverQuery`, so new Apple Watch data can trigger a sync instead of waiting for a background processing window. iOS still decides the exact timing.
 
-**3. An MCP server that exposes that data as tools.** The MCP server reads from your database and translates Claude Code's tool calls into PostgREST queries. This runs on your Mac alongside Claude Code.
+**3. An MCP server that exposes that data as tools.** The MCP server reads from your database and translates Claude Code's tool calls into SQL queries. This runs on your Mac alongside Claude Code.
 
 The claude.ai connector handles none of these pieces. It's implemented differently, for a different client, using infrastructure that isn't accessible to the API layer.
 

@@ -12,7 +12,7 @@ test('export troubleshooting leads to both setup options before the checklist', 
   const end = article.indexOf('A quick checklist', start);
   assert.ok(start > 0 && end > start);
   assert.match(article.slice(start, end), /<a [^>]*href="\/setup\/"[^>]*>Set up Google Sheets or a database<\/a>/);
-  assert.ok(html('setup').includes('Save to Google Sheets'));
+  assert.ok(html('setup').includes('Connect Google'));
 });
 
 for (const route of ['', 'blog', 'blog/apple-health-data-schema']) {

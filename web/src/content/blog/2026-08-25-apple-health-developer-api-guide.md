@@ -84,7 +84,7 @@ Once you have data in Postgres, the MCP server layer is the bridge to AI clients
 
 **Handle aggregation in the tool.** The tool should return pre-computed answers: daily averages, trend direction, baselines. Don't return raw rows and expect the AI to aggregate — it's slow and unreliable for large windows.
 
-**Route across data tiers transparently.** Recent data (last 30 days) comes from raw samples. Historical data comes from pre-aggregated daily summaries. The tool should handle this routing so the caller doesn't need to know which table to query.
+**Route across data tiers transparently.** Recent data (last 30 days) comes from raw samples. Older data can come from daily summaries where they exist, or be calculated from the raw samples. The tool should handle this routing so the caller doesn't need to know which table to query.
 
 **Validate and clamp parameters.** `days=99999` is a valid call from a confused LLM. Your tool should clamp it to your maximum window (5 years is health4ai's limit) rather than running a table scan.
 

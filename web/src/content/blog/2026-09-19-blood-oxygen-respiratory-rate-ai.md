@@ -25,7 +25,7 @@ Show me my blood oxygen levels over the last 30 days.
 
 Claude calls `query_metric(metric_type="HKQuantityTypeIdentifierOxygenSaturation", days=30)`.
 
-For a 30-day window, this returns daily aggregates — the day's average SpO2, min, and max. The min value is often the most informative, as it captures the lowest reading during the night.
+For a window of up to 30 days, this returns individual readings. Longer windows return each day's average, min, and max. The min value is often the most informative, as it captures the lowest reading during the night.
 
 **Checking for nocturnal dips:**
 

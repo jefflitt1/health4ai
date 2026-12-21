@@ -38,7 +38,7 @@ Open source makes these adaptations possible. You can fork, extend, and modify w
 
 ## What "Open Source" Actually Means Here
 
-The MCP server ([github.com/health4ai/health4ai](https://github.com/health4ai/health4ai)) is MIT licensed. You can:
+The MCP server ([github.com/jefflitt1/health4ai](https://github.com/jefflitt1/health4ai)) is MIT licensed. You can:
 
 - Read the code (the point)
 - Run it for personal use (the main use case)

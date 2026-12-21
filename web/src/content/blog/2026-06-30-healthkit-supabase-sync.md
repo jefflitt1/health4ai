@@ -50,32 +50,32 @@ iOS still decides when the app runs, and Health data can't be read while the pho
 
 ## The Schema
 
-The `healthkit_metrics` table stores raw samples:
+The `healthkit_metrics` table stores individual readings, with steps, distance, energy and similar activity as merged hourly totals. These definitions are simplified; to set up a project, run the real [schema.sql](/schema.sql):
 
 ```sql
 CREATE TABLE IF NOT EXISTS healthkit_metrics (
     id            uuid        DEFAULT gen_random_uuid() PRIMARY KEY,
-    user_id       text        NOT NULL,
+    user_id       uuid        NOT NULL,
     metric_type   text        NOT NULL,  -- HKQuantityTypeIdentifier* or HKCategoryTypeIdentifier*
     value         float8,
     unit          text,                  -- 'ms', 'count/min', 'kcal', 'km', etc.
-    source_device text,
+    source_device text        NOT NULL DEFAULT '',
     started_at    timestamptz NOT NULL,
     ended_at      timestamptz,
     metadata      jsonb,                 -- sleep stages, workout subtypes, etc.
     synced_at     timestamptz DEFAULT now() NOT NULL,
-    UNIQUE (user_id, metric_type, started_at)
+    UNIQUE (user_id, metric_type, source_device, started_at)
 );
 ```
 
 The `metadata` jsonb column stores type-specific fields — sleep stage values, workout type identifiers, heart rate zone data. The schema is intentionally flat: all metric types land in one table, differentiated by `metric_type`, which mirrors HealthKit's own type identifier naming convention (`HKQuantityTypeIdentifierHeartRateVariabilitySDNN`, `HKCategoryTypeIdentifierSleepAnalysis`, etc.).
 
-For history beyond 30 days, `healthkit_daily_summaries` can hold one pre-aggregated row per day. Days without one are calculated from the raw samples:
+For history beyond 30 days, `healthkit_daily_summaries` can hold one pre-aggregated row per metric per day. Days without one are calculated from the raw samples:
 
 ```sql
 CREATE TABLE IF NOT EXISTS healthkit_daily_summaries (
     id            uuid        DEFAULT gen_random_uuid() PRIMARY KEY,
-    user_id       text        NOT NULL,
+    user_id       uuid        NOT NULL,
     metric_type   text        NOT NULL,
     summary_date  date        NOT NULL,
     avg_value     float8,
@@ -83,8 +83,8 @@ CREATE TABLE IF NOT EXISTS healthkit_daily_summaries (
     max_value     float8,
     sum_value     float8,
     sample_count  int,
-    unit          text,
-    UNIQUE (user_id, metric_type, summary_date)
+    unit          text        NOT NULL DEFAULT '',
+    UNIQUE (user_id, metric_type, summary_date, unit)
 );
 ```
 
@@ -109,7 +109,7 @@ CREATE INDEX IF NOT EXISTS healthkit_metrics_metadata
 
 The composite `(user_id, metric_type, started_at DESC)` index means queries like "give me all HRV readings for this user in the last 30 days" go straight to the right rows. The GIN index on `metadata` supports queries into the jsonb fields — workout types, sleep stage values, zone data.
 
-A free Supabase project (500 MB) fills up after about a year of Apple Watch data, so importing everything needs a paid project. health4ai does not delete old samples to save space.
+A free Supabase project (500 MB) fills up after about a year of Apple Watch data, so importing everything needs a paid project. health4ai does not delete old readings on a schedule to save space.
 
 ## Setting Up Your Project
 
@@ -117,7 +117,7 @@ A free Supabase project (500 MB) fills up after about a year of Apple Watch data
 
 In a Supabase project you own:
 
-1. Open the **SQL editor** and run [health4.ai/schema.sql](https://health4.ai/schema.sql). It creates the tables, turns on row-level security, and removes direct client access.
+1. Open the **SQL editor** and run [health4.ai/schema.sql](https://health4.ai/schema.sql). It creates the tables, turns on row-level security, and stops the app from adding or changing rows directly.
 2. Deploy the ingest function with the Supabase CLI:
 
 ```bash
@@ -127,7 +127,7 @@ supabase functions deploy healthkit-ingest \
 ```
 
 3. Under **Authentication → Users**, add the user you will sign in as. The app signs in; it does not sign up.
-4. In the app, enter your Project URL and anon key, then sign in as that user.
+4. In the app, open the **Connect** tab and choose **Your database**. Enter your Project URL and anon key, then sign in as that user.
 
 The full walkthrough is [How to Set Up health4ai with Supabase](/blog/healthkit-supabase-setup/).
 
