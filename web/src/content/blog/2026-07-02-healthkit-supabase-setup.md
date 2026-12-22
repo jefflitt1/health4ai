@@ -7,7 +7,9 @@ tags: ["apple-health", "supabase", "setup", "healthkit", "mcp", "tutorial"]
 draft: false
 ---
 
-This is the complete setup for health4ai. You need a Supabase project you own. The iOS app signs in with Supabase Auth and writes through a Supabase Edge Function, so Supabase is the only supported backend. health4ai itself runs no server and never receives your data.
+This is the complete setup for health4ai with a Supabase project you own. The iOS app signs in with Supabase Auth and writes through a Supabase Edge Function. health4ai itself runs no server and never receives your data.
+
+> **Updated December 22, 2026.** An earlier version of this post said Supabase was the only supported backend. It is not. The app can also save to a Google Sheet in your own Google Drive or to your own Netlify site. The [setup page](/setup/) covers all three.
 
 > **Updated September 12, 2026.** An earlier version of this post had you run a different schema, skip the ingest function, and set `HEALTHKIT_USER_ID` to any string. That setup could not sync data. The schema and ingest function below were verified end to end on a fresh local Supabase stack before this update was published.
 
