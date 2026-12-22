@@ -78,7 +78,7 @@ Queries within the last 30 days read raw samples; longer windows read pre-aggreg
 ## Pages
 
 - Home: https://health4.ai/
-- Compare: https://health4.ai/compare (vs. Health Auto Export, claude.ai, VitalTrends)
+- Compare: https://health4.ai/compare (vs. Health Auto Export, Claude's iPhone app, VitalTrends)
 - MCP Tools Reference: https://health4.ai/mcp-tools (tool signatures and examples)
 - How It Works: https://health4.ai/how-it-works (architecture, data model, sync mechanism)
 - About: https://health4.ai/about (what health4.ai is and who runs it)

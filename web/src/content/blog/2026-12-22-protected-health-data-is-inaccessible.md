@@ -58,6 +58,8 @@ Treat this error as "try again after unlock":
 - Do not show it as a permission problem.
 - Retry when the device is unlocked and when the app returns to the foreground.
 
+In the example below, `needsRetry` and `runSync()` stand for your own code. In `runSync()`, when `isLockedDeviceError(error)` is true, set `needsRetry = true` and keep your anchor. Call `syncIfUnlocked()` when the app returns to the foreground too.
+
 ```swift
 import HealthKit
 import UIKit
@@ -68,9 +70,6 @@ func isLockedDeviceError(_ error: Error) -> Bool {
         && e.code == HKError.Code.errorDatabaseInaccessible.rawValue
 }
 
-// needsRetry and runSync() stand for your own code. In runSync(), when
-// isLockedDeviceError(error) is true, set needsRetry = true and keep your anchor.
-// Call syncIfUnlocked() when the app returns to the foreground too.
 @MainActor
 func syncIfUnlocked() {
     guard UIApplication.shared.isProtectedDataAvailable else {
@@ -81,7 +80,9 @@ func syncIfUnlocked() {
 }
 
 // In your app delegate:
-func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
+func applicationProtectedDataDidBecomeAvailable(
+    _ application: UIApplication
+) {
     guard needsRetry else { return }
     needsRetry = false
     syncIfUnlocked()
