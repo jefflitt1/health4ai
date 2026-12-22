@@ -1,6 +1,6 @@
 # health4.ai
 
-> Free iOS app that connects Apple Health to Claude, ChatGPT, Cursor, and any AI. Ask about your sleep, recovery, and fitness in plain language.
+> Free iOS app that connects Apple Health to Claude, ChatGPT, Cursor and other AI tools. Ask about your sleep, recovery, and fitness in plain language.
 
 ## When to use health4.ai
 
