@@ -18,17 +18,19 @@ HealthKit is on-device only by design. Third-party apps can request permission t
 
 This means every approach in this list requires either: (a) an iOS app that reads from HealthKit and sends data somewhere, or (b) a manual export of your Health data XML file. There's no shortcut.
 
-## Approach 1: Native AI Connectors (claude.ai, ChatGPT)
+## Approach 1: Native AI Connectors (Claude, ChatGPT)
 
-Both Anthropic and OpenAI have shipped integrations that let you connect Apple Health to their web products. Anthropic's launched in early 2026.
+> **Updated December 22, 2026.** An earlier version said Claude's Apple Health access worked on the claude.ai website and was free. [Anthropic's help page](https://support.claude.com/en/articles/11869619-use-claude-with-ios-apps) describes it for the Claude app on iPhone, on paid plans in the US.
 
-**What it does:** Inside the claude.ai web interface, you can connect Apple Health. The AI can then reference your health data when you ask about it in the chat window.
+Both Anthropic and OpenAI let you connect Apple Health to their own products. Anthropic's launched in January 2026.
 
-**The gap:** These connectors are web product features. They do not extend to Claude Code, the Claude API, MCP clients, or any automation outside the browser tab. If you run Claude Code in your terminal, build n8n workflows, or call the Anthropic API directly, the native connector is invisible. The bridge doesn't reach.
+**What it does:** In the Claude app on iPhone, you can let Claude read Apple Health. It can then use your health data when you ask about it in a chat. It is in beta, for Pro, Max and Ultra plans in the US.
 
-This is the single most common misunderstanding in this space. A developer who sees the Apple Health option in claude.ai settings reasonably assumes their Claude Code environment has the same access. It doesn't. Claude Code uses the MCP protocol for data access, and the web connector doesn't speak MCP.
+**The gap:** These are features of each company's own apps. They do not extend to Claude Code, the Claude API, MCP clients, or other automation. If you run Claude Code in your terminal, build n8n workflows, or call the Anthropic API directly, the native connector is invisible. The bridge doesn't reach.
 
-**Who this is for:** Non-developers using Claude or ChatGPT through the web interface.
+This is the single most common misunderstanding in this space. A developer who uses Apple Health in the Claude app reasonably assumes their Claude Code environment has the same access. It doesn't. Claude Code uses the MCP protocol for data access, and the app's Health access isn't an MCP server.
+
+**Who this is for:** Non-developers using Claude's iPhone app or ChatGPT.
 
 ## Approach 2: Health Auto Export
 
@@ -88,7 +90,7 @@ The first import covers the last year. You can choose **Everything** in the app 
 
 | Solution | App Store | Remote Access | MCP Server | Background Sync Method | Database | Price |
 |---|---|---|---|---|---|---|
-| claude.ai connector | — | Web only | No | Apple's pipe | Apple servers | Free (Anthropic account) |
+| Claude's iPhone app | Yes | In-app only | No | Not stated | Not stated | Pro, Max or Ultra plan (US) |
 | Health Auto Export | Yes | Exports yes, MCP no | Yes (local) | Not stated | None (files or your API) | Free tier; exports from $2.99 |
 | VitalTrends | TestFlight | In-app only | No | BGProcessingTask | Proprietary | $5/mo |
 | Open Wearables | No (Discord TF) | Yes (self-hosted) | No | Varies | Self-hosted | Free |
@@ -97,7 +99,7 @@ The first import covers the last year. You can choose **Everything** in the app 
 
 ## Which Should You Use?
 
-If you use Claude or ChatGPT through the browser and don't need developer-level access: the native connectors are fine.
+If you use Claude's iPhone app or ChatGPT and don't need developer-level access: the native connectors are fine.
 
 If you're a developer working in Claude Code, building n8n workflows, or querying the Anthropic API: the native connectors won't reach you. You need an MCP server backed by a database.
 
