@@ -28,6 +28,11 @@ The server talks to **your** database over stdio. Set these environment variable
 | `DATABASE_URL` | yes | yes | Postgres connection string for your Supabase project (transaction pooler; database password, not the service_role key). `SUPABASE_DB_URL` is accepted as an alias. |
 | `HEALTHKIT_USER_ID` | yes | no | UUID of the Supabase Auth user whose HealthKit rows to query. The server refuses to start if this is unset, not a UUID, or the `00000000-…` placeholder. |
 | `HEALTH4AI_TZ` | no | no | IANA time zone for calendar-day buckets (default `UTC`). |
+| `HEALTH4AI_WORKOUT_DETAILS_ENABLED` | no | no | Set to `true` to use `get_workout_details` (heart rate, running dynamics and steps for one workout). |
+| `HEALTH4AI_WORKOUT_ROUTES_ENABLED` | no | no | Set to `true` to use `get_workout_routes` (GPS route and splits for one workout). |
+
+The two workout tools also need the [optional workout tables](https://github.com/jefflitt1/health4ai/blob/main/supabase/optional/README.md) and
+workout export turned on in the app. Without the setting they answer `feature_disabled`.
 
 Full walkthrough: [docs/SETUP.md](https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md).
 
@@ -71,6 +76,17 @@ claude mcp add --scope user health4ai \
 From a git clone, end the command with `-- python /path/to/health4ai/mcp-server/main.py` instead.
 
 The command, including the password, may stay in your shell history. Clear it after.
+
+## What's new in 0.2.0
+
+- Sleep: every night in the window is returned whole, and nights run noon to noon.
+- Step totals, health summaries and the coaching brief no longer lose rows to fixed limits.
+- Body weight is reported in kg by every tool.
+- `get_workouts` returns laps, segments and pauses when the app exported them.
+- New, off by default: `get_workout_details` and `get_workout_routes`, with per-km and per-mile splits.
+- Works with a Netlify site's database as well as Supabase.
+
+To upgrade: `pip install -U health4ai`, then restart your AI app.
 
 ## License
 
