@@ -3,7 +3,7 @@
   "name": "io.github.jefflitt1/health4ai",
   "title": "health4ai",
   "description": "Query your Apple Health data from your own Supabase/Postgres via local MCP.",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "websiteUrl": "https://health4.ai",
   "repository": {
     "url": "https://github.com/jefflitt1/health4ai",
@@ -16,7 +16,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "health4ai",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "transport": {
         "type": "stdio"
       },

@@ -2,10 +2,10 @@
   "name": "io.github.jefflitt1/health4ai",
   "title": "health4.ai",
   "description": "Query your own Apple Health data from Claude, Cursor, or any client that can run a local MCP server. Local stdio server that reads from the Postgres database you own (Supabase or a Netlify site) (the database option of the free health4ai iOS app; the Google Sheet option needs no server); health4.ai never receives or stores your health data.",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "serverInfo": {
     "name": "health4ai",
-    "version": "0.2.0"
+    "version": "0.1.0"
   },
   "transport": {
     "type": "stdio"
@@ -33,11 +33,11 @@
     },
     {
       "name": "get_workout_details",
-      "description": "Optional tool, disabled by default: paginated exact workout-associated samples from a completed manual export. Requires the optional schema and HEALTH4AI_WORKOUT_DETAILS_ENABLED."
+      "description": "Optional source-checkout tool, disabled by default: paginated exact workout-associated samples from a completed manual export. Requires the optional schema and HEALTH4AI_WORKOUT_DETAILS_ENABLED; not yet included in the published package."
     },
     {
       "name": "get_workout_routes",
-      "description": "Optional tool, disabled by default: paginated observed GPS route points and explicit invalid-point counts, plus optional per-km or per-mile splits derived from the route. Requires separate route consent, optional schema and HEALTH4AI_WORKOUT_ROUTES_ENABLED."
+      "description": "Optional source-checkout tool, disabled by default: paginated observed GPS route points and explicit invalid-point counts, plus optional per-km or per-mile splits derived from the route. Requires separate route consent, optional schema and HEALTH4AI_WORKOUT_ROUTES_ENABLED; not yet included in the published package."
     },
     {
       "name": "get_daily_snapshot",
@@ -75,7 +75,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "health4ai",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "transport": {
         "type": "stdio"
       },
