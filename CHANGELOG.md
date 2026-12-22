@@ -5,7 +5,11 @@ The MCP server, database schema and Netlify backend ship from `main`, so pull th
 
 ## Unreleased
 
+On `main` as 1.0.12, and not in the App Store yet. 1.0.11 was not released.
+
 - Google Sheets sync resumes when the nutrition columns have row limits, and copes better with sheets you have edited.
+- Sheet dates always use the Gregorian calendar. If an earlier version saved your sheet's dates in another calendar, sync
+  pauses and asks you to create a new sheet. The original stays in your Drive.
 
 ## 1.0.10 (2026-12-21)
 

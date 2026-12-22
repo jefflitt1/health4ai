@@ -59,6 +59,7 @@ to a fresh project.
 
 In a disposable, non-Jeff Supabase project, create two test accounts using
 synthetic data. For each account, verify that an authenticated request to
-`rest/v1/healthkit_metrics` is denied, while a valid `healthkit-ingest` call
-writes rows only under that JWT's user ID. This proves the test measured the
+`rest/v1/healthkit_metrics` returns only that account's own rows and that an
+insert there is denied, while a valid `healthkit-ingest` call writes rows only
+under that JWT's user ID. This proves the test measured the
 isolation boundary, not merely a successful sync.

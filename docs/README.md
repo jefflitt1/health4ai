@@ -16,7 +16,7 @@
 **Develop**
 
 - [Contributing](../CONTRIBUTING.md) and [security policy](../SECURITY.md)
-- [Agent and maintainer workflow](agent-workflow.md)
+- [Agent and maintainer workflow](agent-workflow.md) (maintainers only)
 - [Changelog](../CHANGELOG.md)
 
 Everything else in this folder is a dated review, a wire format or a planning note. It records what was true on its

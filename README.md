@@ -31,7 +31,7 @@
 <p align="center">
   <img src="docs/images/app-home.png" alt="health4ai Home screen: sync status Active, and a Google Sheet that is up to date with an Open my sheet button" width="260" />
   &nbsp;&nbsp;
-  <img src="docs/images/app-connection.png" alt="health4ai Connection screen: choose Google Sheet or Your database, with Google connected" width="260" />
+  <img src="docs/images/app-connection.png" alt="health4ai Connection screen: choose Google Sheet, Your database or Netlify, with Google connected" width="260" />
 </p>
 
 ---
@@ -61,7 +61,7 @@ Apple Health holds years of your biometric data: sleep stages, HRV, heart rate, 
 |---------|---------------|
 | Apple has no HealthKit server API, so all access requires an on-device app | Native iOS app with `HKObserverQuery` + `BGTaskScheduler` background sync |
 | Health Auto Export's MCP server is local: on your iPhone for the same network, or on your Mac for that Mac | With the database option, your data lands in Postgres, so MCP clients can query it from any network |
-| Claude's own Apple Health access is in its iPhone app and doesn't reach Claude Code CLI or Cursor | Standard MCP (stdio): one config block works everywhere |
+| Claude's own Apple Health access is in its iPhone app and doesn't reach Claude Code CLI or Cursor | Standard MCP (stdio): works with clients that run local MCP servers |
 | Most solutions require a managed cloud service | Use your own Google Sheet or Supabase project; health4ai runs no server |
 
 ---
@@ -107,7 +107,7 @@ For people comfortable with a terminal. Otherwise, use the Google Sheet above.
 
 These steps use a **Supabase project you own**. The app signs in with Supabase Auth and writes through a Supabase Edge Function, so plain Postgres (Neon, a local Docker container) is not a supported backend. Full walkthrough: [`docs/SETUP.md`](docs/SETUP.md). To use your own Netlify site instead, follow [`backends/netlify/README.md`](backends/netlify/README.md).
 
-**1. Create the schema.** Create a project at [supabase.com](https://supabase.com), open its SQL editor, and run [`web/public/schema.sql`](web/public/schema.sql) (also at https://health4.ai/schema.sql). It is generated from `supabase/bootstrap/`: tables, row-level security, and grants that deny clients direct access. Do **not** use `supabase db push`: the numbered migrations do not apply to a fresh project.
+**1. Create the schema.** Create a project at [supabase.com](https://supabase.com), open its SQL editor, and run [`web/public/schema.sql`](web/public/schema.sql) (also at https://health4.ai/schema.sql). It is generated from `supabase/bootstrap/`: tables, row-level security, and grants that let a signed-in user read and delete only their own rows. New health data is written only through the ingest function. Do **not** use `supabase db push`: the numbered migrations do not apply to a fresh project.
 
 **2. Deploy the ingest function** (needs the [Supabase CLI](https://supabase.com/docs/guides/cli)):
 
@@ -194,6 +194,10 @@ The model runs on your hardware and the MCP server runs locally; your health dat
 | `search_records` | Find days where a metric crossed a threshold |
 | `get_metric_stats` | Personal baseline: min/max/mean/percentiles |
 | `compare_periods` | Compare a metric between two date ranges |
+| `get_workout_details` | Optional, off by default: heart rate, running dynamics and steps for one exported workout |
+| `get_workout_routes` | Optional, off by default: GPS route and splits for one exported workout |
+
+The two optional tools need extra setup. See [how to turn them on](docs/workout-detail-deployment.md).
 
 ### If a metric is empty, read `data_status` before believing it
 
@@ -208,8 +212,12 @@ Tools that can return an empty result therefore attach a `data_status` block:
   heart rate, active energy or walking distance that is not possible if the data were
   being shared, so it almost certainly is not. Open **Health → Sharing → Apps →
   health4ai**, switch the metric on, then re-run the import from the app's Home tab.
-- `empty_window`: nothing in the window you asked about, but the metric has data at
-  other times. Usually a real gap, not a permission problem.
+- `empty_window`: nothing in the window you asked about. If the `guidance` text says the
+  metric has data at other times, treat it as a gap. Otherwise this does not rule out a
+  permission that is off.
+- `no_data_yet`: the account has no health data at all, so the first import has probably
+  not finished.
+- `no_recording_device`: the metric needs a watch or ring, and none has sent data.
 
 This is not hypothetical. On the author's own account, step count, heart rate, active
 energy and walking distance were silently unshared for nearly three months while every
@@ -230,7 +238,7 @@ other metric synced normally, and the app displayed a green "Complete" throughou
 ┌─────────────────────────────────────────────────────────────┐
 │  Your Supabase project (you own it)                         │
 │  healthkit_metrics · healthkit_daily_summaries              │
-│  row-level security on · no direct client access            │
+│  row-level security on · own rows only                      │
 └──────────────────────────┬──────────────────────────────────┘
                            │ Postgres connection (database password, from your machine)
                            ▼

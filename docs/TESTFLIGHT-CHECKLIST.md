@@ -122,7 +122,7 @@ Connect a Supabase project (or compatible HTTPS endpoint) you control, grant the
 - Revoke access anytime in iPhone Settings → Privacy & Security → Health
 
 **Built for AI workflows**
-Pair with the health4ai MCP server to give Claude, ChatGPT, or any AI assistant direct access to your personal health history.
+Pair with the health4ai MCP server to give Claude, Cursor, or any client that runs local MCP servers access to your personal health history.
 
 **Keywords:** health data,HealthKit,Supabase,AI health,health export,personal health,health sync,HRV,sleep data
 **Support URL:** https://health4.ai

@@ -38,6 +38,7 @@ team and bundle identifier in Signing & Capabilities, and leave that change out 
 | You changed | Run |
 |---|---|
 | `ios/` | The `Health4AI` scheme's tests on a simulator |
+| Google Sheets or sync code in `ios/` | Also `ios/scripts/test_sheets_logic.sh`, `test_sync_position.sh` and `test_newly_readable_types.sh` |
 | `mcp-server/` | `pip install -r requirements.txt pytest`, then `python -m pytest tests`, in `mcp-server/` |
 | `backends/netlify/` | `pnpm install --frozen-lockfile`, `pnpm run typecheck`, `pnpm test`, in that folder |
 | `web/` | `npm ci`, then `npm run build`, in `web/` |
