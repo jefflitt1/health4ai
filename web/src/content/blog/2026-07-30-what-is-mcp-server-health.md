@@ -87,9 +87,9 @@ claude mcp add --scope user health4ai \
   -- python /path/to/health4ai/mcp-server/main.py
 ```
 
-The command, including the password, may stay in your shell history. Clear it after.
-
 Replace the path and both values. With Supabase, `DATABASE_URL` is your project's transaction pooler connection string, and `HEALTHKIT_USER_ID` is the UID of the user you created there (Authentication → Users). With the Netlify backend, [its README](https://github.com/jefflitt1/health4ai/tree/main/backends/netlify) shows where to find both. The server won't start unless `HEALTHKIT_USER_ID` is a UUID.
+
+The command, including the password, may stay in your shell history. Clear it after.
 
 Claude Code spawns the Python process on startup. The process connects to your database and waits for tool calls. When you ask health-related questions, Claude calls the tools and returns answers.
 

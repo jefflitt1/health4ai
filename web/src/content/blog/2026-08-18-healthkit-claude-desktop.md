@@ -9,7 +9,7 @@ draft: false
 
 > **Updated December 22, 2026.** An earlier version of this post said Claude Code reads Claude Desktop's config file. It does not. Each app needs its own setup, shown below.
 
-Claude Desktop is the macOS and Windows desktop application for Claude. It supports MCP servers using the same protocol as Claude Code, with a slightly different configuration file location. If Claude Desktop is your primary Claude client, here's the specific setup path.
+Claude Desktop is the macOS and Windows desktop application for Claude. It supports MCP servers using the same protocol as Claude Code, but each app is set up separately. If Claude Desktop is your primary Claude client, here's the specific setup path.
 
 ## Claude Desktop vs Claude Code
 

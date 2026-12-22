@@ -68,6 +68,8 @@ claude mcp add --scope user health4ai \
   -- health4ai
 ```
 
+From a git clone, end the command with `-- python /path/to/health4ai/mcp-server/main.py` instead.
+
 The command, including the password, may stay in your shell history. Clear it after.
 
 ## License
