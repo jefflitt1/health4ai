@@ -1,6 +1,6 @@
 # How to give Claude Code access to your Apple Health data
 
-Apple has no HealthKit REST API. Claude's native Apple Health connector only works on claude.ai web, not Claude Code. Here's how to fix that.
+Apple has no HealthKit REST API. Claude's own Apple Health access is in its iPhone app and doesn't reach Claude Code. Here's how to fix that.
 
 ---
 
@@ -8,9 +8,9 @@ Apple has no HealthKit REST API. Claude's native Apple Health connector only wor
 
 Apple's privacy design is the core issue. HealthKit data never leaves your device through a server-side API. There's no endpoint you can call from a script, a cloud function, or an AI agent. All HealthKit access goes through an on-device iOS app that the user has explicitly granted permission.
 
-That's actually good for privacy. But it creates a real problem if you want to query your health data from Claude Code, Cursor, or any MCP client running outside the claude.ai web interface.
+That's actually good for privacy. But it creates a real problem if you want to query your health data from Claude Code, Cursor, or any other MCP client.
 
-The existing workarounds have limits. Health Auto Export is a solid app, but its MCP server works over local TCP. Your Claude Code session on a Mac Studio can't reach it if your phone is on a different network, or if you're on a VPN. The built-in Apple Health connector in claude.ai is great for the web UI but doesn't expose anything to Claude Code or any other MCP client.
+The existing workarounds have limits. Health Auto Export is a solid app, but its MCP server works over local TCP. Your Claude Code session on a Mac Studio can't reach it if your phone is on a different network, or if you're on a VPN. Claude's iPhone app can read Apple Health (in beta, on Pro, Max or Ultra plans in the US), but it doesn't expose anything to Claude Code or any other MCP client.
 
 The only real solution is to build your own sync layer: an iOS app that reads HealthKit and pushes to a database you control, plus an MCP server that Claude can talk to.
 
