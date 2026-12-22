@@ -90,6 +90,8 @@ The no-vendor build shows no banner. Review both 375px and 1440px renders.
 - Blog code uses Shiki's `github-dark-default` theme, set in `astro.config.mjs`. Its comments
   (`#8b949e` on `#0d1117`) clear the 4.5:1 contrast minimum; the default theme's did not.
   Put instructions a reader must follow in the text, not in code comments.
+- Mark log or error messages as `log` code blocks. They wrap on every screen width. Other
+  code keeps its line breaks and scrolls inside its own box.
 - Blog notes (`blockquote`) use the body gray `#a0aec0`, not italic, because they carry
   corrections.
 
