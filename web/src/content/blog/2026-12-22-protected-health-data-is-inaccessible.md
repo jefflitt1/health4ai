@@ -9,7 +9,7 @@ draft: false
 
 **"Protected health data is inaccessible"** means your iPhone was locked when an app tried to read Health data. Nothing has been deleted, and it is not a permission problem. Unlock the phone, open the app, and let it sync again.
 
-In a log, the full message often looks like this:
+In a log, the full message is usually one line. It is split here to fit small screens:
 
 ```
 Error Domain=com.apple.healthkit
