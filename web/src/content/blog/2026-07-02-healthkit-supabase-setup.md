@@ -67,20 +67,16 @@ Two details trip people up.
 
 ## Step 6: Add it to Claude Code
 
-```json
-{
-  "mcpServers": {
-    "health4ai": {
-      "command": "python",
-      "args": ["/path/to/health4ai/mcp-server/main.py"],
-      "env": {
-        "DATABASE_URL": "postgresql://...",
-        "HEALTHKIT_USER_ID": "<your auth user UID>"
-      }
-    }
-  }
-}
+Run this in a terminal with your own path and values. User scope keeps your database password out of project files.
+
+```bash
+claude mcp add --scope user health4ai \
+  -e DATABASE_URL='postgresql://...' \
+  -e HEALTHKIT_USER_ID='<your auth user UID>' \
+  -- python /path/to/health4ai/mcp-server/main.py
 ```
+
+The command, including the password, may stay in your shell history. Clear it after.
 
 Run `/mcp` to confirm `health4ai` is listed, then ask: *"Give me a health summary for the last 7 days."*
 

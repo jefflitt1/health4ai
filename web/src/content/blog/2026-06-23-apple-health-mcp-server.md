@@ -100,7 +100,7 @@ Edit `.env` and set two values:
 - `DATABASE_URL`: your project's transaction pooler connection string, with your database password
 - `HEALTHKIT_USER_ID`: the UID you copied in Step 3
 
-**Step 6: Add it to your AI client.** Use this block in `claude_desktop_config.json` for Claude Desktop, `.mcp.json` in your project folder for Claude Code, or `~/.cursor/mcp.json` for Cursor. Replace the path and both `env` values with your own, because they override the ones in `.env`:
+**Step 6: Add it to your AI client.** Use this block in `claude_desktop_config.json` for Claude Desktop or `~/.cursor/mcp.json` for Cursor. Replace the path and both `env` values with your own, because they override the ones in `.env`:
 
 ```json
 {
@@ -116,6 +116,17 @@ Edit `.env` and set two values:
   }
 }
 ```
+
+For Claude Code, add the server at user scope, which keeps your database password out of project files:
+
+```bash
+claude mcp add --scope user health4ai \
+  -e DATABASE_URL='postgresql://...' \
+  -e HEALTHKIT_USER_ID='<your auth user UID>' \
+  -- python /path/to/health4ai/mcp-server/main.py
+```
+
+The command, including the password, may stay in your shell history. Clear it after.
 
 For Ollama:
 

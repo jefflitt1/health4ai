@@ -7,7 +7,7 @@ tags: ["mcp", "model-context-protocol", "healthkit", "developer", "protocol", "t
 draft: false
 ---
 
-The Model Context Protocol (MCP) is Anthropic's open protocol for connecting AI models to external data and services. For health data developers, it's the mechanism that makes HealthKit data queryable in Claude Code, Cursor, and any other MCP-compatible AI client. Here's a technical walkthrough.
+The Model Context Protocol (MCP) is Anthropic's open protocol for connecting AI models to external data and services. For health data developers, it's the mechanism that makes HealthKit data queryable in Claude Code, Cursor, and other AI clients that can run a local MCP server. Here's a technical walkthrough.
 
 ## Protocol Structure
 
@@ -70,7 +70,7 @@ In `claude_desktop_config.json`:
 }
 ```
 
-Claude Code spawns `python main.py` on startup. The server reads JSON-RPC from stdin and writes responses to stdout. When Claude Code exits, the server subprocess exits too.
+Claude Desktop spawns `python main.py` on startup. The server reads JSON-RPC from stdin and writes responses to stdout. When Claude Desktop exits, the server subprocess exits too.
 
 **HTTP with SSE** — The server runs as an HTTP service. The client connects via Server-Sent Events for server-to-client streaming. Used when the server is remote or needs to persist independently of the client.
 

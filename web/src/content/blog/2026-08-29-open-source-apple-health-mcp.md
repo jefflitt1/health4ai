@@ -8,6 +8,8 @@ draft: false
 legacySetup: true
 ---
 
+> **Updated December 22, 2026.** An earlier version of this post said the iOS app was closed source. The app and the MCP server are both open source under the MIT license.
+
 When we decided to open source the health4ai MCP server, it wasn't primarily a marketing decision. It was the right thing to do for a tool that handles personal health data, and the reasoning is worth explaining.
 
 ## Health Data Deserves Transparency
@@ -16,7 +18,7 @@ If you're routing your heart rate, HRV, sleep stages, and body composition throu
 
 This sounds obvious, and it is. But most health software — even software that advertises privacy — is closed source. You're taking the developer's word for it that they're not logging your queries, storing your data, or selling your usage patterns. For a bank account or shopping history, you might tolerate that. For your health data, the asymmetry feels wrong.
 
-health4ai's iOS app is closed source for now (the App Store review process and third-party SDK complexity make open sourcing iOS apps harder than server-side code). But the MCP server — the piece that runs on your machine, queries your health data, and talks to the AI — is open. You can read every query it runs. You can verify it doesn't log data. You can see exactly what the tools return.
+health4ai's iOS app is open source, so you can read what it sends and where. So is the MCP server, the piece that runs on your machine, queries your health data, and talks to the AI. You can read every query it runs. You can verify it doesn't log data. You can see exactly what the tools return.
 
 That's the minimum that should be true for health data tooling.
 
@@ -38,7 +40,7 @@ Open source makes these adaptations possible. You can fork, extend, and modify w
 
 ## What "Open Source" Actually Means Here
 
-The MCP server ([github.com/jefflitt1/health4ai](https://github.com/jefflitt1/health4ai)) is MIT licensed. You can:
+The MCP server and the iOS app ([github.com/jefflitt1/health4ai](https://github.com/jefflitt1/health4ai)) are MIT licensed. You can:
 
 - Read the code (the point)
 - Run it for personal use (the main use case)
@@ -53,16 +55,6 @@ The schema — the two Postgres tables that the iOS app writes to — is public 
 The developer community around quantified-self and health data AI is still small. If we keep the MCP server proprietary, we're the only people who can improve it. Open source means someone else can add the nutrition tools we haven't gotten to, improve the sleep analysis query for Garmin users, or fix a bug we haven't found yet.
 
 Several open-source HealthKit projects exist — Health Bridge, Open Wearables, the vpetersson and shuyangli GitHub repos. They all handle pieces of the puzzle. None of them put iOS + Postgres + MCP together as a complete stack. health4ai's contribution is that integration.
-
-## What We Kept Closed
-
-The iOS app isn't open source yet. The reasons are practical:
-
-- The App Store submission process requires code that passes Apple's review criteria
-- Third-party SDKs (analytics, crash reporting) have licensing terms that complicate open sourcing
-- iOS app distribution is meaningfully harder than server distribution — open sourcing without a clear contribution path creates noise without benefit
-
-This may change. If the project reaches the scale where community iOS contributions make sense, we'll revisit it.
 
 ## The Honest Part
 
