@@ -14,7 +14,8 @@ In a log, the full message is usually one line. It is split here to fit small sc
 ```
 Error Domain=com.apple.healthkit
 Code=6
-"Protected health data is inaccessible"
+"Protected health data
+is inaccessible"
 ```
 
 Sources below were checked on December 21, 2026.
