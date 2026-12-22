@@ -155,6 +155,25 @@ do {
         _ = try NutritionColumns.reservation(metadata: JSONSerialization.data(withJSONObject: response))
         check(false, "wrong_tab_blocks_writes")
     } catch SheetsError.columnsChanged { check(true, "wrong_tab_blocks_writes") }
+    // Google can return the whole-column range with row limits (Daily!Q1:U1000).
+    func recorded(_ range: [String: Int]) -> Result<Bool, Error> {
+        Result {
+            zero["range"] = range
+            response["namedRanges"] = [zero]
+            return try NutritionColumns.reservation(metadata: JSONSerialization.data(withJSONObject: response)) == nil
+        }
+    }
+    func blocked(_ range: [String: Int]) -> Bool {
+        if case .failure(SheetsError.columnsChanged) = recorded(range) { return true }
+        return false
+    }
+    let rows = ["startRowIndex": 0, "endRowIndex": 1000]
+    let good = ["sheetId": 0, "startColumnIndex": 16, "endColumnIndex": 21].merging(rows) { a, _ in a }
+    check((try? recorded(good).get()) == true, "range_with_row_limits_accepted")
+    check(blocked(good.merging(["sheetId": 1]) { _, b in b })
+          && blocked(good.merging(["startColumnIndex": 17]) { _, b in b })
+          && blocked(good.merging(["endColumnIndex": 22]) { _, b in b })
+          && blocked(rows), "moved_columns_with_row_limits_block_writes")
 } catch { check(false, "reservation_payload_\(error)") }
 check(AccessLimit.widened(previous: "2026-08-22", current: nil), "access_lifted_is_widened")
 check(AccessLimit.widened(previous: "2026-08-22", current: "2026-01-01"), "access_earlier_is_widened")

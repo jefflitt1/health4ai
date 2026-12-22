@@ -318,8 +318,9 @@ enum NutritionColumns {
               let width = tab.gridProperties?.columnCount, width >= 16 else { throw SheetsError.badResponse }
         let columns = ["sheetId": tab.sheetId, "startColumnIndex": 16, "endColumnIndex": 21]
         if let existing = meta.namedRanges?.first(where: { $0.namedRangeId == marker }) {
-            // A zero-valued GridRange sheet ID may be omitted. No other tab may match.
-            var recorded = existing.range
+            // A zero-valued GridRange sheet ID may be omitted. No other tab may match. Google can
+            // add row limits (Q1:U1000) to the whole columns we asked for: only tab and columns count.
+            var recorded = existing.range.filter { columns.keys.contains($0.key) }
             if recorded["sheetId"] == nil { recorded["sheetId"] = 0 }
             guard recorded == columns else { throw SheetsError.columnsChanged }
             return nil

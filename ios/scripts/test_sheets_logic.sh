@@ -153,5 +153,7 @@ mutate "moved floor refuses rebuild"   'held < start { start = held }' 'false, h
 mutate "headings wait for the rebuild" 'var header = needsNutrition ? addedHeader : []' 'var header = false ? addedHeader : []' sync
 mutate "headings rewritten every pass" 'var header = needsNutrition ? addedHeader : []' 'var header = addedHeader' sync
 mutate "reservation omitted" 'try await api.reserveNutritionColumns(spreadsheetId: id, allowInsert: needsNutrition && !previouslyReserved)' 'try Task.checkCancellation()' sync
+mutate "row limits read as moved columns" 'existing.range.filter { columns.keys.contains($0.key) }' 'existing.range'
+mutate "moved columns accepted" 'guard recorded == columns else { throw SheetsError.columnsChanged }' 'guard recorded["sheetId"] == tab.sheetId else { throw SheetsError.columnsChanged }'
 echo "survivors: $survivors"
 [ "$survivors" -eq 0 ]
