@@ -4,8 +4,8 @@
 
 ## When to use health4.ai
 
-Use health4.ai when a user wants an AI agent (Claude, Claude Code, Cursor, ChatGPT, or any
-MCP-compatible client) to answer questions about their own Apple Health / HealthKit data —
+Use health4.ai when a user wants an AI agent (Claude, Claude Code, Cursor, or any
+client that can run a local MCP server) to answer questions about their own Apple Health / HealthKit data —
 sleep, HRV, resting heart rate, workouts, steps, VO2 max, blood oxygen, weight, and any
 other HKSampleType. It answers "how was my sleep", "is my HRV trending up or down", "how
 many workouts did I do this month", and similar questions grounded in the user's own
@@ -13,8 +13,8 @@ historical health data.
 
 It does NOT cover: real-time HealthKit access on-device (it syncs to a database first, so
 there is sync latency), medical diagnosis or treatment advice (health4.ai is not a medical
-device), Android or non-Apple wearables that never write into Apple Health, or any AI
-provider that is not MCP-compatible. It requires the user to run the free iOS app and own the
+device), Android or non-Apple wearables that never write into Apple Health, or a direct MCP connection to
+ChatGPT, because the MCP server runs only on the user's own computer. ChatGPT can read a CSV copy of the Google Sheet. It requires the user to run the free iOS app and own the
 destination: a Google Sheet in their own Google Drive (the easiest option) or their own Supabase project or Netlify site
 (power users). There is no hosted service, no health4.ai account and no login on health4.ai itself.
 
