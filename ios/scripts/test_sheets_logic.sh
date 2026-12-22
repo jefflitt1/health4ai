@@ -182,7 +182,9 @@ mutate "workouts refill never ends"    'progress.workoutsRefill = false' '' sync
 mutate "workouts header not repaired"  'if ids.isEmpty && dates.isEmpty {' 'if false {' sync
 mutate "missing IDs refill the tab"    'if ids.isEmpty && dates.isEmpty {' 'if ids.isEmpty {' sync
 mutate "rows without IDs added twice"  'if !fresh.isEmpty && !withoutID.isEmpty {' 'if false {' sync
-mutate "IDs missing at the bottom"     'filter { $0 >= ids.count || ids[$0].isEmpty }' 'filter { $0 < ids.count && ids[$0].isEmpty }' sync
+mutate "IDs missing at the bottom"     '($0 >= ids.count || UUID(uuidString: ids[$0]) == nil)' '($0 < ids.count && UUID(uuidString: ids[$0]) == nil)' sync
+mutate "notes read as workout IDs"    'UUID(uuidString: ids[$0]) == nil' 'ids[$0].isEmpty' sync
+mutate "typed number read as a date"  'guard (1..<2_958_466).contains(serial) else' 'guard serial.isFinite, serial >= 1 else'
 mutate "stored start time misread"     'return "\(day) \(Int((fraction * 1440).rounded()))"' 'return "\(day) 420"'
 mutate "typed start time unbounded"   '(0..<24).contains(parts[0]), (0..<60).contains(parts[1])' 'true'
 mutate "refill not saved first"        'progress.workoutsRefill = true

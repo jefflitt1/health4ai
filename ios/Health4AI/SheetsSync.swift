@@ -573,8 +573,11 @@ struct SheetsSyncCore {
             try await api.writeRanges(spreadsheetId: id, [("\(tab)!A1:H1", [workoutsHeader])])
         }
         var fresh = rows.filter { !known.contains($0[7]) }
-        // Rows whose ID the person removed are matched by when the workout began.
-        let withoutID = dates.indices.filter { $0 >= ids.count || ids[$0].isEmpty }
+        // Rows whose ID the person removed (their own notes may have moved into the column) are
+        // matched by when the workout began.
+        let withoutID = dates.indices.filter {
+            DateKeys.isKey(dates[$0]) && ($0 >= ids.count || UUID(uuidString: ids[$0]) == nil)
+        }
         if !fresh.isEmpty && !withoutID.isEmpty {
             let starts = try await api.readValueColumn(spreadsheetId: id, range: "\(tab)!B1:B")
             let held = Set(withoutID.filter { $0 < starts.count }.compactMap { WorkoutStart.key(day: dates[$0], start: starts[$0]) })

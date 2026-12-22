@@ -174,6 +174,15 @@ func runServerTests(_ check: (Bool, String) -> Void, calendar greg: Calendar, at
     check(noIDs.dates("Workouts") == ["2026-11-12", "2026-12-17", "2026-12-23"]
           && "\(theirs.cells[0][2])" == "Kind", "server_removed_id_column_no_duplicates")
 
+    // The ID column deleted with their notes to its right, which move into its place.
+    let notes = person()
+    _ = await notes.sync(day1)
+    let noted = notes.google.tab("Workouts")!
+    noted.cells = noted.cells.map { Array($0.prefix(7)) + ["felt good"] }
+    notes.source.workoutDays.append(midnight(1))
+    for d in 1...3 { _ = await notes.sync(plus(d)) }
+    check(notes.dates("Workouts") == ["2026-11-12", "2026-12-17", "2026-12-23"], "server_notes_in_id_column_no_duplicates")
+
     // Only the IDs cleared, heading kept; then one ID at the bottom; with a second workout that day.
     for clearedRows in [1...2, 2...2] {
         let p = person()

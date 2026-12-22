@@ -149,7 +149,7 @@ enum DayKey {
     /// with our "2026-09-28" keys never matches and every sync would append duplicates.
     /// Reading the column UNFORMATTED returns this serial instead, which is locale-proof.
     static func string(fromSheetsSerial serial: Double) -> String? {
-        guard serial.isFinite, serial >= 1 else { return nil }
+        guard (1..<2_958_466).contains(serial) else { return nil }   // through 9999-12-31; a typed 1e300 is no date
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(identifier: "UTC")!
         let epoch = utc.date(from: DateComponents(year: 1899, month: 12, day: 30))!

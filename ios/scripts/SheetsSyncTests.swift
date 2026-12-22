@@ -215,7 +215,7 @@ struct FakeSource: SheetsHistorySource {
     func workoutRows(from: Date, to: Date) async throws -> [[String]] {
         workoutDays.filter { $0 >= from && $0 < to }.map {
             let key = DayKey.string(for: $0, calendar: calendar), hour = calendar.component(.hour, from: $0)
-            return [key, String(format: "%02d:00", 7 + hour), "Running", "30", "", "", "Watch", "id-\(key)" + (hour == 0 ? "" : "-\(hour)")]
+            return [key, String(format: "%02d:00", 7 + hour), "Running", "30", "", "", "Watch", String(format: "00000000-0000-0000-%04d-0000", hour) + key.filter { $0 != "-" }]   // a real ID is a UUID
         }
     }
 }
@@ -230,7 +230,7 @@ func runSyncTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (
     }
     func oldSheet() -> FakeSheet {
         let s = FakeSheet(); s.daily = oldRows
-        s.workouts = [["2026-08-30", "07:00", "HKWorkoutActivityTypeOther", "30", "", "", "Watch", "id-old"]]
+        s.workouts = [["2026-08-30", "07:00", "HKWorkoutActivityTypeOther", "30", "", "", "Watch", "00000000-0000-0000-0000-000000000001"]]
         return s
     }
     func source(_ configure: (inout FakeSource) -> Void = { _ in }) -> FakeSource {
@@ -312,7 +312,7 @@ func runSyncTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (
     check(aged.daily.first?.first == "2016-09-30" && aged.daily.first?.last == "30.0" && aged.daily.last?.first == "2026-12-16"
           && aged.daily.count == 3730, "moved_floor_keeps_oldest_rows")
     check(ok.daily.map { $0[0] } == ok.daily.map { $0[0] }.sorted() && Set(ok.daily.map { $0[0] }).count == ok.daily.count, "rebuild_date_order_no_duplicates")
-    check(ok.workouts.count == 3 && ok.workouts[0][7] == "id-old" && ok.workouts.allSatisfy { !$0[2].hasPrefix("HK") }
+    check(ok.workouts.count == 3 && ok.workouts[0][7] == "00000000-0000-0000-0000-000000000001" && ok.workouts.allSatisfy { !$0[2].hasPrefix("HK") }
           && ok.workouts[0][2] == "Other", "rebuild_merges_workouts_and_tidies_names")
     check(ok.daily.count > 800 && ok.maxRowsPerWrite <= SheetsSyncCore.writeChunkRows && ok.writes >= 5, "rebuild_writes_in_chunks")
     check(r1.progress.historyVersion == HistoryVersion.current && r1.progress.lastWrittenDay == "2026-09-30" && saved.count == 1, "rebuild_saves_progress_once")
@@ -348,7 +348,7 @@ func runSyncTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (
 
     // Workouts unreadable (denied): existing workout history must survive a rebuild.
     let denied = oldSheet()
-    denied.workouts = [["2019-05-01", "07:00", "Running", "30", "", "", "Watch", "id-a"], ["2026-08-30", "07:00", "Cycling", "30", "", "", "Watch", "id-b"]]
+    denied.workouts = [["2019-05-01", "07:00", "Running", "30", "", "", "Watch", "00000000-0000-0000-0000-000000000002"], ["2026-08-30", "07:00", "Cycling", "30", "", "", "Watch", "00000000-0000-0000-0000-000000000003"]]
     let r9 = await drive(denied, source { $0.workoutDays = [] })
     check(r9.error == nil && denied.workouts.count == 2 && r9.progress.historyVersion == HistoryVersion.current, "workouts_denied_keeps_history")
 
