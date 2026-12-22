@@ -20,7 +20,7 @@ This means every approach in this list requires either: (a) an iOS app that read
 
 ## Approach 1: Native AI Connectors (Claude, ChatGPT)
 
-> **Updated December 22, 2026.** An earlier version said Claude's Apple Health access worked on the claude.ai website and was free. [Anthropic's help page](https://support.claude.com/en/articles/11869619-use-claude-with-ios-apps) describes it for the Claude app on iPhone, on paid plans in the US.
+> **Updated December 22, 2026.** An earlier version said Claude's Apple Health access worked on the claude.ai website and was free. [Anthropic's help page](https://support.claude.com/en/articles/11869619-use-claude-with-ios-apps) describes it for the Claude app on iPhone, on Pro, Max or Ultra plans in the US.
 
 Both Anthropic and OpenAI let you connect Apple Health to their own products. Anthropic's launched in January 2026.
 

@@ -11,7 +11,7 @@ draft: false
 
 In a log, the full message often looks like this:
 
-```
+```log
 Error Domain=com.apple.healthkit Code=6 "Protected health data is inaccessible"
 ```
 
