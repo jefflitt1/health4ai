@@ -134,7 +134,9 @@ HEALTHKIT_USER_ID=...           # your Supabase Auth user's UID (see mcp-server/
 **6. Add it to your AI client.** Replace the path and both `env` values with your own; they override the ones in `.env`.
 
 <details>
-<summary><strong>Claude Code / Claude Desktop</strong></summary>
+<summary><strong>Claude Desktop</strong></summary>
+
+Add to `claude_desktop_config.json`:
 
 ```json
 {
@@ -153,9 +155,24 @@ HEALTHKIT_USER_ID=...           # your Supabase Auth user's UID (see mcp-server/
 </details>
 
 <details>
+<summary><strong>Claude Code</strong></summary>
+
+Add it at user scope, so your database password stays out of project files:
+
+```bash
+claude mcp add --scope user health4ai \
+  -e DATABASE_URL='postgresql://...' \
+  -e HEALTHKIT_USER_ID='<your auth user UID>' \
+  -- python /path/to/health4ai/mcp-server/main.py
+```
+
+The command, including the password, may stay in your shell history. Clear it after.
+</details>
+
+<details>
 <summary><strong>Cursor</strong></summary>
 
-Same block → `~/.cursor/mcp.json`
+Same block as Claude Desktop → `~/.cursor/mcp.json`
 </details>
 
 <details>
