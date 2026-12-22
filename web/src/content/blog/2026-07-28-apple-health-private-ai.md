@@ -18,7 +18,7 @@ health4ai is two components:
 
 **1. An iOS app** that reads from HealthKit on your iPhone and writes to a Supabase project you own. The app signs in with Supabase Auth and sends data over TLS to an Edge Function in your project. If you don't want a database, it can write to a Google Sheet in your own Drive instead. There is no health4ai server that receives your data.
 
-**2. An MCP server** that runs as a local process on your Mac. It connects to your Postgres database and exposes your health data as tool calls for Claude Code, Cursor, or any MCP-compatible client. Again: no health4ai server. The MCP server talks directly to your database.
+**2. An MCP server** that runs as a local process on your Mac. It connects to your Postgres database and exposes your health data as tool calls for Claude Code, Cursor, or any client that can run a local MCP server. Again: no health4ai server. The MCP server talks directly to your database.
 
 The flow is:
 

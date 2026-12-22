@@ -7,6 +7,8 @@ tags: ["claude-desktop", "healthkit", "apple-health", "mcp", "setup", "tutorial"
 draft: false
 ---
 
+> **Updated December 22, 2026.** An earlier version of this post said Claude Code reads Claude Desktop's config file. It does not. Each app needs its own setup, shown below.
+
 Claude Desktop is the macOS and Windows desktop application for Claude. It supports MCP servers using the same protocol as Claude Code, with a slightly different configuration file location. If Claude Desktop is your primary Claude client, here's the specific setup path.
 
 ## Claude Desktop vs Claude Code
@@ -92,12 +94,16 @@ One practical note: Claude Desktop doesn't have a `/mcp` command like Claude Cod
 
 ## Running Both Claude Desktop and Claude Code
 
-If you use both, configure the same MCP server block in both config files:
+If you use both, set up health4ai in each one. Claude Desktop uses the config file above. For Claude Code, run this in a terminal:
 
-- Claude Desktop: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- Claude Code: `~/Library/Application Support/Claude/claude_desktop_config.json` (same file — Claude Code reads the same config)
+```bash
+claude mcp add --scope user health4ai \
+  -e DATABASE_URL='postgresql://...' \
+  -e HEALTHKIT_USER_ID='<your auth user UID>' \
+  -- python /path/to/health4ai/mcp-server/main.py
+```
 
-Wait — Claude Code also reads `claude_desktop_config.json`. So configuring health4ai once in that file makes it available in both Claude Desktop and Claude Code. No duplicate configuration needed.
+User scope makes the server available in all your projects and keeps your database password out of project files.
 
 The MCP server process is spawned separately by each client when they launch, so both can be running simultaneously without conflicts.
 

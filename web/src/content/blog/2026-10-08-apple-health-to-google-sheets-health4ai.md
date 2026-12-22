@@ -50,7 +50,7 @@ Download the sheet as a CSV (File, Download, CSV in Google Sheets), or share the
 
 Be a little skeptical of the answers. A language model reading a table can miscalculate, so ask it to show the rows it used, and spot check a few. This is data exploration, not medical advice, and nothing here replaces talking to a clinician about your health.
 
-If you would rather have an AI query live data directly, the database destination supports MCP clients. The [setup page](/setup/) covers it.
+If you would rather have an AI query live data directly, the database destination works with clients that can run a local MCP server. The [setup page](/setup/) covers it.
 
 ### 2. Chart a trend
 
