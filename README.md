@@ -28,12 +28,6 @@
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
-<p align="center">
-  <img src="docs/images/app-home.png" alt="health4ai Home screen: sync status Active, and a Google Sheet that is up to date with an Open my sheet button" width="260" />
-  &nbsp;&nbsp;
-  <img src="docs/images/app-connection.png" alt="health4ai Connection screen: choose Google Sheet, Your database or Netlify, with Google connected" width="260" />
-</p>
-
 ---
 
 ## What it does
@@ -197,7 +191,7 @@ The model runs on your hardware and the MCP server runs locally; your health dat
 | `get_workout_details` | Optional, off by default: heart rate, running dynamics and steps for one exported workout |
 | `get_workout_routes` | Optional, off by default: GPS route and splits for one exported workout |
 
-The two optional tools need extra setup. See [how to turn them on](docs/workout-detail-deployment.md).
+The two optional tools need extra setup. See the [technical deployment notes](docs/workout-detail-deployment.md), written before the feature shipped in 1.0.8.
 
 ### If a metric is empty, read `data_status` before believing it
 
