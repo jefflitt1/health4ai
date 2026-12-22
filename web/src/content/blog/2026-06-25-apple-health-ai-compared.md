@@ -88,8 +88,6 @@ The first import covers the last year. You can choose **Everything** in the app 
 
 ## Summary Table
 
-On a phone, swipe the table sideways to see every column.
-
 | Solution | Remote Access | MCP Server | Price |
 |---|---|---|---|
 | Claude's iPhone app | In-app only | No | Pro, Max or Ultra plan (US) |
