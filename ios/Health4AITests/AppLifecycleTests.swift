@@ -239,3 +239,62 @@ final class AppLifecycleTests: XCTestCase {
         #endif
     }
 }
+
+/// What the Google Sheets pass saves between runs (the pass itself: ios/scripts/test_sheets_logic.sh).
+final class SheetsSavedStateTests: XCTestCase {
+    private let key = "hkb.sheetsDestination"
+    private var before: Data?
+    override func setUp() { before = UserDefaults.standard.data(forKey: key) }
+    override func tearDown() {
+        SheetsDestinationState.clear()
+        if let before { UserDefaults.standard.set(before, forKey: key) }
+    }
+    private func state() -> SheetsDestinationState {
+        SheetsDestinationState(spreadsheetId: "s", spreadsheetURL: "u", units: SheetUnits(miles: false, pounds: false), lastWrittenDay: "2026-12-21", historyVersion: 5)
+    }
+
+    func testStateSavedBy1011StillLoads() throws {
+        // Written out by hand, so renaming a saved field fails here.
+        let saved = """
+        {"spreadsheetId":"s","spreadsheetURL":"u","units":{"miles":true,"pounds":true},"lastWrittenDay":"2026-12-21",
+         "historyVersion":5,"nutritionEnabled":true,"nutritionReserved":true,"accessLimitDay":"2026-01-01",
+         "sleepStagesThrough":"2026-12-20","unreadDays":["2026-12-19"]}
+        """
+        UserDefaults.standard.set(Data(saved.utf8), forKey: key)
+        let loaded = try XCTUnwrap(SheetsDestinationState.load())
+        XCTAssertEqual(loaded.lastWrittenDay, "2026-12-21")
+        XCTAssertEqual(loaded.historyVersion, 5)
+        XCTAssertEqual(loaded.units, SheetUnits(miles: true, pounds: true))
+        XCTAssertEqual(loaded.nutritionEnabled, true)
+        XCTAssertEqual(loaded.nutritionReserved, true)
+        XCTAssertEqual(loaded.accessLimitDay, "2026-01-01")
+        XCTAssertEqual(loaded.sleepStagesThrough, "2026-12-20")
+        XCTAssertEqual(loaded.unreadDays, ["2026-12-19"])
+        XCTAssertFalse(loaded.progress.workoutsRefill)
+        XCTAssertNil(loaded.gregorianDates)
+    }
+
+    func testProgressSurvivesARestart() throws {
+        var saved = state(), progress = state().progress
+        progress.lastWrittenDay = "2026-12-22"; progress.workoutsRefill = true
+        progress.unreadDays = ["2026-12-20"]; progress.sleepStagesThrough = "2026-12-21"
+        saved.record(progress)
+        saved.save()
+        let loaded = try XCTUnwrap(SheetsDestinationState.load())
+        XCTAssertEqual(loaded.progress.lastWrittenDay, "2026-12-22")
+        XCTAssertEqual(loaded.progress.unreadDays, ["2026-12-20"])
+        XCTAssertEqual(loaded.progress.sleepStagesThrough, "2026-12-21")
+        XCTAssertTrue(loaded.progress.workoutsRefill)
+        XCTAssertEqual(loaded.gregorianDates, true)
+    }
+
+    func testNewSheetKeepsTheFoodChoiceAndDisconnectDoesNot() {
+        var saved = state(); saved.nutritionEnabled = true; saved.save()
+        SheetsDestinationState.clearForNewSheet()   // the pass finds the sheet gone
+        SheetsDestinationState.clearForNewSheet()   // then the person taps Create a new sheet
+        XCTAssertNil(SheetsDestinationState.load())
+        XCTAssertTrue(SheetsDestinationState.keepsNutrition)
+        SheetsDestinationState.clear()
+        XCTAssertFalse(SheetsDestinationState.keepsNutrition)
+    }
+}

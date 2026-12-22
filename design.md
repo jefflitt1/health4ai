@@ -50,7 +50,8 @@ and increased-contrast for free.
 card's icon and border read from it; its title and caption stay `.primary` and `.secondary`
 (rule 1 above). Precedence, highest first: syncing → error → **connected, deferred Health data** → **Sheets needs attention** →
 **partial data** → **server update needed** → **background sync unavailable** → connection
-health. Sheets needs attention (Google access removed, sheet missing, no Health data readable)
+health. Sheets needs attention (Google access removed, sheet missing, Daily tab renamed or
+missing, nutrition columns moved, dates in the wrong calendar, no Health data readable)
 is a problem only the person can fix. It is never also recorded as `syncError`. The status card
 shows only the headline "Needs attention" with an orange icon and border, and the Google Sheet
 card owns the message and the one action that resolves it. Partial data,

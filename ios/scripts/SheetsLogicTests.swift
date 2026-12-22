@@ -85,7 +85,8 @@ check(dup.updates.map(\.row) == [2], "upsert_first_duplicate_wins")
 // Sheets date serials (read UNFORMATTED so a locale's "9/28/2026" never breaks matching).
 check(DayKey.string(fromSheetsSerial: 46293) == "2026-09-28", "serial_to_daykey")
 check(DayKey.string(fromSheetsSerial: 46293.75) == "2026-09-28", "serial_fraction_ignored")
-check(DayKey.string(fromSheetsSerial: 0) == nil && DayKey.string(fromSheetsSerial: .nan) == nil, "serial_invalid")
+check([0, -1, .nan, .infinity, 2_958_466, 1e19, 1e300].allSatisfy { DayKey.string(fromSheetsSerial: $0) == nil }
+      && DayKey.string(fromSheetsSerial: 2_958_465) == "9999-12-31", "serial_invalid")
 
 // Formula injection: outside text never becomes a live formula.
 check(SheetCell.text("=IMPORTXML(\"http://x\",\"//a\")") == "'=IMPORTXML(\"http://x\",\"//a\")", "text_neutralizes_equals")
@@ -260,6 +261,7 @@ check(SheetCell.isPlainDecimal("12345") && SheetCell.isPlainDecimal("-3.50") && 
       && !SheetCell.isPlainDecimal("1.2.3") && !SheetCell.isPlainDecimal("٣"), "plain_decimal_shape")
 
 await runSyncTests(check, calendar: ny, at: at)
+await runServerTests(check, calendar: ny, at: at)
 
 // Column A of the Daily tab: only real yyyy-MM-dd keys count, and only from 2000 on.
 check(DateKeys.isKey("2026-09-30") && !DateKeys.isKey("1/5/2020") && !DateKeys.isKey("2019") && !DateKeys.isKey("2026-13-01") && !DateKeys.isKey("my notes"), "datekey_shape")
