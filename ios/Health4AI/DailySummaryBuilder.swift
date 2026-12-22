@@ -132,7 +132,7 @@ final class DailySummaryBuilder {
     private let store: HKHealthStore
     private let calendar: Calendar
 
-    init(store: HKHealthStore, calendar: Calendar = .current) {
+    init(store: HKHealthStore, calendar: Calendar = DayKey.sheetCalendar) {
         self.store = store
         self.calendar = calendar
     }

@@ -14,8 +14,8 @@ struct SheetsDestinationState: Codable, Equatable {
     var spreadsheetId: String
     var spreadsheetURL: String
     var units: SheetUnits
-    /// Last day fully written to the Daily tab. The next pass rebuilds from two days before
-    /// it, because a Watch or ring often syncs yesterday's data into Health hours late.
+    /// Last day fully written to the Daily tab. The next pass re-reads from a week before
+    /// it (SheetsSyncCore.overlapDays), because a Watch or ring can reach Health days late.
     var lastWrittenDay: String?
     /// `HistoryVersion.current` once a full-history sweep of both tabs has started on this
     /// sheet. nil on a sheet from builds 54-55, which `HistoryVersion.needsRebuild` rebuilds.
@@ -30,8 +30,13 @@ struct SheetsDestinationState: Codable, Equatable {
     var sleepStagesThrough: String?
     /// Day keys with Daily cells HealthKit refused to read (SheetsProgress.unreadDays).
     var unreadDays: [String]?
+    /// The Workouts tab is being filled again (SheetsProgress.workoutsRefill).
+    var workoutsRefill: Bool?
+    /// A 1.0.12 or later pass has written to this sheet, so its dates are Gregorian.
+    var gregorianDates: Bool?
 
     private static let key = "hkb.sheetsDestination"
+    private static let keepNutritionKey = "hkb.sheetsKeepNutrition"
 
     static func load() -> SheetsDestinationState? {
         guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
@@ -42,7 +47,35 @@ struct SheetsDestinationState: Codable, Equatable {
         UserDefaults.standard.set(try? JSONEncoder().encode(self), forKey: Self.key)
     }
 
-    static func clear() { UserDefaults.standard.removeObject(forKey: key) }
+    static func clear() {
+        UserDefaults.standard.removeObject(forKey: key)
+        UserDefaults.standard.removeObject(forKey: keepNutritionKey)
+    }
+
+    /// Forgets the sheet so the next pass makes a new one, which keeps the choice to save food.
+    static func clearForNewSheet() {
+        let nutrition = load().map { $0.nutritionEnabled == true } ?? keepsNutrition   // already forgotten: keep the answer
+        clear()
+        if nutrition { UserDefaults.standard.set(true, forKey: keepNutritionKey) }
+    }
+    static var keepsNutrition: Bool { UserDefaults.standard.bool(forKey: keepNutritionKey) }
+
+    var progress: SheetsProgress {
+        SheetsProgress(lastWrittenDay: lastWrittenDay, historyVersion: historyVersion, rebuildNotBefore: rebuildNotBefore,
+                       sleepStagesThrough: sleepStagesThrough, unreadDays: unreadDays ?? [],
+                       workoutsRefill: workoutsRefill == true)
+    }
+
+    mutating func record(_ saved: SheetsProgress) {
+        lastWrittenDay = saved.lastWrittenDay
+        historyVersion = saved.historyVersion
+        if saved.historyVersion == HistoryVersion.current { nutritionReserved = true }
+        rebuildNotBefore = saved.rebuildNotBefore
+        sleepStagesThrough = saved.sleepStagesThrough
+        unreadDays = saved.unreadDays.isEmpty ? nil : saved.unreadDays
+        workoutsRefill = saved.workoutsRefill ? true : nil
+        gregorianDates = true
+    }
 }
 
 /// What the person chose to save ("What to save" on the Connection tab). Kept apart from
@@ -81,6 +114,10 @@ enum SheetsAttention: Equatable {
     /// The sheet was deleted or is out of reach. The fix makes a new one.
     case sheetMissing
     case columnsChanged
+    /// Fixed by the person renaming the tab back, so its action only checks again.
+    case dailyRenamed(String)
+    case dailyMissing
+    case wrongCalendar
     /// A first sync found nothing: almost always Health read access.
     case healthAccess
     /// iOS has not been asked for every type the sheet reads. The fix shows the Health prompt.
@@ -91,6 +128,9 @@ enum SheetsAttention: Equatable {
         case .reconnectGoogle: return "Google access was removed or expired. Reconnect Google to keep your sheet updated."
         case .sheetMissing: return "Your health4ai sheet was deleted or moved. Create a new one to keep saving your data."
         case .columnsChanged: return SheetsError.columnsChanged.localizedDescription
+        case .dailyRenamed(let name): return SheetsError.dailyRenamed(to: name).localizedDescription
+        case .dailyMissing: return SheetsError.dailyMissing.localizedDescription
+        case .wrongCalendar: return SheetsError.wrongCalendar.localizedDescription
         case .healthAccess: return "No health data found. In the Health app, tap your profile picture, then Apps > health4ai, and turn on the data you want saved. Then check again."
         case .healthPermission: return "Your sheet now includes Health data health4ai cannot read yet. Allow access to keep your sheet updated."
         }
@@ -99,8 +139,8 @@ enum SheetsAttention: Equatable {
     var actionTitle: String {
         switch self {
         case .reconnectGoogle: return "Reconnect Google"
-        case .sheetMissing, .columnsChanged: return "Create a new sheet"
-        case .healthAccess: return "Check again"
+        case .sheetMissing, .columnsChanged, .dailyMissing, .wrongCalendar: return "Create a new sheet"
+        case .healthAccess, .dailyRenamed: return "Check again"
         case .healthPermission: return "Allow Health access"
         }
     }
@@ -110,6 +150,9 @@ enum SheetsAttention: Equatable {
         case GoogleAuthError.accessRevoked, GoogleAuthError.notSignedIn: return .reconnectGoogle
         case SheetsError.spreadsheetMissing: return .sheetMissing
         case SheetsError.columnsChanged: return .columnsChanged
+        case SheetsError.dailyRenamed(let name): return .dailyRenamed(name)
+        case SheetsError.dailyMissing: return .dailyMissing
+        case SheetsError.wrongCalendar: return .wrongCalendar
         case SheetsError.noHealthData: return .healthAccess
         case SheetsError.healthNotAsked: return .healthPermission
         default: return nil
@@ -128,7 +171,7 @@ final class SheetsSink: @unchecked Sendable {
     private let store: HKHealthStore
     private let calendar: Calendar
 
-    init(store: HKHealthStore, client: SheetsClient = .shared, calendar: Calendar = .current) {
+    init(store: HKHealthStore, client: SheetsClient = .shared, calendar: Calendar = DayKey.sheetCalendar) {
         self.store = store
         self.client = client
         self.calendar = calendar
@@ -178,6 +221,7 @@ final class SheetsSink: @unchecked Sendable {
         core.rebuildExtras = [("\(SheetLayout.aboutTab)!A1:B\(about.count)", about)]
         // Only the food headings (Q to U): older sheets have the rest, perhaps renamed.
         core.addedHeader = [("\(SheetLayout.dailyTab)!Q1:U1", [Array(SheetLayout.dailyHeader(state.units)[16...])])]
+        core.workoutsHeader = SheetLayout.workoutsHeader(state.units)
         let choices = SheetsSaveChoices.load()
         core.saveNutrition = state.nutritionEnabled == true
         core.previouslyReserved = state.nutritionReserved == true
@@ -188,10 +232,8 @@ final class SheetsSink: @unchecked Sendable {
             let c = SheetsSaveChoices.load()
             return SaveChoiceFlags(workouts: c.workouts, sleepStages: c.sleepStages, workoutsCatchUp: c.workoutsCatchUp)
         }
-        var progress = SheetsProgress(lastWrittenDay: state.lastWrittenDay, historyVersion: state.historyVersion,
-                                      rebuildNotBefore: state.rebuildNotBefore,
-                                      sleepStagesThrough: state.sleepStagesThrough,
-                                      unreadDays: state.unreadDays ?? [])
+        core.phoneCalendar = state.gregorianDates == true ? nil : .current
+        var progress = state.progress
         Self.logger.info("pass start lastWrittenDay \(progress.lastWrittenDay ?? "nil", privacy: .public) rebuildAllowed \(allowRebuild, privacy: .public)")
         let rebuildDue = allowRebuild && HistoryVersion.needsRebuild(lastWrittenDay: progress.lastWrittenDay,
                                                                      historyVersion: progress.historyVersion)
@@ -201,15 +243,10 @@ final class SheetsSink: @unchecked Sendable {
         do {
             let result = try await core.run(spreadsheetId: state.spreadsheetId, progress: &progress,
                                       allowRebuild: allowRebuild, now: now) { saved in
-                state.lastWrittenDay = saved.lastWrittenDay
-                state.historyVersion = saved.historyVersion
-                if saved.historyVersion == HistoryVersion.current { state.nutritionReserved = true }
-                state.rebuildNotBefore = saved.rebuildNotBefore
-                state.sleepStagesThrough = saved.sleepStagesThrough
                 // Replaced the moment the refused days are filled, not at the end of the pass:
                 // a later step (workouts, sleep stages) that throws would leave the old notice.
                 if state.unreadDays != nil && saved.unreadDays.isEmpty { HistoryFound.recordOutcome(Self.unreadFilled) }
-                state.unreadDays = saved.unreadDays.isEmpty ? nil : saved.unreadDays
+                state.record(saved)
                 state.save()
                 Self.logger.info("progress saved through \(saved.lastWrittenDay ?? "", privacy: .private)")
             }
@@ -245,7 +282,7 @@ final class SheetsSink: @unchecked Sendable {
         } catch SheetsError.spreadsheetMissing {
             // Forget the dead sheet; Home offers "Create a new sheet". Not recreated silently:
             // someone who deleted it on purpose should not find a new one appear.
-            SheetsDestinationState.clear()
+            SheetsDestinationState.clearForNewSheet()
             throw SheetsError.spreadsheetMissing
         } catch let error where progress.rebuildFailed {
             HistoryFound.recordOutcome("Rebuild failed: \(error.localizedDescription) Retry after \(Self.shortTime(progress.rebuildNotBefore)).")
@@ -271,7 +308,8 @@ final class SheetsSink: @unchecked Sendable {
         ])
         let state = SheetsDestinationState(spreadsheetId: created.spreadsheetId,
                                            spreadsheetURL: created.spreadsheetUrl,
-                                           units: units, lastWrittenDay: nil, historyVersion: nil)
+                                           units: units, lastWrittenDay: nil, historyVersion: nil,
+                                           nutritionEnabled: SheetsDestinationState.keepsNutrition ? true : nil)
         state.save()
         Self.logger.info("Created health4ai sheet")
         return state

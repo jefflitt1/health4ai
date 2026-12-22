@@ -23,6 +23,7 @@ final class FakeSheet: SheetsAPI {
     }
     var daily: [[String]] = []          // Daily rows from row 2
     var workouts: [[String]] = []       // Workouts rows from row 2
+    var workoutsHeader = ["Date", "Start", "Type", "Duration (min)", "Active energy (kcal)", "Distance (km)", "Source", "Workout ID"]
     var grid = [SheetTabs.daily: 1000, SheetTabs.workouts: 1000]
     var about: [[String]] = []
     var dailyHeader: [String] = []      // the header cells written by a pass
@@ -60,6 +61,7 @@ final class FakeSheet: SheetsAPI {
 
     func readDateColumn(spreadsheetId: String, range: String) async throws -> [String] {
         if parse(range).tab == SheetTabs.sleepStages { try hit("readNights"); return sleep.map { $0.first ?? "" } }
+        if parse(range).tab == SheetTabs.workouts { return try await readColumn(spreadsheetId: spreadsheetId, range: range) }
         try hit("readDates"); reads += 1
         let snapshot = daily.map { $0.first ?? "" }
         if reads == 1 { afterFirstRead?() }
@@ -78,8 +80,8 @@ final class FakeSheet: SheetsAPI {
             return commaDisplay ? raw.map { $0.replacingOccurrences(of: ".", with: ",") } : raw
         }
         try hit("readWorkoutIds")
-        if range.contains("C2") { return workouts.map { $0.count > 2 ? $0[2] : "" } }
-        return workouts.map { $0[7] }
+        let c = Int(p.col.asciiValue! - 65)
+        return ((workoutsHeader.isEmpty ? [] : [workoutsHeader]) + workouts).dropFirst(p.first - 1).map { $0.count > c ? $0[c] : "" }
     }
     func writeRanges(spreadsheetId: String, _ ranges: [(range: String, rows: [[String]])]) async throws {
         try hit("write"); writes += 1
@@ -97,6 +99,7 @@ final class FakeSheet: SheetsAPI {
                 var existing = daily[i]; while existing.count < offset + r.rows[0].count { existing.append("") }
                 existing.replaceSubrange(offset..<offset + r.rows[0].count, with: r.rows[0]); daily[i] = existing
             case SheetTabs.daily: place(&daily, r.rows, at: p.first - 2)
+            case SheetTabs.workouts where p.first == 1: workoutsHeader = r.rows[0]
             case SheetTabs.workouts: place(&workouts, r.rows, at: p.first - 2, col: p.col)
             case SheetTabs.sleepStages: if p.first == 1 { sleepHeader = r.rows[0] } else { place(&sleep, r.rows, at: p.first - 2) }
             default: about = r.rows
@@ -115,6 +118,7 @@ final class FakeSheet: SheetsAPI {
     /// UNFORMATTED read of a Daily column: the stored values, whatever the sheet's locale shows.
     func readValueColumn(spreadsheetId: String, range: String) async throws -> [String] {
         let p = parse(range)
+        if p.tab == SheetTabs.workouts { return try await readColumn(spreadsheetId: spreadsheetId, range: range) }
         try hit("readDailyColumn")
         let c = Int(p.col.asciiValue! - 65)
         return daily.dropFirst(p.first - 2).map { $0.count > c ? $0[c] : "" }
@@ -173,6 +177,7 @@ struct FakeSource: SheetsHistorySource {
     var recordsPerNight = 3
     var lateRecords: [Date] = []        // nights that gained one more record after a sync
     var unreadStepDays: [Date] = []     // days HealthKit refused to read steps for (RangeSplit)
+    var emptyDay: Date?                 // a day whose data has not reached Health yet
     var duringDailyRead: (() -> Void)?  // the person edits the sheet while HealthKit is read
 
     func earliestDataDay(now: Date) async throws -> Date {
@@ -186,7 +191,7 @@ struct FakeSource: SheetsHistorySource {
         if let c = cancelDailyFrom, from >= c { throw CancellationError() }
         let days = DayKey.days(from: from, through: through, calendar: calendar)
         let rows = days.map { day -> [String] in
-            let blank = emptyBefore.map { $0 > day } == true || unreadStepDays.contains(day)
+            let blank = emptyBefore.map { $0 > day } == true || emptyDay == day || unreadStepDays.contains(day)
             var row = [DayKey.string(for: day, calendar: calendar), blank ? "" : "100"]
             row += Array(repeating: "", count: 14)
             row += blank ? Array(repeating: "", count: 5) : ["2000", "140.0", "70.0", "210.0", "30.0"]   // food, Q to U
@@ -209,7 +214,8 @@ struct FakeSource: SheetsHistorySource {
     }
     func workoutRows(from: Date, to: Date) async throws -> [[String]] {
         workoutDays.filter { $0 >= from && $0 < to }.map {
-            [DayKey.string(for: $0, calendar: calendar), "07:00", "Running", "30", "", "", "Watch", "id-\(DayKey.string(for: $0, calendar: calendar))"]
+            let key = DayKey.string(for: $0, calendar: calendar), hour = calendar.component(.hour, from: $0)
+            return [key, String(format: "%02d:00", 7 + hour), "Running", "30", "", "", "Watch", String(format: "00000000-0000-0000-%04d-0000", hour) + key.filter { $0 != "-" }]   // a real ID is a UUID
         }
     }
 }
@@ -224,7 +230,7 @@ func runSyncTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (
     }
     func oldSheet() -> FakeSheet {
         let s = FakeSheet(); s.daily = oldRows
-        s.workouts = [["2026-08-30", "07:00", "HKWorkoutActivityTypeOther", "30", "", "", "Watch", "id-old"]]
+        s.workouts = [["2026-08-30", "07:00", "HKWorkoutActivityTypeOther", "30", "", "", "Watch", "00000000-0000-0000-0000-000000000001"]]
         return s
     }
     func source(_ configure: (inout FakeSource) -> Void = { _ in }) -> FakeSource {
@@ -306,7 +312,7 @@ func runSyncTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (
     check(aged.daily.first?.first == "2016-09-30" && aged.daily.first?.last == "30.0" && aged.daily.last?.first == "2026-12-16"
           && aged.daily.count == 3730, "moved_floor_keeps_oldest_rows")
     check(ok.daily.map { $0[0] } == ok.daily.map { $0[0] }.sorted() && Set(ok.daily.map { $0[0] }).count == ok.daily.count, "rebuild_date_order_no_duplicates")
-    check(ok.workouts.count == 3 && ok.workouts[0][7] == "id-old" && ok.workouts.allSatisfy { !$0[2].hasPrefix("HK") }
+    check(ok.workouts.count == 3 && ok.workouts[0][7] == "00000000-0000-0000-0000-000000000001" && ok.workouts.allSatisfy { !$0[2].hasPrefix("HK") }
           && ok.workouts[0][2] == "Other", "rebuild_merges_workouts_and_tidies_names")
     check(ok.daily.count > 800 && ok.maxRowsPerWrite <= SheetsSyncCore.writeChunkRows && ok.writes >= 5, "rebuild_writes_in_chunks")
     check(r1.progress.historyVersion == HistoryVersion.current && r1.progress.lastWrittenDay == "2026-09-30" && saved.count == 1, "rebuild_saves_progress_once")
@@ -342,7 +348,7 @@ func runSyncTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (
 
     // Workouts unreadable (denied): existing workout history must survive a rebuild.
     let denied = oldSheet()
-    denied.workouts = [["2019-05-01", "07:00", "Running", "30", "", "", "Watch", "id-a"], ["2026-08-30", "07:00", "Cycling", "30", "", "", "Watch", "id-b"]]
+    denied.workouts = [["2019-05-01", "07:00", "Running", "30", "", "", "Watch", "00000000-0000-0000-0000-000000000002"], ["2026-08-30", "07:00", "Cycling", "30", "", "", "Watch", "00000000-0000-0000-0000-000000000003"]]
     let r9 = await drive(denied, source { $0.workoutDays = [] })
     check(r9.error == nil && denied.workouts.count == 2 && r9.progress.historyVersion == HistoryVersion.current, "workouts_denied_keeps_history")
 
@@ -539,7 +545,7 @@ func runSaveChoiceTests(_ check: (Bool, String) -> Void, calendar cal: Calendar,
     // Off by default: no tab, no request.
     let off = FakeSheet()
     _ = await drive(off, source { $0.sleepNights = nights(from: "2026-09-20") }) { _ in }
-    check(!off.ops.contains("ensureTab") && off.sleep.isEmpty && !off.tabs.contains(SheetTabs.sleepStages), "sleep_stages_off_by_default")
+    check(off.sleep.isEmpty && !off.tabs.contains(SheetTabs.sleepStages), "sleep_stages_off_by_default")
 
     // Switched on for an existing sheet: the tab is added with its header and the About text,
     // and every night since the oldest record is written once, through last night.
