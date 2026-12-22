@@ -55,7 +55,7 @@ Projects like [neiltron/apple-health-mcp](https://github.com/neiltron/apple-heal
 
 **Choose this when:** you want to prove Claude can reason over HealthKit *at all*, you accept re-exporting when you want newer data, and you do not need continuous observer-based sync.
 
-**Trade-offs:** the export is a snapshot. There is no `HKObserverQuery` keeping a database warm overnight. health4.ai deliberately does **not** ship an npx package yet — install it with `pip install health4ai` and use the command `health4ai` ([config example](https://github.com/jefflitt1/health4ai/tree/main/mcp-server)), or clone the repo and run the Python MCP server (see [/setup](/setup/)).
+**Trade-offs:** the export is a snapshot. There is no `HKObserverQuery` keeping a database warm overnight. health4.ai deliberately does **not** ship an npx package yet — install it with `pip install "git+https://github.com/jefflitt1/health4ai#subdirectory=mcp-server"` and use the command `health4ai` ([config example](https://github.com/jefflitt1/health4ai/tree/main/mcp-server)), or clone the repo and run the Python MCP server (see [/setup](/setup/)).
 
 ## Path C — Own Postgres + local MCP (the health4.ai wedge)
 
@@ -74,7 +74,7 @@ The iOS app registers HealthKit observers, authenticates to *your* Supabase proj
 **Honest constraints (read these before you install):**
 
 - health4ai is **live on the App Store**: [download it here](https://apps.apple.com/app/health4ai/id6783074944)
-- There is **no npx one-liner**: the MCP server installs with `pip install health4ai` (Python 3.11+)
+- There is **no npx one-liner**: the MCP server installs with `pip install "git+https://github.com/jefflitt1/health4ai#subdirectory=mcp-server"` (Python 3.11+)
 - Backend for the iOS app is **Supabase you own** (Auth + Edge Functions). Plain Neon/local Docker alone cannot receive app writes — details in [docs](/docs/) and the Neon clarification post
 
 If the own-DB path is what you want, the companion post [Apple Health → Postgres](/blog/apple-health-postgres/) goes deeper on schema, RLS, and why Postgres is the wedge — not just "another sync app."

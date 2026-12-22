@@ -75,7 +75,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "health4ai",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "transport": {
         "type": "stdio"
       },
