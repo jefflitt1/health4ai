@@ -33,9 +33,9 @@ Use these five filters before you install anything:
 | Remote reach | Claude Code on a laptop away from home Wi‑Fi cannot reach an MCP server on your phone |
 | History depth | Multi-year trends need a durable store, not a one-shot export |
 | Ownership | Health data in *your* Postgres vs a vendor cloud vs a flat file on disk |
-| Client surface | Claude.ai web connector ≠ Claude Code / Cursor MCP |
+| Client surface | Claude's iPhone app ≠ Claude Code / Cursor MCP |
 
-If your goal is "chat about health inside Claude.ai on iPhone," Anthropic's native connector may be enough — and it is a different product surface than *apple health claude code* workflows. Developers who live in the terminal almost always need MCP against data they can reach from the machine running the agent.
+If your goal is "chat about health inside the Claude app on iPhone," Anthropic's native connector may be enough — and it is a different product surface than *apple health claude code* workflows. Developers who live in the terminal almost always need MCP against data they can reach from the machine running the agent.
 
 Also separate **ChatGPT Health** from MCP. ChatGPT Health is a cloud product surface inside ChatGPT. It is not a drop-in replacement for a local MCP server you point Claude Code or Cursor at. If your workflow is agent tooling, you still need a connector that speaks MCP.
 
@@ -100,8 +100,8 @@ A useful mental model: MCP tools return structured JSON; Claude's job is interpr
 |---------------|-----------------|
 | apple health mcp | Read this guide, then [/compare](/compare/) |
 | apple health mcp server | Own-DB if you need remote agents; HAE if a local server is fine |
-| apple health claude | Confirm Desktop vs Claude.ai web vs Claude Code |
-| apple health claude code | Own-DB or export+npx; native web connector will not help |
+| apple health claude | Confirm Claude's iPhone app vs Desktop vs Claude Code |
+| apple health claude code | Own-DB or export+npx; the Claude app's own Health access will not help |
 
 If you already read our earlier pillar [Apple Health MCP Server: Connecting HealthKit to Claude Code](/blog/apple-health-mcp-server/), treat that piece as the architecture deep dive and this one as the 2026 decision tree — same product family, different question.
 

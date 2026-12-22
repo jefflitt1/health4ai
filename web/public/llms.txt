@@ -49,9 +49,9 @@ Apple has no server-side HealthKit API. Every sync has to start from an app on t
 Health Auto Export: closed-source app. US App Store prices checked 2026-12-20: free tier with widgets and charts; Basic $2.99 once, adds manual export; Premium $1.99 a month, $6.99 a year or $24.99 for life, adds automatic export. Destinations include Google Drive, Dropbox, iCloud Drive and REST APIs. Its MCP server uses HTTP, with HTTPS optional. On the iPhone it needs the app open, the phone unlocked and the client on the same local network; on a Mac it serves synced data to apps on the same Mac.
 health4.ai: Free download, open source, works from any network. Sign in with Google for a Sheet in your own Drive, or set up your own Supabase project or Netlify site once for the database option.
 
-## vs. claude.ai native Apple Health connector
+## vs. Apple Health in the Claude app
 
-Anthropic's native connector only works on claude.ai web. It does not work with Claude Code CLI, the Anthropic API, Cursor, or any programmatic agent. health4.ai fills that gap.
+Anthropic documents Claude's Apple Health access for its iOS app: beta, read only, Pro, Max or Ultra plan, US only (checked 2026-12-22). It is not an MCP server, so Claude Code CLI, the Anthropic API, Cursor and other programmatic agents can't connect to it. health4.ai fills that gap.
 
 ## Compatibility
 
