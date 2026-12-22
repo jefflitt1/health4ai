@@ -88,7 +88,7 @@ Export-file MCP servers are excellent for demos. You leave Apple's export UI wit
 
 They are a weak fit when you want continuous HealthKit observer sync into **apple health postgres**. You re-export whenever freshness matters; there is no always-on warehouse unless you build one yourself.
 
-health4.ai does not publish an npx package yet; the supported MCP install is `pip install health4ai` ([config example](https://github.com/jefflitt1/health4ai/tree/main/mcp-server)) or a clone of the repo (again, [/setup](/setup/)), plus config JSON. If your goal this weekend is "prove Claude can see *any* HealthKit file," export+npx wins on time-to-first-query. If your goal is "Claude Code on Monday morning with Sunday night's sleep already ingested," own-DB wins.
+health4.ai does not publish an npx package yet; the supported MCP install is `pip install "git+https://github.com/jefflitt1/health4ai#subdirectory=mcp-server"` ([config example](https://github.com/jefflitt1/health4ai/tree/main/mcp-server)) or a clone of the repo (again, [/setup](/setup/)), plus config JSON. If your goal this weekend is "prove Claude can see *any* HealthKit file," export+npx wins on time-to-first-query. If your goal is "Claude Code on Monday morning with Sunday night's sleep already ingested," own-DB wins.
 
 ## What you can ask once data is in Postgres
 
@@ -118,7 +118,7 @@ The point of the wedge is not a prettier chart. It is that Claude and Cursor bec
 ## Availability honesty
 
 - Live on the App Store: [download health4ai](https://apps.apple.com/app/health4ai/id6783074944)
-- MCP: `pip install health4ai` (Python 3.11+); **no npx** package
+- MCP: `pip install "git+https://github.com/jefflitt1/health4ai#subdirectory=mcp-server"` (Python 3.11+); **no npx** package
 - Free
 
 ## When own-DB is the wrong choice

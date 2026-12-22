@@ -9,8 +9,10 @@ The data gets there from the free health4ai iOS app: [download it on the App Sto
 ## Install
 
 ```bash
-pip install health4ai
+pip install "git+https://github.com/jefflitt1/health4ai#subdirectory=mcp-server"
 ```
+
+This installs the latest version from GitHub and needs git. `pip install health4ai` also works, but PyPI still has the older 0.1.0.
 
 Requires Python 3.11+. From a clone of the repo you can still run the previous path:
 
@@ -38,7 +40,7 @@ Full walkthrough: [docs/SETUP.md](https://github.com/jefflitt1/health4ai/blob/ma
 
 ## Run
 
-After `pip install health4ai`:
+After installing with pip:
 
 ```bash
 health4ai
@@ -86,7 +88,11 @@ The command, including the password, may stay in your shell history. Clear it af
 - New, off by default: `get_workout_details` and `get_workout_routes`, with per-km and per-mile splits.
 - Works with a Netlify site's database as well as Supabase.
 
-To upgrade: `pip install -U health4ai`, then restart your AI app.
+To upgrade, run this, then restart your AI app:
+
+```bash
+pip install --force-reinstall "git+https://github.com/jefflitt1/health4ai#subdirectory=mcp-server"
+```
 
 ## License
 
