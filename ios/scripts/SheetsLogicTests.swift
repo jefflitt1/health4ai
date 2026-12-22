@@ -260,6 +260,7 @@ check(SheetCell.isPlainDecimal("12345") && SheetCell.isPlainDecimal("-3.50") && 
       && !SheetCell.isPlainDecimal("1.2.3") && !SheetCell.isPlainDecimal("٣"), "plain_decimal_shape")
 
 await runSyncTests(check, calendar: ny, at: at)
+await runServerTests(check, calendar: ny, at: at)
 
 // Column A of the Daily tab: only real yyyy-MM-dd keys count, and only from 2000 on.
 check(DateKeys.isKey("2026-09-30") && !DateKeys.isKey("1/5/2020") && !DateKeys.isKey("2019") && !DateKeys.isKey("2026-13-01") && !DateKeys.isKey("my notes"), "datekey_shape")

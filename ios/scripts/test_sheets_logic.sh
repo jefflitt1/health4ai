@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Off-device tests for the Google Sheets destination's pure logic (Health4AI/SheetsLogic.swift).
+# Off-device tests for the Google Sheets destination: its logic and sync order against fakes, and
+# the real SheetsClient against an in-memory Google (FakeGoogle.swift). No request leaves the Mac.
 # Usage: ios/scripts/test_sheets_logic.sh            # run the checks
 #        ios/scripts/test_sheets_logic.sh --mutants  # prove each guarded behaviour fails when broken
 set -euo pipefail
@@ -7,31 +8,39 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$HERE/../Health4AI/SheetsLogic.swift"
 SYNC="$HERE/../Health4AI/SheetsSync.swift"
 SLEEP="$HERE/../Health4AI/SheetsSync+SleepStages.swift"
+CLIENT="$HERE/../Health4AI/SheetsClient.swift"
 SYNCTESTS="$HERE/SheetsSyncTests.swift"
 TESTS="$HERE/SheetsLogicTests.swift"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-run() { # $1 = logic, $2 = sync, $3 = sleep stages file. Exit 2 = did not build (never a killed mutant).
+run() { # $1 = logic, $2 = sync, $3 = sleep stages, $4 = client file. Exit 2 = did not build (never a killed mutant).
   # Top-level test code is only legal in a file named main.swift.
   cp "$TESTS" "$WORK/main.swift"
-  cp "$1" "$WORK/SheetsLogic.swift"; cp "$2" "$WORK/SheetsSync.swift"; cp "$3" "$WORK/SheetsSleep.swift"
-  cp "$SYNCTESTS" "$WORK/SheetsSyncTests.swift"
+  cp "$1" "$WORK/SheetsLogic.swift"; cp "$2" "$WORK/SheetsSync.swift"; cp "$3" "$WORK/SheetsSleep.swift"; cp "$4" "$WORK/SheetsClient.swift"
+  cp "$SYNCTESTS" "$WORK/SheetsSyncTests.swift"; cp "$HERE/SheetsServerTests.swift" "$HERE/FakeGoogle.swift" "$WORK/"
   xcrun swiftc -O -D H4A_SHEETS -o "$WORK/t" "$WORK/SheetsLogic.swift" "$WORK/SheetsSync.swift" "$WORK/SheetsSleep.swift" \
-    "$WORK/SheetsSyncTests.swift" "$WORK/main.swift" 2>"$WORK/build.log" || { cat "$WORK/build.log"; return 2; }
+    "$WORK/SheetsClient.swift" "$WORK/SheetsSyncTests.swift" "$WORK/SheetsServerTests.swift" "$WORK/FakeGoogle.swift" "$WORK/main.swift" 2>"$WORK/build.log" || { cat "$WORK/build.log"; return 2; }
   "$WORK/t"
 }
 
+# These files need HealthKit or SwiftUI, so they are not compiled here: check the wiring as text.
+if grep -nE 'Calendar(\??) = \.current|calendar: \.current' "$HERE/../Health4AI/SheetsSink.swift" "$HERE/../Health4AI/DailySummaryBuilder.swift" \
+  "$HERE/../Health4AI/SheetsDestinationView.swift"; then
+  echo "FAIL: sheet dates must use DayKey.sheetCalendar, never the phone's calendar"; exit 1
+fi
+
 if [ "${1:-}" != "--mutants" ]; then
-  run "$SRC" "$SYNC" "$SLEEP"
+  run "$SRC" "$SYNC" "$SLEEP" "$CLIENT"
   exit $?
 fi
 
 # Each mutant breaks one behaviour; the suite must FAIL on every one.
-mutate() { # name, old, new, [sync|sleep] - mutates SheetsLogic.swift unless a 4th arg names another file
+mutate() { # name, old, new, [sync|sleep|client] - mutates SheetsLogic.swift unless a 4th arg names another file
   local name="$1" old="$2" new="$3" target="$SRC"
   [ "${4:-}" = sync ] && target="$SYNC"
   [ "${4:-}" = sleep ] && target="$SLEEP"
+  [ "${4:-}" = client ] && target="$CLIENT"
   python3 - "$target" "$WORK/m.swift" "$old" "$new" <<'EOF'
 import sys
 src, out, old, new = sys.argv[1:]
@@ -41,9 +50,10 @@ open(out, "w").write(s.replace(old, new))
 EOF
   local rc=0
   case "${4:-}" in
-    sync)  run "$SRC" "$WORK/m.swift" "$SLEEP" >/dev/null 2>&1 || rc=$? ;;
-    sleep) run "$SRC" "$SYNC" "$WORK/m.swift" >/dev/null 2>&1 || rc=$? ;;
-    *)     run "$WORK/m.swift" "$SYNC" "$SLEEP" >/dev/null 2>&1 || rc=$? ;;
+    sync)  run "$SRC" "$WORK/m.swift" "$SLEEP" "$CLIENT" >/dev/null 2>&1 || rc=$? ;;
+    sleep) run "$SRC" "$SYNC" "$WORK/m.swift" "$CLIENT" >/dev/null 2>&1 || rc=$? ;;
+    client) run "$SRC" "$SYNC" "$SLEEP" "$WORK/m.swift" >/dev/null 2>&1 || rc=$? ;;
+    *)     run "$WORK/m.swift" "$SYNC" "$SLEEP" "$CLIENT" >/dev/null 2>&1 || rc=$? ;;
   esac
   if [ "$rc" -eq 0 ]; then echo "MUTANT SURVIVED: $name"; survivors=$((survivors+1))
   elif [ "$rc" -eq 2 ]; then echo "MUTANT DID NOT BUILD (invalid mutant, not a kill): $name"; survivors=$((survivors+1))
@@ -72,10 +82,9 @@ mutate "rebuild never marks version"   'progress.historyVersion = HistoryVersion
                     progress.rebuildNotBefore = nil' 'progress.rebuildNotBefore = nil' sync
 mutate "no up-front grid growth"       'needed: existing.count + 1 + days, headroom: Self.gridHeadroom)' 'needed: 1, headroom: 0)' sync
 mutate "rebuild drops stale tail"      'if !stale.isEmpty {' 'if false {' sync
-mutate "rebuild skips about rewrite"   'if !rebuildExtras.isEmpty { try await api.writeRanges' 'if false { try await api.writeRanges' sync
-mutate "workouts not merged"           'let added = mergeRecentWorkouts ? try await addWorkouts(id: id, from: start, today: today) : 0' 'let added = 0' sync
-mutate "raw workout names left"        'try await tidyWorkoutNames(id: id)
-        var out = SheetsPassResult' 'var out = SheetsPassResult' sync
+mutate "rebuild skips about rewrite"   'if !rebuildExtras.isEmpty {' 'if false {' sync
+mutate "workouts not merged"           'added = try await addWorkouts(id: id, from: start, today: today, progress: &progress, persist: persist)' '' sync
+mutate "raw workout names left"        'try await tidyWorkoutNames(id: id)   // only here' '// only here' sync
 mutate "failed rebuild not backed off" 'progress.rebuildNotBefore = now.addingTimeInterval(RebuildBackoff.interval)
                 progress.rebuildFailed = true
                 persist(progress)
@@ -111,8 +120,7 @@ mutate "sleep appended in one request" 'static let appendChunkRows = 2000' 'stat
 mutate "empty sleep marked done"       'guard let oldest = try await source.oldestSleepRecord() else { return 0 }' 'guard let oldest = try await source.oldestSleepRecord() else { progress.sleepStagesThrough = DayKey.string(for: today, calendar: calendar); return 0 }' sleep
 mutate "workouts off ignored"          'private var mergeRecentWorkouts: Bool { saveWorkouts && !workoutsCatchUp }' 'private var mergeRecentWorkouts: Bool { !workoutsCatchUp }' sync
 mutate "workouts catch-up ignored"     'if latest.workouts && latest.workoutsCatchUp {' 'if false {' sync
-mutate "workouts appended in one request" 'try await appendInPieces(id: id, range: "\(SheetTabs.workouts)!A:H", rows: fresh,
-                                 ids: (range: "\(SheetTabs.workouts)!H2:H", index: 7))' 'try await api.append(spreadsheetId: id, range: "\(SheetTabs.workouts)!A:H", rows: fresh)' sync
+mutate "workouts appended in one request" 'try await appendInPieces(id: id, range: "\(tab)!A:H", rows: fresh, ids: (range: "\(tab)!H2:H", index: 7))' 'try await api.append(spreadsheetId: id, range: "\(tab)!A:H", rows: fresh)' sync
 mutate "range refusal not split"       '} catch let error where splittable(error) {' '} catch let error where false && splittable(error) {'
 mutate "split stops at whole range"    'guard days.count > 1 else { out.failedDays.append(days[0]); return }' 'out.failedDays += days; return'
 mutate "single refused day thrown"     'guard days.count > 1 else { out.failedDays.append(days[0]); return }' 'guard days.count > 1 else { throw error }'
@@ -132,11 +140,7 @@ mutate "refused cells blank good data" 'guard !refused.isEmpty else { return [('
 mutate "rebuild blanks held values"    'try await keepHeldValues(id: id, refused: refused, in: &daily)' '' sync
 mutate "rebuild holds by position"     'for (i, key) in existing.enumerated() where i < values.count && !values[i].isEmpty { byDay[key] = values[i] }' 'for (i, key) in daily.map({ $0[0] }).enumerated() where i < values.count && !values[i].isEmpty { byDay[key] = values[i] }' sync
 mutate "rebuild fills unheld refused"  'if let value = held[col]?[daily[i][0]] { daily[i][col] = value }' 'daily[i][col] = held[col]?[daily[i][0]] ?? "100"' sync
-mutate "rewrite ignores refused cols"  'refused: chunk.refusedColumns(on: $0.values[0]))
-            }
-            if !plan.appends.isEmpty' 'refused: [])
-            }
-            if !plan.appends.isEmpty' sync
+mutate "rewrite ignores refused cols"  'var kept = chunk.refusedColumns(on: update.values[0])' 'var kept = Set<Int>()' sync
 mutate "5xx append resent blind"      '500...599 where attempt < maxRetries && replay == .safe:' '500...599 where attempt < maxRetries:'
 mutate "refused 403 forgets sheet"     'case .refused: return .fail(status: 403)' 'case .refused: return .spreadsheetMissing'
 mutate "scope 403 forgets sheet"       'case .scopeMissing: return .accessRevoked' 'case .scopeMissing: return .spreadsheetMissing'
@@ -153,7 +157,50 @@ mutate "moved floor refuses rebuild"   'held < start { start = held }' 'false, h
 mutate "headings wait for the rebuild" 'var header = needsNutrition ? addedHeader : []' 'var header = false ? addedHeader : []' sync
 mutate "headings rewritten every pass" 'var header = needsNutrition ? addedHeader : []' 'var header = addedHeader' sync
 mutate "reservation omitted" 'try await api.reserveNutritionColumns(spreadsheetId: id, allowInsert: needsNutrition && !previouslyReserved)' 'try Task.checkCancellation()' sync
-mutate "row limits read as moved columns" 'existing.range.filter { columns.keys.contains($0.key) }' 'existing.range'
+mutate "row limits read as moved columns" '(existing.range ?? [:]).filter { columns.keys.contains($0.key) }' '(existing.range ?? [:])'
 mutate "moved columns accepted" 'guard recorded == columns else { throw SheetsError.columnsChanged }' 'guard recorded["sheetId"] == tab.sheetId else { throw SheetsError.columnsChanged }'
+mutate "chart tab breaks growth"       'let gridProperties: Grid?   // absent for a chart on its own tab' 'let gridProperties: Grid?
+                    enum CodingKeys: CodingKey { case sheetId, title, gridProperties }
+                    init(from d: Decoder) throws {
+                        let c = try d.container(keyedBy: CodingKeys.self)
+                        sheetId = try c.decode(Int.self, forKey: .sheetId); title = try c.decode(String.self, forKey: .title)
+                        gridProperties = try c.decode(Grid.self, forKey: .gridProperties)
+                    }' client
+mutate "tab height assumed"            'if lastRow > gridRows {' 'if lastRow > max(gridRows, 1000) {' sync
+mutate "phone calendar used for dates" 'var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current' 'var calendar = Calendar(identifier: .buddhist)
+        calendar.timeZone = .current'
+mutate "wrong-calendar sheet synced"   'phone: phoneCalendar) { throw SheetsError.wrongCalendar }' 'phone: phoneCalendar) { }' sync
+mutate "renamed Daily read as deleted" 'if let range = marked?.range,' 'if false, let range = marked?.range,'
+mutate "daily tab matched by case"     'a.caseInsensitiveCompare(b) == .orderedSame' 'a == b' sync
+mutate "named range must have a range" 'let range: [String: Int]? }' 'let range: [String: Int] }'
+mutate "deleted workouts tab not added" 'if try await api.ensureTab(spreadsheetId: id, title: tab) {
+            progress.workoutsRefill = true' 'if false {
+            progress.workoutsRefill = true' sync
+mutate "workouts refill only recent"   'progress.workoutsRefill ? floor : start' 'start' sync
+mutate "workouts refill never ends"    'progress.workoutsRefill = false' '' sync
+mutate "workouts header not repaired"  'if ids.isEmpty && dates.isEmpty {' 'if false {' sync
+mutate "missing IDs refill the tab"    'if ids.isEmpty && dates.isEmpty {' 'if ids.isEmpty {' sync
+mutate "rows without IDs added twice"  'if !fresh.isEmpty && !withoutID.isEmpty {' 'if false {' sync
+mutate "IDs missing at the bottom"     'filter { $0 >= ids.count || ids[$0].isEmpty }' 'filter { $0 < ids.count && ids[$0].isEmpty }' sync
+mutate "stored start time misread"     'return "\(day) \(Int((fraction * 1440).rounded()))"' 'return "\(day) 420"'
+mutate "typed start time unbounded"   '(0..<24).contains(parts[0]), (0..<60).contains(parts[1])' 'true'
+mutate "refill not saved first"        'progress.workoutsRefill = true
+            persist(progress)
+        }
+        var rows' 'progress.workoutsRefill = true
+        }
+        var rows' sync
+mutate "retry blanks old values"       'chunk, blankingFrom: swept)' 'chunk, blankingFrom: "")' sync
+mutate "empty refill read as finished" 'if progress.workoutsRefill && !rows.isEmpty {' 'if progress.workoutsRefill {' sync
+mutate "ethiopic sheet not noticed"    'guard let phoneYear = phone?.component(.year, from: today) else { return false }' 'guard let phoneYear = phone?.component(.year, from: today), false else { return false }'
+mutate "future years accepted"         'year < 2000 || year > thisYear + 1' 'year < 2000'
+mutate "unfinished sweep stopped"      'phoneYear < thisYear - 1 && year <= phoneYear' 'year <= phoneYear'
+mutate "old values blanked"            'if update.values[0] < blankingFrom {' 'if false {' sync
+mutate "recent blanks never written"   'if update.values[0] < blankingFrom {' 'if true {' sync
+mutate "blank days before the first"   'firstHeld.map { row[0] >= $0 } ?? true ||' 'true ||' sync
+mutate "rebuild assumes an About tab"  '_ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about)' '' sync
+mutate "sleep assumes an About tab"    'if !rebuildExtras.isEmpty { _ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about) }' '' sleep
+mutate "daily overlap under a week"     'static let overlapDays = 7' 'static let overlapDays = 6' sync
 echo "survivors: $survivors"
 [ "$survivors" -eq 0 ]

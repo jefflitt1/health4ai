@@ -6,7 +6,7 @@ import Foundation
 // Workouts sequencing. Tested the same way, through SheetsSyncCore.run with fakes.
 
 extension SheetsSyncCore {
-    /// Nights re-read on every pass. Wider than Daily's `overlapDays`: a ring or a Watch left
+    /// Nights re-read on every pass, as many as Daily's `overlapDays`: a ring or a Watch left
     /// off the charger can hand Health a night's sleep days later, and a re-read costs only a
     /// week of HealthKit records, each skipped by its ID when the tab already has it.
     static let sleepOverlapDays = 7
@@ -27,6 +27,7 @@ extension SheetsSyncCore {
             // cut off between adding the tab and this write would otherwise leave no header,
             // and every row would then sit one row above where the ID check reads.
             var header = [(range: SheetTabs.range(tab, "A1:G1"), rows: [SleepStageLayout.header])]
+            if !rebuildExtras.isEmpty { _ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about) }
             header += rebuildExtras   // the About text that describes the new tab
             try await api.writeRanges(spreadsheetId: id, header)
         }
