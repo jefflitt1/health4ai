@@ -1,0 +1,15 @@
+name: Suggest something
+description: A metric, export, destination or improvement you would use
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: The goal helps more than the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
