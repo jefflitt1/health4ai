@@ -48,8 +48,6 @@ function formatDate(d: Date) {
      wrapper here compiles literally and the browser drops the rule. Without these, long code lines
      and tables widened the whole page on phones instead of scrolling inside their own box. */
   .prose pre { overflow-x: auto; max-width: 100%; }
-  /* Log messages are sentences, so they wrap instead of running off a phone screen. */
-  .prose pre[data-language="log"] { white-space: pre-wrap; overflow-wrap: anywhere; }
   .prose :not(pre) > code { overflow-wrap: anywhere; }
   .prose pre code { background: transparent; padding: 0; border-radius: 0; color: inherit; }
   .prose strong { color: #e2e8f0; font-weight: 600; }

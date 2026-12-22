@@ -55,7 +55,7 @@ Anthropic documents Claude's Apple Health access for its iOS app: beta, read onl
 
 ## Compatibility
 
-Works with: Claude Code (claude_desktop_config.json), any client that can run a local MCP server, n8n via PostgREST.
+Works with: Claude Desktop (claude_desktop_config.json), Claude Code (.mcp.json), any client that can run a local MCP server, n8n via PostgREST.
 Price: Free download on the App Store: https://apps.apple.com/app/health4ai/id6783074944
 
 ## What HealthKit Data Is Synced
