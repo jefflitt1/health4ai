@@ -88,16 +88,14 @@ The first import covers the last year. You can choose **Everything** in the app 
 
 ## Summary Table
 
-On a phone, swipe the table sideways to see every column.
-
-| Solution | App Store | Remote Access | MCP Server | Price |
-|---|---|---|---|---|
-| Claude's iPhone app | Yes | In-app only | No | Pro, Max or Ultra plan (US) |
-| Health Auto Export | Yes | Exports yes, MCP no | Yes (local) | Free tier; exports from $2.99 |
-| VitalTrends | TestFlight | In-app only | No | $5/mo |
-| Open Wearables | No (Discord TF) | Yes (self-hosted) | No | Free |
-| Health Bridge | No | Yes | No | Free |
-| health4ai | Yes | Yes | Yes | Free |
+| Solution | Remote Access | MCP Server | Price |
+|---|---|---|---|
+| Claude's iPhone app | In-app only | No | Pro, Max or Ultra plan (US) |
+| Health Auto Export | Exports yes, MCP no | Yes (local) | Free tier; exports from $2.99 |
+| VitalTrends | In-app only | No | $5/mo |
+| Open Wearables | Yes (self-hosted) | No | Free |
+| Health Bridge | Yes | No | Free |
+| health4ai | Yes | Yes | Free |
 
 ## Which Should You Use?
 
