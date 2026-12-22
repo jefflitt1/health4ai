@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/jefflitt1/health4ai/security/advisories/new
+    about: Please do not post security problems as public issues.
+  - name: Setup guide
+    url: https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md
+    about: Step-by-step setup for the database option.

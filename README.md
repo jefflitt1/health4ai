@@ -1,12 +1,12 @@
-# health4.ai — Apple Health × AI
+# health4ai: Apple Health for your AI
 
 <p align="center">
   <img src="web/public/logo.png" alt="health4.ai logo" width="96" height="96" style="border-radius:22px" />
 </p>
 
 <p align="center">
-  <strong>Ask your AI about your sleep, HRV, recovery, and fitness — in plain language.</strong><br>
-  Free iOS app · Your own Google Sheet or database · MCP server for the database option
+  <strong>Ask your AI about your sleep, heart, recovery and workouts, in plain language.</strong><br>
+  A free iPhone app copies your Apple Health data to a Google Sheet or database you own.
 </p>
 
 <p align="center">
@@ -14,17 +14,24 @@
 </p>
 
 <p align="center">
-  <a href="https://health4.ai"><img src="https://img.shields.io/badge/website-health4.ai-ff2d78?style=flat-square" alt="Website" /></a>
-  <a href="https://github.com/jefflitt1/health4ai/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License" /></a>
+  <a href="https://github.com/jefflitt1/health4ai/releases"><img src="https://img.shields.io/github/v/release/jefflitt1/health4ai?style=flat-square&label=release" alt="Latest release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/iOS-17%2B-black?style=flat-square&logo=apple" alt="iOS 17+" />
-  <img src="https://img.shields.io/badge/Python-3.11%2B-blue?style=flat-square&logo=python" alt="Python 3.11+" />
-  <img src="https://img.shields.io/badge/MCP-FastMCP-green?style=flat-square" alt="FastMCP" />
-  <img src="https://img.shields.io/badge/backend-your%20Supabase%20project-3ecf8e?style=flat-square&logo=supabase" alt="Your own Supabase project" />
-  <a href="https://github.com/jefflitt1/health4ai"><img src="https://img.shields.io/github/stars/jefflitt1/health4ai?style=flat-square&logo=github" alt="Star health4.ai on GitHub" /></a>
 </p>
 
 <p align="center">
-  If health4.ai is useful to you, please give it a ⭐ on <a href="https://github.com/jefflitt1/health4ai">GitHub</a> — it helps others find it.
+  <a href="https://health4.ai">Website</a> ·
+  <a href="#quick-start-google-sheet">Google Sheet setup</a> ·
+  <a href="#quick-start-your-own-database">Database setup</a> ·
+  <a href="docs/README.md">Docs</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/app-home.png" alt="health4ai Home screen: sync status Active, and a Google Sheet that is up to date with an Open my sheet button" width="260" />
+  &nbsp;&nbsp;
+  <img src="docs/images/app-connection.png" alt="health4ai Connection screen: choose Google Sheet or Your database, with Google connected" width="260" />
 </p>
 
 ---
@@ -36,12 +43,12 @@ Easiest:   iPhone HealthKit → Google Sheet in your own Drive → share it with
 Database:  iPhone HealthKit → Your Supabase project → MCP server → Any MCP client
 ```
 
-Apple Health holds years of your biometric data — sleep stages, HRV, heart rate, workouts, VO₂ max, and 150+ other metrics. health4.ai moves it somewhere you own, so your AI can use it.
+Apple Health holds years of your biometric data: sleep stages, HRV, heart rate, workouts, VO₂ max, and 150+ other metrics. health4ai moves it somewhere you own, so your AI can use it.
 
 | | Google Sheet (default) | Your own Supabase project |
 |---|---|---|
 | **Setup** | A few minutes, just a Google account | About 15 minutes |
-| **What you get** | One row per day | Individual readings for the types you share; steps, distance and energy as merged hourly totals |
+| **What you get** | One row per day: sleep hours, HRV, resting heart rate, steps, workouts and more. Sleep stages are an optional extra tab | Individual readings for the types you share; steps, distance and energy as merged hourly totals |
 | **How your AI reads it** | Share the Sheet, or download it as a CSV | Live queries through the MCP server |
 
 **You control the data.** It goes to a Google Sheet or a Supabase project that you own. health4.ai runs no backend and never stores or has access to your health data.
@@ -52,25 +59,24 @@ Apple Health holds years of your biometric data — sleep stages, HRV, heart rat
 
 | Problem | health4.ai fix |
 |---------|---------------|
-| Apple has no HealthKit server API — all access requires an on-device app | Native iOS app with `HKObserverQuery` + `BGTaskScheduler` background sync |
+| Apple has no HealthKit server API, so all access requires an on-device app | Native iOS app with `HKObserverQuery` + `BGTaskScheduler` background sync |
 | Health Auto Export's MCP server is local: on your iPhone for the same network, or on your Mac for that Mac | With the database option, your data lands in Postgres, so MCP clients can query it from any network |
-| Claude's own Apple Health access is in its iPhone app and doesn't reach Claude Code CLI or Cursor | Standard MCP (stdio) — one config block works everywhere |
+| Claude's own Apple Health access is in its iPhone app and doesn't reach Claude Code CLI or Cursor | Standard MCP (stdio): one config block works everywhere |
 | Most solutions require a managed cloud service | Use your own Google Sheet or Supabase project; health4ai runs no server |
 
 ---
 
-## Demo
+## Example
 
-> Demo video coming. Here's what a typical conversation looks like:
+An illustration of the kind of conversation the database option allows (sample numbers, not real output):
 
 ```
 You:     How was my recovery this week? Anything standing out?
 
-Claude:  Your recovery this week was mixed but trending positive.
-         • HRV averaged 58ms (Tue–Thu strong at 64–68ms; Monday low at 44ms after Saturday's long run)
-         • Sleep averaged 7h 12m — Wednesday and Thursday were your best nights (7h 40m+)
-         • Resting HR dropped from 54bpm Monday to 49bpm Friday — a good sign
-         Recommendation: today looks like a solid day for a moderate-intensity session.
+Claude:  Mixed, but trending up.
+         • HRV averaged 58 ms. Monday was low at 44 ms, after Saturday's long run
+         • Sleep averaged 7h 12m. Wednesday and Thursday were your best nights
+         • Resting heart rate fell from 54 bpm on Monday to 49 bpm on Friday
 ```
 
 ---
@@ -80,7 +86,9 @@ Claude:  Your recovery this week was mixed but trending positive.
 1. Install the app from the [App Store](https://apps.apple.com/app/health4ai/id6783074944) and open it.
 2. Keep **Google Sheet** as the destination and tap **Connect Google**. The app asks for Health access, then for your Google sign-in.
 3. The app creates one spreadsheet named `health4ai` in your Drive. It uses the `drive.file` scope, so it only sees files it creates. After the first sync, tap **Open my sheet**.
-4. Share the Sheet with an AI assistant that can read Google Drive, or download it as a CSV.
+4. Connect an AI assistant that can read Google Drive, or download the Sheet as a CSV. If you share the Sheet with anyone, choose **Viewer**: they only need to read it.
+
+To stop, remove health4ai's access in your [Google Account](https://myaccount.google.com/connections) and delete the spreadsheet from your Drive.
 
 iOS decides when background sync runs, so open the app when you need fresh data. The MCP server does not read the Sheet; for live queries, use the database option below.
 
@@ -88,7 +96,7 @@ iOS decides when background sync runs, so open the app when you need fresh data.
 
 These steps use a **Supabase project you own**. The app signs in with Supabase Auth and writes through a Supabase Edge Function, so plain Postgres (Neon, a local Docker container) is not a supported backend. Full walkthrough: [`docs/SETUP.md`](docs/SETUP.md). To use your own Netlify site instead, follow [`backends/netlify/README.md`](backends/netlify/README.md).
 
-**1. Create the schema.** Create a project at [supabase.com](https://supabase.com), open its SQL editor, and run [`web/public/schema.sql`](web/public/schema.sql) (also at https://health4.ai/schema.sql). It is generated from `supabase/bootstrap/`: tables, row-level security, and grants that deny clients direct access. Do **not** use `supabase db push` — the numbered migrations do not apply to a fresh project.
+**1. Create the schema.** Create a project at [supabase.com](https://supabase.com), open its SQL editor, and run [`web/public/schema.sql`](web/public/schema.sql) (also at https://health4.ai/schema.sql). It is generated from `supabase/bootstrap/`: tables, row-level security, and grants that deny clients direct access. Do **not** use `supabase db push`: the numbered migrations do not apply to a fresh project.
 
 **2. Deploy the ingest function** (needs the [Supabase CLI](https://supabase.com/docs/guides/cli)):
 
@@ -98,7 +106,7 @@ cd health4ai
 supabase functions deploy healthkit-ingest --project-ref <your-project-ref> --no-verify-jwt
 ```
 
-`--no-verify-jwt` is deliberate: the function verifies the signed-in user's token itself and writes only under that user's ID.
+`--no-verify-jwt` is deliberate: the function verifies the signed-in user's token itself and writes only under that user's ID. You can read that check in [`healthkit-ingest/index.ts`](supabase/functions/healthkit-ingest/index.ts).
 
 **3. Create your user.** In the dashboard, Authentication → Users → add a user, and copy its UID. The app signs in; it does not sign up.
 
@@ -185,12 +193,12 @@ a bare `0` will confidently tell you that you took no steps.
 
 Tools that can return an empty result therefore attach a `data_status` block:
 
-- `never_recorded` — this metric has **never** produced a sample for you. For steps,
+- `never_recorded`: this metric has **never** produced a sample for you. For steps,
   heart rate, active energy or walking distance that is not possible if the data were
   being shared, so it almost certainly is not. Open **Health → Sharing → Apps →
   health4ai**, switch the metric on, then re-run the import from the app's Home tab.
-- `empty_window` — nothing in the window you asked about, but the metric has data at
-  other times. A real gap, not a permission problem.
+- `empty_window`: nothing in the window you asked about, but the metric has data at
+  other times. Usually a real gap, not a permission problem.
 
 This is not hypothetical. On the author's own account, step count, heart rate, active
 energy and walking distance were silently unshared for nearly three months while every
@@ -245,15 +253,18 @@ health4ai/
 ├── scripts/
 │   ├── import_health_export.py  # One-time XML backfill from Apple Health export
 │   └── summarize_historical.py  # Backfill daily summaries table
-└── docs/
-    └── SETUP.md                 # Detailed setup guide
+└── docs/                        # Setup, data and release notes (start at docs/README.md)
 ```
 
 ---
 
 ## Privacy
 
-Your health data goes **directly from your iPhone to your own Google Sheet or Supabase project**. health4.ai never receives, stores, or has access to it. With the database option, the MCP server runs locally with your own credentials — your data never touches our infrastructure.
+Your health data goes **directly from your iPhone to the destination you choose**: your Google Sheet, your Supabase project or your Netlify site. health4.ai never receives, stores, or has access to it. With the database option, the MCP server runs on your machine with your own credentials.
+
+The company hosting your destination (Google, Supabase or Netlify) stores the data under its own terms, and an AI assistant you connect sees whatever it reads. Choose both with that in mind.
+
+Found a security problem? See [SECURITY.md](SECURITY.md).
 
 See the [Privacy Policy](https://health4.ai/privacy) for full details.
 
@@ -261,14 +272,18 @@ See the [Privacy Policy](https://health4.ai/privacy) for full details.
 
 ## Contributing
 
-MIT licensed. PRs welcome.
+Bug reports and focused pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers building the app, running the tests and the few hard rules.
 
-Good first areas: additional metric aggregations, multi-user support with JWT/RLS, Android, and more MCP client integration guides.
+Thanks to the people who have already improved health4ai:
 
-**SQL changes need explicit grants.** Supabase no longer auto-grants `anon` / `authenticated` / `service_role` access on new `public` tables (existing projects from 2026-10-30), so a table is unreachable through the Data API until its SQL says who may use it. Start from [`scripts/migration-templates/public_table.sql`](scripts/migration-templates/public_table.sql); a table that customers install belongs in `supabase/bootstrap/` (then run `scripts/build_schema_sql.sh`). `scripts/lint-migration-grants.sh` checks `web/public/schema.sql` and the migration folders, and CI fails a table without a grant. Findings in the old numbered migrations are frozen in `scripts/migration-grants-baseline.txt`.
+- [@zmingxie](https://github.com/zmingxie): the Netlify backend and dashboard, the CPAP importer, and many MCP server accuracy fixes
+- [@AdamDanklefsen](https://github.com/AdamDanklefsen): dietary energy in the Google Sheet
+- [@nunoguilherme](https://github.com/nunoguilherme): sleeping wrist temperature
+- [@jaredbob](https://github.com/jaredbob): alcohol consumption
+- [@stillabris](https://github.com/stillabris): the crash report that fixed workout route export
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
 
 If health4.ai has been useful, a ⭐ on [GitHub](https://github.com/jefflitt1/health4ai) helps others find it.

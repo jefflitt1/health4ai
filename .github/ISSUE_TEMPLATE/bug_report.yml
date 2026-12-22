@@ -1,0 +1,31 @@
+name: Something is wrong
+description: The app, the Google Sheet, the MCP server or setup does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out real health data, passwords, keys and connection strings.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+  - type: dropdown
+    id: destination
+    attributes:
+      label: Where does your data go?
+      options: [Google Sheet, Supabase, Netlify, Not set up yet]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: health4ai 1.0.10, iOS 27.0.1, iPhone 16 Pro
+    validations:
+      required: true
