@@ -43,7 +43,7 @@ The access model varies significantly by device:
 
 Several AI products (Claude, ChatGPT) now have native Apple Health connectors. You allow access to Apple Health and the AI can use your health data in chat. Claude does this in its iPhone app.
 
-**What it covers:** Non-developer users in web/mobile AI apps.
+**What it covers:** Non-developer users in AI companies' own apps.
 
 **What it doesn't cover:** Claude Code, the Claude API, n8n, custom apps, other MCP clients. The connector is a product feature, not a protocol that extends to API clients. A developer building on the Claude API gets no benefit from it.
 

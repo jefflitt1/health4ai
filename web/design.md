@@ -82,6 +82,17 @@ The panel is a labeled region, not a focus-trapping modal. No vendor loads befor
 acceptance; PostHog replay stays disabled and Clarity recording is named explicitly.
 The no-vendor build shows no banner. Review both 375px and 1440px renders.
 
+## Comparison tables, code and notes (2026-12-22)
+
+- Wide comparison tables scroll inside their own box. On `/compare/` the first column is
+  `sticky left-0 z-10` with an opaque `#0a0c1a` fill that matches the page, and row labels
+  are `<th scope="row">`. Give phones a visible "swipe the table sideways" hint.
+- Blog code uses Shiki's `github-dark-default` theme, set in `astro.config.mjs`. Its comments
+  (`#8b949e` on `#0d1117`) clear the 4.5:1 contrast minimum; the default theme's did not.
+  Put instructions a reader must follow in the text, not in code comments.
+- Blog notes (`blockquote`) use the body gray `#a0aec0`, not italic, because they carry
+  corrections.
+
 ## Verification
 
 Normal builds run emitted-output performance and mocked-form tests. Review the
