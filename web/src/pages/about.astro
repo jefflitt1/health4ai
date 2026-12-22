@@ -19,8 +19,8 @@ import Layout from '../layouts/Layout.astro';
         own: a Google Sheet in your own Google Drive (one row per day, the easiest option),
         or your own Supabase project or Netlify site (individual readings, with steps, distance and energy as hourly totals, for power users).
         An open-source MCP (Model Context Protocol) server and in-app Connect Your AI
-        config (database option) let Claude, ChatGPT, Cursor, and other MCP-compatible clients use that
-        data. Background sync is best-effort, since iOS decides when the app runs, and
+        config (database option) let Claude, Cursor, and other clients that can run a local MCP server use that
+        data. ChatGPT can work from a copy of the Google Sheet instead. Background sync is best-effort, since iOS decides when the app runs, and
         the phone does not need to be on the same Wi-Fi network as the AI client.
       </p>
     </section>
@@ -32,7 +32,7 @@ import Layout from '../layouts/Layout.astro';
         an AI either require the phone and the AI client to be on the same local network,
         or only work inside a single vendor's own app. health4.ai closes that gap by
         syncing HealthKit data to a Google Sheet or database the user controls, reachable from
-        anywhere, so that standard MCP clients can work with it.
+        anywhere, so that the AI tools they choose can work with it.
       </p>
     </section>
 
@@ -44,7 +44,7 @@ import Layout from '../layouts/Layout.astro';
         project the user owns via a Supabase Edge Function, or to the user's own Netlify site.
         For the database option, the
         MCP server (FastMCP, Python) reads from that database and answers tool calls from
-        Claude, Cursor, or any other MCP client. There is no health4.ai account and no
+        Claude, Cursor, or any other client that can run a local MCP server. There is no health4.ai account and no
         health4.ai server, and health4.ai never receives, stores, or has access to a
         user's health data. See the{' '}
         <a href="/privacy/" class="text-green-400 hover:underline">Privacy Policy</a> for

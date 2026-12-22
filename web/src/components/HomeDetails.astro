@@ -60,7 +60,7 @@
         The easy path: sign in with Google and health4.ai creates a spreadsheet in your own Drive, one row per day with steps, sleep, heart rate, HRV, workouts and more. It uses the narrow drive.file permission, so the app can only see files it creates. No account with us, no health4.ai server, no subscription.
       </p>
       <p style="color:var(--muted)" class="text-base leading-relaxed mt-4">
-        Power users can send individual readings to their own Supabase project or Netlify site instead, then query them from any MCP client. Steps, distance and energy arrive as hourly totals. The example below uses Supabase. See the setup guide for Netlify.
+        Power users can send individual readings to their own Supabase project or Netlify site instead, then query them from any client that can run a local MCP server. Steps, distance and energy arrive as hourly totals. The example below uses Supabase. See the setup guide for Netlify.
       </p>
       <p class="mt-4 text-sm" style="color:var(--muted)">
         <a href="/setup/" class="hover:text-white transition-colors underline-offset-2 hover:underline" style="color:var(--accent-light)">Setup: Google Sheet or database</a>
@@ -125,7 +125,7 @@
     <div class="text-xs font-semibold uppercase tracking-widest mb-12" style="color:var(--muted)">Why health4.ai</div>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
       {[
-        { title:'Works beyond the Claude app', detail:"Claude can read Apple Health in its own iPhone app, on paid plans in the US. With the database option, health4.ai also works with Claude Code, Cursor and other tools that can run a local MCP server." },
+        { title:'Works beyond the Claude app', detail:"Claude can read Apple Health in its own iPhone app, on Pro, Max or Ultra plans in the US. With the database option, health4.ai also works with Claude Code, Cursor and other tools that can run a local MCP server." },
         { title:'Your Health history, queryable', detail:'The app imports the Health history iOS shares with it. iOS can limit sharing to recent data, and the app warns you when that happens so you can widen access in Settings or the Health app.' },
         { title:'Background sync, nothing to export', detail:'The app syncs in the background when iOS allows it. Timing is best-effort and decided by iOS, so open the app if you need data right now.' },
         { title:'Private by design: you own the destination', detail:"Your data goes to a Google Sheet in your Drive or to a database you control. There is no health4.ai account and no health4.ai server, so we never receive, store, or sell it." },

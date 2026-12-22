@@ -20,7 +20,7 @@ This means every approach in this list requires either: (a) an iOS app that read
 
 ## Approach 1: Native AI Connectors (Claude, ChatGPT)
 
-> **Updated December 22, 2026.** An earlier version said Claude's Apple Health access worked on the claude.ai website and was free. [Anthropic's help page](https://support.claude.com/en/articles/11869619-use-claude-with-ios-apps) describes it for the Claude app on iPhone, on paid plans in the US.
+> **Updated December 22, 2026.** An earlier version said Claude's Apple Health access worked on the claude.ai website and was free. [Anthropic's help page](https://support.claude.com/en/articles/11869619-use-claude-with-ios-apps) describes it for the Claude app on iPhone, on Pro, Max or Ultra plans in the US.
 
 Both Anthropic and OpenAI let you connect Apple Health to their own products. Anthropic's launched in January 2026.
 
@@ -80,7 +80,7 @@ Full-stack: iOS app + MCP server + schema, built as a system.
 
 **What it does:** The iOS app registers `HKObserverQuery` listeners for each metric type — when Apple Watch records new data, HealthKit pushes it to the app, which writes it to your Postgres database. HealthKit can wake the app when new data arrives, so it does not rely only on a schedule. iOS still decides the exact timing.
 
-The MCP server's tools cover everything from a daily snapshot (`get_daily_snapshot(date)`) to long-term trend analysis (`get_long_term_trend(metric, months)`) to arbitrary metric queries (`query_metric(metric_type, days)`). It runs on your Mac and connects to any MCP-compatible client — Claude Code, Cursor, Ollama via mcphost.
+The MCP server's tools cover everything from a daily snapshot (`get_daily_snapshot(date)`) to long-term trend analysis (`get_long_term_trend(metric, months)`) to arbitrary metric queries (`query_metric(metric_type, days)`). It runs on your Mac and connects to any client that can run a local MCP server — Claude Code, Cursor, Ollama via mcphost.
 
 The first import covers the last year. You can choose **Everything** in the app to import older history, which needs a paid Supabase project for most Apple Watch users. The database-as-store architecture means queries aren't limited by what the iOS app can return in real time.
 
@@ -88,16 +88,14 @@ The first import covers the last year. You can choose **Everything** in the app 
 
 ## Summary Table
 
-On a phone, swipe the table sideways to see every column.
-
-| Solution | App Store | Remote Access | MCP Server | Price |
-|---|---|---|---|---|
-| Claude's iPhone app | Yes | In-app only | No | Pro, Max or Ultra plan (US) |
-| Health Auto Export | Yes | Exports yes, MCP no | Yes (local) | Free tier; exports from $2.99 |
-| VitalTrends | TestFlight | In-app only | No | $5/mo |
-| Open Wearables | No (Discord TF) | Yes (self-hosted) | No | Free |
-| Health Bridge | No | Yes | No | Free |
-| health4ai | Yes | Yes | Yes | Free |
+| Solution | Remote Access | MCP Server | Price |
+|---|---|---|---|
+| Claude's iPhone app | In-app only | No | Pro, Max or Ultra plan (US) |
+| Health Auto Export | Exports yes, MCP no | Yes (local) | Free tier; exports from $2.99 |
+| VitalTrends | In-app only | No | $5/mo |
+| Open Wearables | Yes (self-hosted) | No | Free |
+| Health Bridge | Yes | No | Free |
+| health4ai | Yes | Yes | Free |
 
 ## Which Should You Use?
 
