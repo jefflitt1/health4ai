@@ -37,6 +37,24 @@ test('critical hero content has no entrance delay and reduced motion is supporte
   assert.ok(/stroke-dashoffset:0/.test(css), 'Reduced motion leaves ECG visible');
 });
 
+for (const route of ['', 'blog', 'blog/apple-health-data-schema']) {
+  test(`logo heartbeat plays once per trigger and is off under reduced motion on ${route || '/'}`, () => {
+    const page = html(route);
+    assert.equal(page.match(/<svg class="brand-beat"[^>]*aria-hidden="true"/g)?.length, 1, 'One decorative beat, in the nav only');
+    const css = [...page.matchAll(/href="([^"]+\.css)"/g)]
+      .map((match) => readFileSync(resolve(root, `.${match[1]}`), 'utf8')).join('\n') + page;
+    const rules = [...css.matchAll(/\.brand-beat-(?:line|dot)[^{]*\{([^}]*)\}/g)].map((match) => match[1]);
+    const animated = rules.filter((rule) => rule.includes('animation'));
+    assert.ok(animated.length >= 4, 'Load, hover and focus rules are shipped');
+    for (const rule of animated) {
+      assert.ok(!/infinite/.test(rule), 'The beat never loops');
+      // Dropping the load animation on hover would replay it when the pointer leaves.
+      assert.match(rule, /beat-(?:line|dot)-load/, 'Hover and focus keep the finished load animation');
+    }
+    assert.match(css, /\.brand-beat(?:\[[^\]]+\])?\{display:none\}/, 'Hidden unless motion is allowed');
+  });
+}
+
 const APP_STORE_URL = 'https://apps.apple.com/app/health4ai/id6783074944';
 
 test('homepage leads with an App Store download CTA and no leftover waitlist copy', () => {

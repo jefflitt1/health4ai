@@ -20,6 +20,7 @@ struct Health4AIApp: App {
             ContentView()
                 .environmentObject(syncState)
                 .environmentObject(authManager)
+                .modifier(LaunchBeat())
         }
         .onChange(of: scenePhase) { _, newPhase in AppLifecycle.live.handle(newPhase) }
     }

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B0000092 /* LogoHeartbeat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000092 /* LogoHeartbeat.swift */; };
 		B0000001 /* Health4AIApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000001 /* Health4AIApp.swift */; };
 		B0000002 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000002 /* AppDelegate.swift */; };
 		B0000003 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000003 /* ContentView.swift */; };
@@ -80,6 +81,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		A0000092 /* LogoHeartbeat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoHeartbeat.swift; sourceTree = "<group>"; };
 		A0000001 /* Health4AIApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health4AIApp.swift; sourceTree = "<group>"; };
 		A0000002 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		A0000003 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -229,6 +231,7 @@
 				A0000091 /* ProtectedHealthData.swift */,
 				A0000009 /* SyncState.swift */,
 				A0000010 /* OnboardingView.swift */,
+				A0000092 /* LogoHeartbeat.swift */,
 				A0000011 /* HomeView.swift */,
 				A0000012 /* ConnectionView.swift */,
 				A0000013 /* PrivacyView.swift */,
@@ -428,6 +431,7 @@
 				B0000091 /* ProtectedHealthData.swift in Sources */,
 				B0000009 /* SyncState.swift in Sources */,
 				B0000010 /* OnboardingView.swift in Sources */,
+				B0000092 /* LogoHeartbeat.swift in Sources */,
 				B0000011 /* HomeView.swift in Sources */,
 				B0000012 /* ConnectionView.swift in Sources */,
 				B0000013 /* PrivacyView.swift in Sources */,
