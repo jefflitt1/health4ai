@@ -104,7 +104,7 @@ In Claude Code, run:
 
 You should see `health4ai` listed with a green status and its tools. If it's not listed:
 
-1. In Claude Code, the server was never added, or was added for a different project. Run `claude mcp get health4ai` to check. In Claude Desktop, `claude_desktop_config.json` has a JSON syntax error (missing comma, wrong bracket)
+1. In Claude Code, the server was never added, or was added for a different project. Run `claude mcp list` in your terminal to check. In Claude Desktop, `claude_desktop_config.json` has a JSON syntax error (missing comma, wrong bracket)
 2. The path to `main.py` is wrong or not absolute
 3. Python in the config resolves to a different installation than where you installed dependencies
 

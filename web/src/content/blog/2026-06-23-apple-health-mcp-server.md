@@ -126,6 +126,8 @@ claude mcp add --scope user health4ai \
   -- python /path/to/health4ai/mcp-server/main.py
 ```
 
+The command, including the password, may stay in your shell history. Clear it after.
+
 For Ollama:
 
 ```bash

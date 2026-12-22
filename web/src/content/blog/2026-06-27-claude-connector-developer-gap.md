@@ -46,22 +46,16 @@ When you add an MCP server to Claude Code, for example with `claude mcp add --sc
 
 This is the mechanism that works for developer-level health data access. Not a feature inside a phone app, but a Python process running on your machine that speaks MCP and queries a database where your health data lives.
 
-The full configuration looks like this:
+The full command looks like this:
 
-```json
-{
-  "mcpServers": {
-    "health4ai": {
-      "command": "python",
-      "args": ["/path/to/health4ai/mcp-server/main.py"],
-      "env": {
-        "DATABASE_URL": "postgresql://...",
-        "HEALTHKIT_USER_ID": "<your auth UID>"
-      }
-    }
-  }
-}
+```bash
+claude mcp add --scope user health4ai \
+  -e DATABASE_URL='postgresql://...' \
+  -e HEALTHKIT_USER_ID='<your auth user UID>' \
+  -- python /path/to/health4ai/mcp-server/main.py
 ```
+
+The command, including the password, may stay in your shell history. Clear it after.
 
 After adding this and restarting Claude Code, run `/mcp` to confirm the server is registered and its tools are visible. You'll see the health4ai tools listed. Then you can ask: *"What was my HRV trend last month?"* — and Claude calls `get_hrv_trend(days=30)` against your Postgres database.
 

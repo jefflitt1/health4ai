@@ -41,7 +41,7 @@ health4ai
 python -m health4ai
 ```
 
-Claude Desktop / Claude Code / Cursor (`mcp.json`):
+Claude Desktop (`claude_desktop_config.json`) or Cursor (`~/.cursor/mcp.json`):
 
 ```json
 {
@@ -58,6 +58,17 @@ Claude Desktop / Claude Code / Cursor (`mcp.json`):
 ```
 
 From a git clone, `"command": "python"` and `"args": ["/path/to/health4ai/mcp-server/main.py"]` still work.
+
+Claude Code, at user scope so your database password stays out of project files:
+
+```bash
+claude mcp add --scope user health4ai \
+  -e DATABASE_URL='postgresql://...' \
+  -e HEALTHKIT_USER_ID='<your auth user UID>' \
+  -- health4ai
+```
+
+The command, including the password, may stay in your shell history. Clear it after.
 
 ## License
 

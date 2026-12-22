@@ -17,7 +17,7 @@ Before querying anything, verify Claude Code can see the health4ai tools. Run:
 /mcp
 ```
 
-You should see `health4ai` listed as a connected server with its tools. If it's not there, run `claude mcp get health4ai` in your terminal to check the path, then restart Claude Code.
+You should see `health4ai` listed as a connected server with its tools. If it's not there, run `claude mcp list` in your terminal to check the path and connection, then restart Claude Code.
 
 The full tool list you should see:
 

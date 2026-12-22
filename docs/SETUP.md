@@ -134,6 +134,8 @@ claude mcp add --scope user health4ai \
   -- python /path/to/health4ai/mcp-server/main.py
 ```
 
+If you installed from PyPI, end the command with `-- health4ai` instead.
+
 The command, including the password, may stay in your shell history. Clear it after.
 
 **Ollama (local model)** — the model runs on your hardware; your health data is still read from

@@ -103,7 +103,7 @@ claude mcp add --scope user health4ai \
   -- python /path/to/health4ai/mcp-server/main.py
 ```
 
-User scope makes the server available in all your projects and keeps your database password out of project files.
+User scope makes the server available in all your projects and keeps your database password out of project files. The command, including the password, may stay in your shell history. Clear it after.
 
 The MCP server process is spawned separately by each client when they launch, so both can be running simultaneously without conflicts.
 
