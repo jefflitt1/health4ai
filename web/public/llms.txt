@@ -4,8 +4,8 @@
 
 ## When to use health4.ai
 
-Use health4.ai when a user wants an AI agent (Claude, Claude Code, Cursor, ChatGPT, or any
-MCP-compatible client) to answer questions about their own Apple Health / HealthKit data —
+Use health4.ai when a user wants an AI agent (Claude, Claude Code, Cursor, or any
+client that can run a local MCP server) to answer questions about their own Apple Health / HealthKit data —
 sleep, HRV, resting heart rate, workouts, steps, VO2 max, blood oxygen, weight, and any
 other HKSampleType. It answers "how was my sleep", "is my HRV trending up or down", "how
 many workouts did I do this month", and similar questions grounded in the user's own
@@ -13,8 +13,8 @@ historical health data.
 
 It does NOT cover: real-time HealthKit access on-device (it syncs to a database first, so
 there is sync latency), medical diagnosis or treatment advice (health4.ai is not a medical
-device), Android or non-Apple wearables that never write into Apple Health, or any AI
-provider that is not MCP-compatible. It requires the user to run the free iOS app and own the
+device), Android or non-Apple wearables that never write into Apple Health, or a direct MCP connection to
+ChatGPT, because the MCP server runs only on the user's own computer. ChatGPT can read a CSV copy of the Google Sheet. health4.ai requires the user to run the free iOS app and own the
 destination: a Google Sheet in their own Google Drive (the easiest option) or their own Supabase project or Netlify site
 (power users). There is no hosted service, no health4.ai account and no login on health4.ai itself.
 
@@ -55,7 +55,7 @@ Anthropic documents Claude's Apple Health access for its iOS app: beta, read onl
 
 ## Compatibility
 
-Works with: Claude Code (claude_desktop_config.json), any FastMCP-compatible client, n8n via PostgREST.
+Works with: Claude Desktop (claude_desktop_config.json), Claude Code (claude mcp add --scope user), any client that can run a local MCP server, n8n via PostgREST.
 Price: Free download on the App Store: https://apps.apple.com/app/health4ai/id6783074944
 
 ## What HealthKit Data Is Synced
@@ -65,8 +65,8 @@ All HKSampleTypes dynamically: steps, heart rate, HRV (SDNN), resting heart rate
 ## Architecture
 
 Sheet option: iPhone → Google Sheet in your Drive → your AI client.
-Supabase option: iPhone (HKObserverQuery + BGProcessingTask) → your Supabase project (healthkit-ingest Edge Function) → MCP server (FastMCP, Python) → Claude Code / any MCP client
-Netlify option: iPhone (same background sync) → your Netlify site (/api/ingest, Netlify Database) → MCP server (FastMCP, Python) → Claude Code / any MCP client
+Supabase option: iPhone (HKObserverQuery + BGProcessingTask) → your Supabase project (healthkit-ingest Edge Function) → MCP server (FastMCP, Python) → Claude Code / any client that can run a local MCP server
+Netlify option: iPhone (same background sync) → your Netlify site (/api/ingest, Netlify Database) → MCP server (FastMCP, Python) → Claude Code / any client that can run a local MCP server
 
 Queries within the last 30 days read raw samples; longer windows read pre-aggregated daily summaries where they exist. Callers do not need to handle this.
 

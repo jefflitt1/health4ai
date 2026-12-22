@@ -33,7 +33,7 @@
 
 ```
 Easiest:   iPhone HealthKit → Google Sheet in your own Drive → share it with your AI
-Database:  iPhone HealthKit → Your Supabase project → MCP server → Any MCP client
+Database:  iPhone HealthKit → Your Supabase project → MCP server → Any client that runs local MCP servers
 ```
 
 Apple Health holds years of your biometric data — sleep stages, HRV, heart rate, workouts, VO₂ max, and 150+ other metrics. health4.ai moves it somewhere you own, so your AI can use it.
@@ -221,7 +221,7 @@ other metric synced normally, and the app displayed a green "Complete" throughou
 └──────────────────────────┬──────────────────────────────────┘
                            │ MCP
                            ▼
-              Claude · ChatGPT · Cursor · Ollama · any client
+      Claude · Cursor · Ollama · any client that runs local MCP servers
 ```
 
 **Data tiers:** queries within the last 30 days return raw samples. Older days use a pre-aggregated row from `healthkit_daily_summaries` where one exists and are otherwise aggregated per day inside Postgres from the raw samples, so results are complete whether or not the summariser has ever run on your project (on a fresh self-hosted project it never has). Responses carry a `tier` block saying how many days each tier served. Calendar days follow `HEALTH4AI_TZ` (default UTC; set it in `mcp-server/.env`).

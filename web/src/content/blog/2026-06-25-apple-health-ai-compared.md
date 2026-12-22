@@ -80,7 +80,7 @@ Full-stack: iOS app + MCP server + schema, built as a system.
 
 **What it does:** The iOS app registers `HKObserverQuery` listeners for each metric type — when Apple Watch records new data, HealthKit pushes it to the app, which writes it to your Postgres database. HealthKit can wake the app when new data arrives, so it does not rely only on a schedule. iOS still decides the exact timing.
 
-The MCP server's tools cover everything from a daily snapshot (`get_daily_snapshot(date)`) to long-term trend analysis (`get_long_term_trend(metric, months)`) to arbitrary metric queries (`query_metric(metric_type, days)`). It runs on your Mac and connects to any MCP-compatible client — Claude Code, Cursor, Ollama via mcphost.
+The MCP server's tools cover everything from a daily snapshot (`get_daily_snapshot(date)`) to long-term trend analysis (`get_long_term_trend(metric, months)`) to arbitrary metric queries (`query_metric(metric_type, days)`). It runs on your Mac and connects to any client that can run a local MCP server — Claude Code, Cursor, Ollama via mcphost.
 
 The first import covers the last year. You can choose **Everything** in the app to import older history, which needs a paid Supabase project for most Apple Watch users. The database-as-store architecture means queries aren't limited by what the iOS app can return in real time.
 
