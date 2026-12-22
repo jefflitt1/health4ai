@@ -38,7 +38,7 @@ Updated: 2026-09-12.
 - [x] Tenant-isolation migration and authenticated ingest safeguards added
 - [x] New installs default to a minimal Health data scope; existing completed installs retain their current scope
 - [x] Uploads happen through Xcode by hand — build 21 VALID as of 2026-09-04 (the GitHub workflow below is scaffolding, 0 of 7 secrets set)
-- [x] GitHub-gated TestFlight release workflow added; see [`docs/GITHUB-TESTFLIGHT.md`](docs/GITHUB-TESTFLIGHT.md)
+- [x] GitHub-gated TestFlight release workflow added; see [`docs/GITHUB-TESTFLIGHT.md`](GITHUB-TESTFLIGHT.md)
 
 ---
 
@@ -50,7 +50,7 @@ and documentation-only changes do not match its file filter. Bump `MARKETING_VER
 version is already approved (build 64 at 1.0.3 failed App Store Connect
 preparation with ITMS-90186/90062 after 1.0.3 was approved), merge, and wait.
 
-The GitHub Action in [`docs/GITHUB-TESTFLIGHT.md`](docs/GITHUB-TESTFLIGHT.md)
+The GitHub Action in [`docs/GITHUB-TESTFLIGHT.md`](GITHUB-TESTFLIGHT.md)
 last failed with Xcode 16.4 lacking the iOS 27 SDK (run 39282845533).
 It has not been requalified; do not dispatch it as the release path.
 
@@ -89,9 +89,9 @@ It has not been requalified; do not dispatch it as the release path.
 - No health4.ai account, no setup code, no cloud option
 
 **What they need before testing:**
-- A free Supabase project with `web/public/schema.sql` run and `healthkit-ingest` deployed — follow [`docs/SETUP.md`](docs/SETUP.md)
+- A free Supabase project with `web/public/schema.sql` run and `healthkit-ingest` deployed — follow [`docs/SETUP.md`](SETUP.md)
 
-> Send testers to [`docs/TESTFLIGHT-BETA.md`](docs/TESTFLIGHT-BETA.md). They must use a separate Supabase project/account from Jeff's production setup, and follow [`docs/SETUP.md`](docs/SETUP.md). **Not `supabase db push`** — the numbered migrations fail on a fresh project. The legacy `web/functions/ingest.js` proxy was retired 2026-09-12.
+> Send testers to [`docs/TESTFLIGHT-BETA.md`](TESTFLIGHT-BETA.md). They must use a separate Supabase project/account from Jeff's production setup, and follow [`docs/SETUP.md`](SETUP.md). **Not `supabase db push`** — the numbered migrations fail on a fresh project. The legacy `web/functions/ingest.js` proxy was retired 2026-09-12.
 
 For a small, known group, use an App Store Connect internal or external TestFlight group with email invites. A public link is only appropriate with a tester cap and acceptance criteria, because it can be forwarded. External testers require Beta App Review.
 
@@ -122,7 +122,7 @@ Connect a Supabase project (or compatible HTTPS endpoint) you control, grant the
 - Revoke access anytime in iPhone Settings → Privacy & Security → Health
 
 **Built for AI workflows**
-Pair with the health4ai MCP server to give Claude, ChatGPT, or any AI assistant direct access to your personal health history.
+Pair with the health4ai MCP server to give Claude, Cursor, or any client that runs local MCP servers access to your personal health history.
 
 **Keywords:** health data,HealthKit,Supabase,AI health,health export,personal health,health sync,HRV,sleep data
 **Support URL:** https://health4.ai
