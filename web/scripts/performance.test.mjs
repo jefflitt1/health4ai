@@ -45,7 +45,21 @@ for (const route of ['', 'blog', 'blog/apple-health-data-schema']) {
       .map((match) => readFileSync(resolve(root, `.${match[1]}`), 'utf8')).join('\n') + page;
     const rules = [...css.matchAll(/\.brand-beat-(?:line|dot)[^{]*\{([^}]*)\}/g)].map((match) => match[1]);
     const animated = rules.filter((rule) => rule.includes('animation'));
-    assert.ok(animated.length >= 4, 'Load, hover and focus rules are shipped');
+    assert.equal(animated.length, 6, 'Load, hover and focus rules are shipped for the line and the dot');
+    const allowed = css.indexOf('@media (prefers-reduced-motion:no-preference){.brand-beat');
+    const frames = css.indexOf('@keyframes beat-line-load', allowed);
+    assert.ok(allowed >= 0 && frames > allowed, 'The beat has its own motion-allowed block');
+    const motion = css.slice(allowed, frames);
+    assert.match(motion, /^[^{]+\{\.brand-beat(?:\[[^\]]+\])?\{[^}]*display:block/, 'Shown only when motion is allowed');
+    assert.equal(motion.match(/animation:/g)?.length, 6, 'Every beat animation is inside the motion-allowed block');
+    for (const part of ['line', 'dot']) {
+      for (const state of ['hover', 'focus-visible']) {
+        assert.match(motion, new RegExp(`a:${state} \\.brand-beat-${part}[^{]*\\{[^}]*beat-${part}-again`), `${state} plays the ${part}`);
+      }
+      for (const run of ['load', 'again']) {
+        assert.ok(css.includes(`@keyframes beat-${part}-${run}{`), `beat-${part}-${run} keyframes are shipped`);
+      }
+    }
     for (const rule of animated) {
       assert.ok(!/infinite/.test(rule), 'The beat never loops');
       // Dropping the load animation on hover would replay it when the pointer leaves.

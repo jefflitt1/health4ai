@@ -30,18 +30,25 @@ struct LogoHeartbeat: View {
                         .keyframeAnimator(initialValue: BeatPhase(), trigger: beat) { _, phase in
                             BeatOverlay(phase: phase)
                         } keyframes: { _ in
-                            KeyframeTrack(\.travel) {
-                                LinearKeyframe(1, duration: Self.duration)
-                            }
-                            KeyframeTrack(\.swell) {
-                                LinearKeyframe(0, duration: Self.peakTime - Self.duration * 0.14)
-                                CubicKeyframe(1, duration: Self.duration * 0.14)
-                                CubicKeyframe(0, duration: Self.duration * 0.32)
-                            }
+                            Self.keyframes()
                         }
                 }
             }
             .accessibilityHidden(true)
+    }
+
+    @KeyframesBuilder<BeatPhase>
+    static func keyframes() -> some Keyframes<BeatPhase> {
+        KeyframeTrack(\.travel) {
+            // A later beat starts from the value the last one ended on, so go back to the start.
+            MoveKeyframe(0)
+            LinearKeyframe(1, duration: duration)
+        }
+        KeyframeTrack(\.swell) {
+            LinearKeyframe(0, duration: peakTime - duration * 0.14)
+            CubicKeyframe(1, duration: duration * 0.14)
+            CubicKeyframe(0, duration: duration * 0.32)
+        }
     }
 }
 
@@ -74,7 +81,7 @@ struct TappableLogoHeartbeat: View {
     }
 }
 
-private struct BeatPhase {
+struct BeatPhase {
     /// 0 before the segment enters the line, 1 after it leaves. Both ends draw nothing.
     var travel: CGFloat = 0
     var swell: CGFloat = 0
