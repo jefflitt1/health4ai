@@ -33,7 +33,7 @@
 
 ```
 Easiest:   iPhone HealthKit → Google Sheet in your own Drive → share it with your AI
-Database:  iPhone HealthKit → Your Supabase project → MCP server → Any MCP client
+Database:  iPhone HealthKit → Your Supabase project → MCP server → Any client that runs local MCP servers
 ```
 
 Apple Health holds years of your biometric data — sleep stages, HRV, heart rate, workouts, VO₂ max, and 150+ other metrics. health4.ai moves it somewhere you own, so your AI can use it.

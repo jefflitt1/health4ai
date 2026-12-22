@@ -55,7 +55,7 @@ Anthropic documents Claude's Apple Health access for its iOS app: beta, read onl
 
 ## Compatibility
 
-Works with: Claude Code (claude_desktop_config.json), any FastMCP-compatible client, n8n via PostgREST.
+Works with: Claude Code (claude_desktop_config.json), any client that can run a local MCP server, n8n via PostgREST.
 Price: Free download on the App Store: https://apps.apple.com/app/health4ai/id6783074944
 
 ## What HealthKit Data Is Synced
@@ -65,8 +65,8 @@ All HKSampleTypes dynamically: steps, heart rate, HRV (SDNN), resting heart rate
 ## Architecture
 
 Sheet option: iPhone → Google Sheet in your Drive → your AI client.
-Supabase option: iPhone (HKObserverQuery + BGProcessingTask) → your Supabase project (healthkit-ingest Edge Function) → MCP server (FastMCP, Python) → Claude Code / any MCP client
-Netlify option: iPhone (same background sync) → your Netlify site (/api/ingest, Netlify Database) → MCP server (FastMCP, Python) → Claude Code / any MCP client
+Supabase option: iPhone (HKObserverQuery + BGProcessingTask) → your Supabase project (healthkit-ingest Edge Function) → MCP server (FastMCP, Python) → Claude Code / any client that can run a local MCP server
+Netlify option: iPhone (same background sync) → your Netlify site (/api/ingest, Netlify Database) → MCP server (FastMCP, Python) → Claude Code / any client that can run a local MCP server
 
 Queries within the last 30 days read raw samples; longer windows read pre-aggregated daily summaries where they exist. Callers do not need to handle this.
 
