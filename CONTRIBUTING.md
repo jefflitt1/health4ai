@@ -20,7 +20,7 @@ Bug reports, data corrections and focused pull requests are all useful.
 
 ## Build the iOS app
 
-You need a Mac with Xcode 27 or later (the app runs on iOS 17 and up, and uses some iOS 27 APIs). No paid Apple account is
+You need a Mac with Xcode 27 or later (the app runs on iOS 17 and up, but one check for limited Health history needs the iOS 27 SDK to compile). No paid Apple account is
 needed for the simulator:
 
 ```bash

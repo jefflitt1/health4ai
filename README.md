@@ -48,7 +48,7 @@ Apple Health holds years of your biometric data: sleep stages, HRV, heart rate, 
 | | Google Sheet (default) | Your own Supabase project |
 |---|---|---|
 | **Setup** | A few minutes, just a Google account | About 15 minutes |
-| **What you get** | One row per day: sleep hours, HRV, resting heart rate, steps, workouts and more. Sleep stages are an optional extra tab | Individual readings for the types you share; steps, distance and energy as merged hourly totals |
+| **What you get** | One row per day: sleep hours, HRV, resting heart rate, steps, workouts and more. [All columns](#what-the-sheet-contains) | Individual readings for the types you share; steps, distance and energy as merged hourly totals |
 | **How your AI reads it** | Share the Sheet, or download it as a CSV | Live queries through the MCP server |
 
 **You control the data.** It goes to a Google Sheet or a Supabase project that you own. health4.ai runs no backend and never stores or has access to your health data.
@@ -83,16 +83,27 @@ Claude:  Mixed, but trending up.
 
 ## Quick start: Google Sheet
 
+You need an iPhone with iOS 17 or later and a Google account.
+
 1. Install the app from the [App Store](https://apps.apple.com/app/health4ai/id6783074944) and open it.
 2. Keep **Google Sheet** as the destination and tap **Connect Google**. The app asks for Health access, then for your Google sign-in.
 3. The app creates one spreadsheet named `health4ai` in your Drive. It uses the `drive.file` scope, so it only sees files it creates. After the first sync, tap **Open my sheet**.
-4. Connect an AI assistant that can read Google Drive, or download the Sheet as a CSV. If you share the Sheet with anyone, choose **Viewer**: they only need to read it.
+4. In an AI assistant that can read Google Drive, connect Drive and ask something like "Using my health4ai sheet, how has my sleep changed this month?" Or download the Sheet as a CSV. If you share the Sheet with anyone, choose **Viewer**: they only need to read it.
+
+### What the Sheet contains
+
+The **Daily** tab has one row per day: steps, distance, active energy, exercise minutes, stand hours, flights climbed,
+resting and average heart rate, HRV, sleep, time in bed, workouts, workout time, weight and VO₂ max. There is also a
+**Workouts** tab. Under **Connect → What to save** you can choose what to keep, and turn on a **Sleep stages** tab or daily
+nutrition.
 
 To stop, remove health4ai's access in your [Google Account](https://myaccount.google.com/connections) and delete the spreadsheet from your Drive.
 
 iOS decides when background sync runs, so open the app when you need fresh data. The MCP server does not read the Sheet; for live queries, use the database option below.
 
 ## Quick start: your own database
+
+For people comfortable with a terminal. Otherwise, use the Google Sheet above.
 
 These steps use a **Supabase project you own**. The app signs in with Supabase Auth and writes through a Supabase Edge Function, so plain Postgres (Neon, a local Docker container) is not a supported backend. Full walkthrough: [`docs/SETUP.md`](docs/SETUP.md). To use your own Netlify site instead, follow [`backends/netlify/README.md`](backends/netlify/README.md).
 
