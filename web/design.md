@@ -15,8 +15,8 @@ Do not substitute a different venture's design system. The visual baseline is th
 - **One brand color.** Every page uses pink. Green is no longer a brand color on the website.
   Utilities: `text-brand` (links and marks), `bg-brand-fill` with `hover:bg-brand-fill-hover`
   (behind white text), `bg-brand/10` and `border-brand/30` (tints).
-- **No emoji or text glyphs as icons.** Use `Icon.astro` (check, cross, chevron). Give it a `label` when it
-  is the only content of a cell. `performance.test.mjs` fails the build if one returns.
+- **No emoji or text glyphs as icons.** Use `Icon.astro` (check, cross, chevron). A mark
+  never stands alone: show "Yes" or "No" beside it, or give it a `label` when other text follows. `performance.test.mjs` fails the build if one returns.
 - **Hero.** Solid white heading up to 76px, the real Connection screen in a phone frame, and the
   logo's heartbeat drawn as the full-width line that crops the phone. The line draws once in 1.6s
   and stays. Replace `src/assets/app-connection.png` when that app screen changes.

@@ -57,47 +57,47 @@ import Icon from '../components/Icon.astro';
 
           <tr class="group hover:bg-neutral-900/30 transition-colors">
             <th scope="row" class="sticky left-0 z-10 bg-[#0a0c1a] group-hover:bg-[#0e0f19] transition-colors py-3 px-4 text-left text-neutral-400 font-medium">Works remotely (no home WiFi needed)</th>
-            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" />{' '}Your own Sheet or database</td>
+            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" label="Yes" />{' '}Your own Sheet or database</td>
             <td class="py-3 px-4 text-center text-neutral-400">Partial: cloud exports yes, MCP server no</td>
-            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" />{' '}Inside the Claude app</td>
-            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" label="Yes" /></td>
-            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" />{' '}Manual</td>
+            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" label="Yes" />{' '}Inside the Claude app</td>
+            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" />{' '}Yes</td>
+            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" label="No" />{' '}Manual</td>
           </tr>
 
           <tr class="group hover:bg-neutral-900/30 transition-colors">
             <th scope="row" class="sticky left-0 z-10 bg-[#0a0c1a] group-hover:bg-[#0e0f19] transition-colors py-3 px-4 text-left text-neutral-400 font-medium">Claude Code / API agents</th>
-            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" />{' '}With the database option</td>
-            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" />{' '}Local MCP or REST export</td>
-            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" label="No" /></td>
+            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" label="Yes" />{' '}With the database option</td>
+            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" label="Yes" />{' '}Local MCP or REST export</td>
+            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" />{' '}No</td>
             <td class="py-3 px-4 text-center text-neutral-400">Partial (REST, not MCP)</td>
-            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" label="No" /></td>
+            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" />{' '}No</td>
           </tr>
 
           <tr class="group hover:bg-neutral-900/30 transition-colors">
             <th scope="row" class="sticky left-0 z-10 bg-[#0a0c1a] group-hover:bg-[#0e0f19] transition-colors py-3 px-4 text-left text-neutral-400 font-medium">MCP server</th>
-            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" />{' '}FastMCP</td>
-            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" />{' '}local only</td>
-            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" label="No" /></td>
-            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" label="No" /></td>
-            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" label="No" /></td>
+            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" label="Yes" />{' '}FastMCP</td>
+            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" label="Yes" />{' '}local only</td>
+            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" />{' '}No</td>
+            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" />{' '}No</td>
+            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" />{' '}No</td>
           </tr>
 
           <tr class="group hover:bg-neutral-900/30 transition-colors">
             <th scope="row" class="sticky left-0 z-10 bg-[#0a0c1a] group-hover:bg-[#0e0f19] transition-colors py-3 px-4 text-left text-neutral-400 font-medium">Continuous background sync</th>
-            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" />{' '}Background sync (best-effort) → your Sheet or database</td>
-            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" />{' '}With Premium (iOS limits apply)</td>
+            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" label="Yes" />{' '}Background sync (best-effort) → your Sheet or database</td>
+            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" label="Yes" />{' '}With Premium (iOS limits apply)</td>
             <td class="py-3 px-4 text-center text-neutral-400">Not stated</td>
-            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" label="Yes" /></td>
-            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" label="No" /></td>
+            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" />{' '}Yes</td>
+            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" />{' '}No</td>
           </tr>
 
           <tr class="group hover:bg-neutral-900/30 transition-colors">
             <th scope="row" class="sticky left-0 z-10 bg-[#0a0c1a] group-hover:bg-[#0e0f19] transition-colors py-3 px-4 text-left text-neutral-400 font-medium">All HealthKit types</th>
-            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" />{' '}Dynamic enum</td>
+            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" label="Yes" />{' '}Dynamic enum</td>
             <td class="py-3 px-4 text-center text-neutral-400">150+ metrics</td>
             <td class="py-3 px-4 text-center text-neutral-400">Six listed categories</td>
             <td class="py-3 px-4 text-center text-neutral-400">Select metrics</td>
-            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" label="Yes" /></td>
+            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" />{' '}Yes</td>
           </tr>
 
           <tr class="group hover:bg-neutral-900/30 transition-colors">

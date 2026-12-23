@@ -33,8 +33,23 @@ test('critical hero content has no entrance delay and reduced motion is supporte
   assert.ok(!/class="hero-in/.test(page), 'Critical content must render without entrance animation');
   const css = [...page.matchAll(/href="([^"]+\.css)"/g)]
     .map((match) => readFileSync(resolve(root, `.${match[1]}`), 'utf8')).join('\n') + page;
-  assert.ok(/prefers-reduced-motion/.test(css), 'Reduced-motion CSS is shipped');
-  assert.ok(/stroke-dashoffset:0/.test(css), 'Reduced motion leaves ECG visible');
+  // Split the CSS into motion-allowed blocks and everything else.
+  const marker = /@media \(prefers-reduced-motion:\s*no-preference\)\s*\{/g;
+  let allowed = '', rest = '', from = 0;
+  for (let m; (m = marker.exec(css)); from = marker.lastIndex) {
+    rest += css.slice(from, m.index);
+    let end = marker.lastIndex;
+    for (let depth = 1; depth > 0 && end < css.length; end += 1) depth += { '{': 1, '}': -1 }[css[end]] ?? 0;
+    allowed += css.slice(marker.lastIndex, end);
+    marker.lastIndex = end;
+  }
+  rest += css.slice(from);
+  for (const name of ['hero-draw', 'tf-travel']) {
+    const runs = new RegExp(`animation(?:-name)?:[^;}]*${name}`);
+    assert.match(allowed, runs, `${name} runs when motion is allowed`);
+    assert.doesNotMatch(rest, runs, `${name} must not run under reduced motion`);
+  }
+  assert.match(rest, /\.hero-line[^{]*\{[^}]*stroke-dashoffset:0/, 'The heartbeat line stays visible without motion');
 });
 
 for (const route of ['', 'blog', 'blog/apple-health-data-schema']) {
