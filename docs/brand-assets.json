@@ -38,13 +38,13 @@
       "add a drop shadow or outline not already produced by BrandLogo.astro"
     ],
     "permitted_motion": "One transient white overlay (a travelling segment plus a swell on the peak dot) drawn on the logo's own ECG line, played once per trigger. Never looping, no glow, and the logo pixels are unchanged. Implemented in web/src/components/BrandLogo.astro (beat prop) and ios/Health4AI/LogoHeartbeat.swift.",
-    "notes": "BrandLogo.astro uses Astro's build-time image pipeline against public/logo.png to emit WebP at 32/64/96px widths. No third-party tracker/vendor logos are used anywhere on the site (design.md, TrackerFlow.astro) — sources are rendered as plain text chips."
+    "notes": "BrandLogo.astro uses Astro's build-time image pipeline against public/logo.png to emit WebP at 32/64/96px widths. No third-party tracker/vendor logos are used anywhere on the site (design.md, TrackerFlow.astro) — sources are rendered as plain text."
   },
 
   "motion_rules": {
-    "pattern": "stroke-dasharray/stroke-dashoffset 'draw-on' animation (see .ecg-main/.ecg-glow in index.astro, .tf-flow-line in TrackerFlow.astro), plus gentle opacity/translate loops (ring-breathe, peak-pulse, float-up, glow-pulse).",
+    "pattern": "stroke-dasharray/stroke-dashoffset 'draw-on' animation (see .hero-line in HomeHero.astro, which draws once, and .tf-pulse in TrackerFlow.astro).",
     "reduced_motion": "Every decorative animation is disabled under prefers-reduced-motion: reduce, and every dash-offset animation resolves to stroke-dashoffset: 0 so the line stays visible rather than disappearing. Exception: the logo heartbeat overlay is hidden instead, because the static logo already shows the line.",
-    "prohibited": "No staggered entrance/fade-in animation on critical above-the-fold content (design.md). No new decorative gradient glows or blurred-blob shapes (ai-tells-rubric.md T1) beyond what already exists in index.astro's hero."
+    "prohibited": "No staggered entrance/fade-in animation on critical above-the-fold content (design.md). No new decorative gradient glows or blurred-blob shapes (ai-tells-rubric.md T1)."
   },
 
   "canonical_assets": [
@@ -86,7 +86,7 @@
       "svg_available": false,
       "generated_by": "Headless Chrome (Playwright, channel: chrome) render of a standalone HTML export of the TrackerFlow composition",
       "date_added": "2026-09-25",
-      "usage": "App Store Connect screenshot upload, slot 2 (6.9\" display class). Not referenced by any website page."
+      "usage": "App Store Connect screenshot upload, slot 2 (6.9\" display class). Not referenced by any website page. Re-rendered 2026-12-22 with the corrected proof line, best-effort sync wording and Sheet, Supabase or Netlify destinations."
     },
     {
       "id": "h4a-tracker-flow-social",
@@ -107,7 +107,7 @@
   "component_registry": {
     "TrackerFlow.astro": {
       "path": "web/src/components/TrackerFlow.astro",
-      "description": "Animated inline-SVG/HTML flow diagram: many tracker brands (grouped by category) -> Apple Health -> health4ai -> your own database -> AI clients (Claude, ChatGPT, Cursor, Ollama). Text chips only, no third-party logos.",
+      "description": "Animated inline-SVG/HTML flow diagram: many tracker brands (grouped by category) -> Apple Health -> health4ai -> your own database -> AI clients (Claude, ChatGPT, Cursor, Ollama). Text only, no third-party logos.",
       "used_on": ["/ (homepage, directly below HomeHero)", "/how-it-works/ (above the setup guide)"],
       "accessibility": "Visual diagram is aria-hidden; a sr-only <ul> describes the same flow for assistive tech. Animation (SVG stroke-dashoffset flow) is disabled under prefers-reduced-motion, with the diagram left fully visible.",
       "approved_by": "Jeff 2026-09-25"

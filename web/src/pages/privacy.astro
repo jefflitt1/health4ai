@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import BrandLogo from '../components/BrandLogo.astro';
 const lastUpdated = '2026-11-20';
 // Match the build-time vendor switches in ConsentBanner.astro.
 const hasPostHog = Boolean(import.meta.env.PUBLIC_POSTHOG_PROJECT_TOKEN && import.meta.env.PUBLIC_POSTHOG_HOST);
@@ -15,11 +16,11 @@ const hasClarity = Boolean(import.meta.env.PUBLIC_CLARITY_PROJECT_ID);
   description="How health4.ai handles your Apple Health data."
 >
   <nav class="flex items-center justify-between px-6 py-5 max-w-3xl mx-auto">
-    <a href="/" class="text-green-400 font-bold text-lg tracking-tight hover:opacity-80 transition-opacity">health4.ai</a>
+    <a href="/" class="flex items-center gap-2.5 shrink-0"><BrandLogo beat /><span class="font-bold text-white tracking-tight text-[15px]">health4.ai</span></a>
   </nav>
 
   <main class="px-6 py-12 max-w-3xl mx-auto prose prose-invert prose-sm">
-    <h1 class="text-2xl font-bold text-white mb-2">Privacy Policy</h1>
+    <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-balance text-white mb-6">Privacy Policy</h1>
     <p class="text-neutral-500 text-xs mb-10">Last updated: {lastUpdated}</p>
 
     <p class="text-neutral-300 leading-relaxed mb-8">
@@ -72,11 +73,11 @@ const hasClarity = Boolean(import.meta.env.PUBLIC_CLARITY_PROJECT_ID);
         <li><strong class="text-neutral-200">How it is used.</strong> The app creates one spreadsheet in your Drive and writes daily health summaries and workout rows into it, plus sleep stage rows if you turn them on (version 1.0.4 and later), directly from your iPhone to Google's Sheets API. That is the only purpose.</li>
         <li><strong class="text-neutral-200">How it is stored.</strong> The Google sign-in token (a refresh token) is stored in the iOS Keychain on your device. It never leaves your phone except to talk to Google. The health rows live in your Google Drive, under your Google account and Google's own security.</li>
         <li><strong class="text-neutral-200">How it is shared.</strong> It is not shared. No Google user data or health data is sent to health4.ai or to any server we operate. We do not sell it, use it for advertising, or transfer it to anyone else, and no human at health4.ai reads it, because we never receive it. The app talks to Google directly and to no one else on this path.</li>
-        <li><strong class="text-neutral-200">Revoke access.</strong> In the app, disconnect Google Sheets; the app revokes its token with Google and forgets it. You can also remove access at any time in your Google Account under Security → Third-party connections, or at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener" class="text-green-400 hover:underline">myaccount.google.com/permissions</a>. Either way, sync stops.</li>
+        <li><strong class="text-neutral-200">Revoke access.</strong> In the app, disconnect Google Sheets; the app revokes its token with Google and forgets it. You can also remove access at any time in your Google Account under Security → Third-party connections, or at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener" class="text-brand hover:underline">myaccount.google.com/permissions</a>. Either way, sync stops.</li>
         <li><strong class="text-neutral-200">Delete.</strong> Disconnecting does not delete the spreadsheet; it is your file, and you can delete it in Google Drive whenever you like. Erasing the app's data removes the stored sign-in token from your device's Keychain. Because we hold none of this data, there is nothing on our side to delete.</li>
       </ul>
       <p class="text-neutral-400 text-sm leading-relaxed mt-4" id="google-limited-use">
-        <strong class="text-neutral-200">Google API Services User Data Policy.</strong> health4ai's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener" class="text-green-400 hover:underline">Google API Services User Data Policy</a>, including the <a href="https://developers.google.com/terms/api-services-user-data-policy#additional_requirements_for_specific_api_scopes" target="_blank" rel="noopener" class="text-green-400 hover:underline">Limited Use requirements</a>.
+        <strong class="text-neutral-200">Google API Services User Data Policy.</strong> health4ai's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener" class="text-brand hover:underline">Google API Services User Data Policy</a>, including the <a href="https://developers.google.com/terms/api-services-user-data-policy#additional_requirements_for_specific_api_scopes" target="_blank" rel="noopener" class="text-brand hover:underline">Limited Use requirements</a>.
       </p>
     </section>
 
@@ -146,7 +147,7 @@ const hasClarity = Boolean(import.meta.env.PUBLIC_CLARITY_PROJECT_ID);
     <section>
       <h2 class="text-white font-semibold text-base mb-3">10. Contact</h2>
       <p class="text-neutral-400 text-sm leading-relaxed">
-        Questions or data requests: <a href="mailto:privacy@health4.ai" class="text-green-400 hover:underline">privacy@health4.ai</a>
+        Questions or data requests: <a href="mailto:privacy@health4.ai" class="text-brand hover:underline">privacy@health4.ai</a>
       </p>
     </section>
   </main>

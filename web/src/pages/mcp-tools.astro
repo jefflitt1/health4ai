@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import BrandLogo from '../components/BrandLogo.astro';
 import Card_get_health_summary from '../components/mcp-tool-cards/get_health_summary.astro';
 import Card_get_sleep from '../components/mcp-tool-cards/get_sleep.astro';
 import Card_get_hrv_trend from '../components/mcp-tool-cards/get_hrv_trend.astro';
@@ -17,7 +18,7 @@ import Card_compare_periods from '../components/mcp-tool-cards/compare_periods.a
   description="Reference for the main MCP tools exposed by the health4.ai FastMCP server. Tool signatures, parameters, return shapes, and example Claude prompts."
 >
   <nav class="flex items-center justify-between px-6 py-5 max-w-5xl mx-auto">
-    <a href="/" class="text-green-400 font-bold text-lg tracking-tight hover:opacity-80 transition-opacity">health4.ai</a>
+    <a href="/" class="flex items-center gap-2.5 shrink-0"><BrandLogo beat /><span class="font-bold text-white tracking-tight text-[15px]">health4.ai</span></a>
     <div class="flex gap-6 text-sm text-neutral-500">
       <a href="/docs/" class="hover:text-neutral-300 transition-colors">Docs</a>
       <a href="/setup/" class="hover:text-neutral-300 transition-colors hidden sm:inline">Setup</a>
@@ -32,8 +33,8 @@ import Card_compare_periods from '../components/mcp-tool-cards/compare_periods.a
 
     <!-- Hero -->
     <div class="mb-14">
-      <div class="text-green-500 text-xs font-mono mb-3 tracking-widest uppercase">MCP Server Reference</div>
-      <h1 class="text-3xl font-bold text-white mb-4">MCP Tools Reference</h1>
+      <div class="text-brand text-xs font-mono mb-3 tracking-widest uppercase">MCP Server Reference</div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-balance text-white mb-6">MCP Tools Reference</h1>
       <p class="text-neutral-400 text-sm leading-relaxed max-w-2xl">
         Once you install the iOS app and sync your HealthKit data, these are the main MCP tools your AI can call. These tools read from the database option (your own Supabase project or Netlify site). The server is open source: clone the repo, drop in your database credentials, and add one config block to your AI client. Using the Google Sheet destination instead? An AI assistant with Google Drive access can read the sheet, or you can give it a CSV download; the MCP tools need the database option.
       </p>
@@ -43,14 +44,14 @@ import Card_compare_periods from '../components/mcp-tool-cards/compare_periods.a
     <section class="mb-16">
       <h2 class="text-white font-semibold text-sm mb-4 uppercase tracking-widest">Setup</h2>
       <p class="text-neutral-400 text-sm leading-relaxed mb-4 max-w-2xl">
-        Full verified checklist (~15 min): <a href="/setup/" class="text-green-400 hover:underline">/setup</a>.
-        Detail: <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" target="_blank" rel="noopener" class="text-green-400 hover:underline">docs/SETUP.md</a>.
-        Also listed on the <a href="https://glama.ai/mcp/servers" target="_blank" rel="noopener" class="text-green-400 hover:underline">Glama MCP registry</a>.
+        Full verified checklist (~15 min): <a href="/setup/" class="text-brand hover:underline">/setup</a>.
+        Detail: <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" target="_blank" rel="noopener" class="text-brand hover:underline">docs/SETUP.md</a>.
+        Also listed on the <a href="https://glama.ai/mcp/servers" target="_blank" rel="noopener" class="text-brand hover:underline">Glama MCP registry</a>.
         An npx one-liner is not published yet: clone + Python is the supported path.
       </p>
       <div class="space-y-4 mb-6">
         <div class="flex gap-4 items-start">
-          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">1</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">1</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Clone the MCP server</div>
             <pre class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-xs text-neutral-300"><code>git clone https://github.com/jefflitt1/health4ai
@@ -59,7 +60,7 @@ pip install -r requirements.txt</code></pre>
           </div>
         </div>
         <div class="flex gap-4 items-start">
-          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">2</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">2</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Configure .env</div>
             <pre class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-xs text-neutral-300"><code>cp .env.example .env
@@ -67,7 +68,7 @@ pip install -r requirements.txt</code></pre>
           </div>
         </div>
         <div class="flex gap-4 items-start">
-          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">3</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">3</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Add to your AI client</div>
             <pre class="bg-neutral-900 border border-neutral-800 rounded-lg p-5 overflow-x-auto text-xs leading-relaxed text-neutral-300"><code>{`{
@@ -82,7 +83,7 @@ pip install -r requirements.txt</code></pre>
     }
   }
 }`}</code></pre>
-            <p class="text-neutral-500 text-xs mt-2">Works with Claude Desktop, Cursor, Continue, and any client that can run a local MCP server. See <a href="/setup/" class="text-green-400 hover:underline">/setup</a>.</p>
+            <p class="text-neutral-500 text-xs mt-2">Works with Claude Desktop, Cursor, Continue, and any client that can run a local MCP server. See <a href="/setup/" class="text-brand hover:underline">/setup</a>.</p>
           </div>
         </div>
       </div>
@@ -113,7 +114,7 @@ pip install -r requirements.txt</code></pre>
       <h2 class="text-white font-semibold text-sm mb-2 uppercase tracking-widest">HKQuantityType Identifiers</h2>
       <p class="text-neutral-500 text-xs mb-6">
         Pass these strings as <code class="text-amber-400">metric_type</code> to
-        <code class="text-green-400">query_metric</code> or <code class="text-green-400">get_long_term_trend</code>.
+        <code class="text-brand">query_metric</code> or <code class="text-brand">get_long_term_trend</code>.
       </p>
       <div class="border border-neutral-800 rounded-lg overflow-hidden">
         <table class="w-full text-xs">
@@ -159,7 +160,7 @@ pip install -r requirements.txt</code></pre>
 
     <!-- Footer CTA -->
     <section class="border border-neutral-800 rounded-lg p-8 text-center bg-neutral-900/30">
-      <div class="text-green-500 text-xs font-mono mb-3 tracking-widest uppercase">On the App Store</div>
+      <div class="text-brand text-xs font-mono mb-3 tracking-widest uppercase">On the App Store</div>
       <h2 class="text-white font-bold text-xl mb-3">Connect your Apple Health data to Claude</h2>
       <p class="text-neutral-400 text-sm mb-6 max-w-md mx-auto">
         Free, on the App Store now. Start with a Google Sheet, or bring your own database.
@@ -168,7 +169,7 @@ pip install -r requirements.txt</code></pre>
         href="https://apps.apple.com/app/health4ai/id6783074944"
         target="_blank"
         rel="noopener"
-        class="inline-block bg-green-700 hover:bg-green-800 text-white text-sm font-semibold px-6 py-3 rounded-lg transition-colors"
+        class="inline-block bg-brand-fill hover:bg-brand-fill-hover text-white text-sm font-semibold px-6 py-3 rounded-lg transition-colors"
       >
         Download on the App Store
       </a>

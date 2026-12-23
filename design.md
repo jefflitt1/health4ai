@@ -206,7 +206,8 @@ darker. Do not use a dimmer gray for text.
 
 White text on a filled button meets AA too (2026-12-21). Pink fills use `--accent-fill`
 #d91860 (4.9:1); `--accent` is for text, icons, borders, focus rings and glow, never a fill
-behind white text. Green fills use `bg-green-700` with `hover:bg-green-800`. The iOS and
+behind white text. As utilities these are `text-brand`, `bg-brand-fill` and
+`hover:bg-brand-fill-hover`. The website has no green brand color since 2026-12-22. The iOS and
 Netlify pink-button exception above does not apply to the website.
 `web/scripts/readability.test.mjs` checks this on every build.
 

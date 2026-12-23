@@ -1,145 +1,212 @@
-<!-- ── STATS STRIP ─────────────────────────────────────────── -->
-<div class="border-y px-6 py-5" style="border-color:rgba(255,255,255,0.06);background:rgba(15,18,37,0.5)">
-  <div class="max-w-6xl mx-auto flex flex-wrap justify-center sm:justify-between gap-6 text-center">
-    {[['13','MCP tools for AI'],['150+','HealthKit metric types'],['Any AI','Claude · ChatGPT · Ollama · more']].map(([num,label]) => (
-      <div>
-        <div class="text-xl font-bold text-white">{num}</div>
-        <div class="text-xs mt-0.5" style="color:var(--muted)">{label}</div>
-      </div>
-    ))}
-  </div>
-</div>
+---
+import Icon from './Icon.astro';
 
-<!-- ── CLAUDE DEMO ─────────────────────────────────────────── -->
-<section class="px-6 py-20 max-w-6xl mx-auto">
-  <div class="text-xs font-semibold uppercase tracking-widest mb-5" style="color:var(--muted)">What it looks like in Claude</div>
-  <div class="rounded-2xl overflow-hidden" style="background:#06070f;border:1px solid rgba(255,255,255,0.07)">
-    <!-- Window chrome -->
-    <div class="flex items-center gap-2 px-4 py-3 border-b" style="border-color:rgba(255,255,255,0.06)">
-      <span class="w-3 h-3 rounded-full" style="background:#ff5f57"></span>
-      <span class="w-3 h-3 rounded-full" style="background:#febc2e"></span>
-      <span class="w-3 h-3 rounded-full" style="background:#28c840"></span>
-      <span class="text-xs ml-3" style="color:var(--muted)">Claude · health4ai MCP connected</span>
+// Sample week, shared by the answer chart and the Sheet preview so both tell the same story.
+// Every sentence about it below is derived from these numbers. Keep the "Example" labels.
+const week = [
+  { day: 'Mon', date: '2026-12-14', steps: '9,214', rhr: 54, hrv: 68, sleep: '7.4' },
+  { day: 'Tue', date: '2026-12-15', steps: '6,038', rhr: 57, hrv: 58, sleep: '6.5' },
+  { day: 'Wed', date: '2026-12-16', steps: '11,472', rhr: 52, hrv: 71, sleep: '7.9' },
+  { day: 'Thu', date: '2026-12-17', steps: '8,650', rhr: 55, hrv: 62, sleep: '6.9' },
+  { day: 'Fri', date: '2026-12-18', steps: '10,127', rhr: 53, hrv: 66, sleep: '7.2' },
+];
+const peak = Math.max(...week.map((d) => d.hrv));
+
+const steps = [
+  ['Install the iOS app', 'Tap to authorize HealthKit. The app syncs each time you open it, and in the background when iOS allows.'],
+  ['Pick where it goes', 'Sign in with Google and the app creates a Sheet in your own Drive. Or connect your own Supabase project or Netlify site if you want individual readings and a queryable history.'],
+  ['Ask your LLM anything', 'With a Sheet, connect Google Drive in your AI assistant. With the database option, the Connect Your AI screen in the app gives you copy-paste MCP config for Claude Desktop, Claude Code, and Cursor.'],
+];
+const reasons = [
+  ['Works beyond the Claude app', 'Claude can read Apple Health in its own iPhone app, on Pro, Max or Ultra plans in the US. With the database option, health4.ai also works with Claude Code, Cursor and other tools that can run a local MCP server.'],
+  ['Your Health history, queryable', 'The app imports the Health history iOS shares with it. iOS can limit sharing to recent data, and the app warns you when that happens so you can widen access in Settings or the Health app.'],
+  ['Background sync, nothing to export', 'The app syncs in the background when iOS allows it. Timing is best-effort and decided by iOS, so open the app if you need data right now.'],
+  ['Private by design: you own the destination', 'Your data goes to a Google Sheet in your Drive or to a database you control. There is no health4.ai account and no health4.ai server, so we never receive, store, or sell it.'],
+];
+const supabase = [
+  ['Free tier', '500 MB, about a year of Apple Watch data'],
+  ['Hosted Postgres', 'No server to maintain'],
+  ['Row-level security', 'Built in, so your data stays yours'],
+  ['Dashboard', 'Query your health data in a web UI'],
+];
+---
+
+<!-- ── EXAMPLE ANSWER ──────────────────────────────────────── -->
+<section class="hd-band hd-raised" aria-labelledby="hd-ask">
+  <div class="hd-wrap hd-ask">
+    <div>
+      <h2 id="hd-ask">Ask about your week in plain English</h2>
+      <p class="hd-lead">Your AI reads the numbers from your own Sheet or database and answers from them.</p>
+      <dl class="hd-facts">
+        <div><dt>MCP tools for AI</dt><dd>13</dd></div>
+        <div><dt>HealthKit metric types</dt><dd>150+</dd></div>
+      </dl>
     </div>
-    <div class="p-5 sm:p-8 space-y-5 text-sm">
-      <!-- User message -->
-      <div class="flex justify-end">
-        <div class="rounded-2xl rounded-tr-sm px-4 py-3 max-w-xs text-white text-sm" style="background:rgba(255,45,120,0.18);border:1px solid rgba(255,45,120,0.2)">
-          How was my recovery this week? Anything standing out?
-        </div>
-      </div>
-      <!-- Claude response -->
-      <div class="flex gap-3">
-        <div class="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-bold" style="background:rgba(255,45,120,0.15);color:var(--accent)">C</div>
-        <div class="flex-1 space-y-3">
-          <p style="color:#c8d0e8">Your HRV trended well this week — Wednesday was a standout at <span style="color:var(--accent-light)">71ms</span>, your highest in 3 weeks. Here's the full picture:</p>
-          <div class="rounded-xl p-4 font-mono text-xs space-y-1.5" style="background:#0a0c1a;border:1px solid rgba(255,255,255,0.07)">
-            {[['Mon','68ms','████████████','↑ +8%'],['Tue','58ms','██████████',''],['Wed','71ms','█████████████','Peak'],['Thu','62ms','███████████',''],['Fri','66ms','████████████','↑ avg']].map(([d,v,bar,note]) => (
-              <div class="flex items-center gap-3">
-                <span class="w-8" style="color:var(--muted)">{d}</span>
-                <span class="w-12" style="color:var(--accent)">{v}</span>
-                <span style="color:rgba(255,45,120,0.5)">{bar}</span>
-                {note && <span class="text-[10px]" style="color:var(--muted)">{note}</span>}
-              </div>
-            ))}
+    <figure class="hd-chat">
+      <figcaption>Example conversation with sample data</figcaption>
+      <p class="hd-q">How was my recovery this week? Anything standing out?</p>
+      <p class="hd-a">Your HRV averaged 65 ms and peaked at <strong>71 ms on Wednesday</strong>. Tuesday was the low point at 58 ms, after your shortest night of sleep.</p>
+      <div class="hd-chart" role="img" aria-label={`Example HRV by day in milliseconds: ${week.map((d) => `${d.day} ${d.hrv}`).join(', ')}.`}>
+        {week.map((d) => (
+          <div class:list={['hd-col', d.hrv === peak && 'is-peak']} aria-hidden="true">
+            <span>{d.hrv}</span>
+            <i style={`height:${(d.hrv / peak) * 9}rem`}></i>
+            <small>{d.day}</small>
           </div>
-          <p class="text-xs" style="color:var(--muted)">avg: 65ms · range: 58–71ms · 7-day trend: ↑<br/>Sleep was consistent (7h 10m avg). Active energy slightly below your baseline on Tuesday — rest day effect.</p>
-        </div>
+        ))}
       </div>
-    </div>
+    </figure>
   </div>
 </section>
 
-<!-- ── BACKEND: YOUR DATABASE ──────────────────────────────── -->
-<section class="px-6 py-20 border-t" style="border-color:rgba(255,255,255,0.06)">
-  <div class="max-w-6xl mx-auto">
-    <div class="max-w-2xl mb-12">
-      <div class="text-xs font-semibold uppercase tracking-widest mb-4" style="color:var(--accent)">Your Sheet, or your database</div>
-      <h2 class="text-3xl font-extrabold tracking-tight text-white mb-4">Start with a Google Sheet.<br>Go further with a database.</h2>
-      <p style="color:var(--muted)" class="text-base leading-relaxed">
-        The easy path: sign in with Google and health4.ai creates a spreadsheet in your own Drive, one row per day with steps, sleep, heart rate, HRV, workouts and more. It uses the narrow drive.file permission, so the app can only see files it creates. No account with us, no health4.ai server, no subscription.
-      </p>
-      <p style="color:var(--muted)" class="text-base leading-relaxed mt-4">
-        Power users can send individual readings to their own Supabase project or Netlify site instead, then query them from any client that can run a local MCP server. Steps, distance and energy arrive as hourly totals. The example below uses Supabase. See the setup guide for Netlify.
-      </p>
-      <p class="mt-4 text-sm" style="color:var(--muted)">
-        <a href="/setup/" class="hover:text-white transition-colors underline-offset-2 hover:underline" style="color:var(--accent-light)">Setup: Google Sheet or database</a>
-        <span aria-hidden="true"> · </span>
-        <a href="/compare/" class="hover:text-white transition-colors underline-offset-2 hover:underline" style="color:var(--accent-light)">Compare Apple Health MCP options</a>
-      </p>
+<!-- ── HOW IT WORKS ────────────────────────────────────────── -->
+<section class="hd-band" aria-labelledby="hd-how">
+  <div class="hd-wrap">
+    <h2 id="hd-how">How it works</h2>
+    <ol class="hd-steps">
+      {steps.map(([title, body], i) => (
+        <li>
+          <span class="hd-num" aria-hidden="true">{i + 1}</span>
+          <h3>{title}</h3>
+          <p>{body}</p>
+        </li>
+      ))}
+    </ol>
+    <ul class="hd-asks" aria-label="Example questions">
+      {["How's my sleep debt this week?", 'When was my HRV last above 70?', 'Am I ready to train tomorrow?'].map((q) => <li>{q}</li>)}
+    </ul>
+  </div>
+</section>
+
+<!-- ── YOUR SHEET, OR YOUR DATABASE ────────────────────────── -->
+<section class="hd-band hd-raised" aria-labelledby="hd-dest">
+  <div class="hd-wrap">
+    <div class="hd-split">
+      <h2 id="hd-dest">Start with a Google Sheet. Go further with a database.</h2>
+      <div>
+        <p class="hd-lead">Sign in with Google and health4.ai creates a spreadsheet in your own Drive, one row per day with steps, sleep, heart rate, HRV, workouts and more. It uses the narrow drive.file permission, so the app can only see files it creates. No account with us, no health4.ai server, no subscription.</p>
+        <p class="hd-links"><a href="/setup/">Setup: Google Sheet or database</a><a href="/compare/">Compare Apple Health MCP options</a></p>
+      </div>
     </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-6">
-        <pre class="code-block"><code><span class="cm"># Supabase option only. 1. Create a free project at supabase.com, then in its</span>
-<span class="cm">#    SQL editor run https://health4.ai/schema.sql</span>
+    <figure class="hd-sheet">
+      <div class="hd-scroll" tabindex="0" role="region" aria-label="Example Google Sheet">
+        <table>
+          <thead><tr>{['Date', 'Steps', 'Resting HR (bpm)', 'HRV (ms)', 'Sleep (h)'].map((h) => <th scope="col">{h}</th>)}</tr></thead>
+          <tbody>
+            {week.map((d) => <tr><th scope="row">{d.date}</th><td>{d.steps}</td><td>{d.rhr}</td><td>{d.hrv}</td><td>{d.sleep}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+      <figcaption>Example rows with sample data. The Daily tab has more columns than shown here.</figcaption>
+    </figure>
+
+    <div class="hd-split hd-db">
+      <div>
+        <h3>For power users: your own database</h3>
+        <p>Send individual readings to your own Supabase project or Netlify site instead, then query them from any client that can run a local MCP server. Steps, distance and energy arrive as hourly totals. This example uses Supabase. See the <a href="/setup/#netlify">setup guide for Netlify</a>.</p>
+        <dl class="hd-supa">
+          {supabase.map(([k, v]) => <div><Icon name="check" class="hd-check" /><dt>{k}</dt><dd>{v}</dd></div>)}
+        </dl>
+      </div>
+      <div>
+        <pre class="code-block" tabindex="0"><code><span class="cm"># 1. Create a free project at supabase.com, then in</span>
+<span class="cm">#    its SQL editor run https://health4.ai/schema.sql</span>
 
 <span class="cm"># 2. Deploy the ingest function (Supabase CLI)</span>
 <span class="kw">supabase</span> functions deploy healthkit-ingest \
   --project-ref <span class="str">&lt;ref&gt;</span> --no-verify-jwt
 
-<span class="cm"># 3. Authentication → Users → add yourself, then sign</span>
+<span class="cm"># 3. Authentication, Users: add yourself, then sign</span>
 <span class="cm">#    in from the iOS app with your URL + anon key.</span></code></pre>
-        <div class="rounded-xl p-5 space-y-3" style="background:rgba(15,18,37,0.7);border:1px solid var(--border)">
-          <div class="text-sm font-bold text-white mb-1">Why Supabase (database option)</div>
-          {[['Free tier','500 MB, about a year of Apple Watch data'],['Hosted Postgres','No server to maintain'],['Row-level security','Built-in RLS — your data stays yours'],['Dashboard','Query your health data in a web UI']].map(([k,v])=>(
-            <div class="flex gap-3 text-xs">
-              <span style="color:var(--accent)">✓</span>
-              <span><span class="text-white font-medium">{k}</span> <span style="color:var(--muted)">— {v}</span></span>
-            </div>
-          ))}
-        </div>
+        <p class="hd-note">Supabase option schema: <a href="/schema.sql">health4.ai/schema.sql</a>. Not needed for the Google Sheet or Netlify options.</p>
       </div>
-
-    <p class="mt-5 text-xs" style="color:var(--muted)">
-      Supabase option schema: <a href="/schema.sql" class="hover:text-white transition-colors" style="color:var(--accent)">health4.ai/schema.sql</a>. Not needed for the Google Sheet or Netlify options.
-    </p>
-  </div>
-</section>
-
-<!-- ── HOW IT WORKS ────────────────────────────────────────── -->
-<section class="px-6 py-20 border-t" style="border-color:rgba(255,255,255,0.06)">
-  <div class="max-w-6xl mx-auto">
-    <div class="text-xs font-semibold uppercase tracking-widest mb-12" style="color:var(--muted)">How it works</div>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-      {[
-        { n:'01', title:'Install the iOS app', body:'Tap to authorize HealthKit. The app syncs each time you open it, and in the background when iOS allows.', icon:'📱' },
-        { n:'02', title:'Pick where it goes', body:'Sign in with Google and the app creates a Sheet in your own Drive. Or connect your own Supabase project or Netlify site if you want individual readings and a queryable history.', icon:'🗄️' },
-        { n:'03', title:'Ask Claude / Cursor anything', body:'With a Sheet, connect Google Drive in your AI assistant. With the database option, the Connect Your AI screen in the app gives you copy-paste MCP config for Claude Desktop, Claude Code, and Cursor. Then ask: "How\'s my sleep debt this week?" "When was my HRV last above 70?" "Am I ready to train tomorrow?"', icon:'🤖' },
-      ].map(({ n, title, body, icon }) => (
-        <div class="rounded-2xl p-6 flex flex-col" style="background:rgba(15,18,37,0.6);border:1px solid rgba(255,255,255,0.07)">
-          <div class="flex items-center gap-3 mb-5">
-            <span class="text-2xl">{icon}</span>
-            <span class="text-xs font-bold" style="color:var(--accent)">{n}</span>
-          </div>
-          <h3 class="text-white font-bold text-base mb-3">{title}</h3>
-          <p class="text-sm leading-relaxed flex-1" style="color:var(--muted)">{body}</p>
-        </div>
-      ))}
     </div>
   </div>
 </section>
 
-<!-- ── FEATURES ────────────────────────────────────────────── -->
-<section class="px-6 py-20 border-t" style="border-color:rgba(255,255,255,0.06)">
-  <div class="max-w-6xl mx-auto">
-    <div class="text-xs font-semibold uppercase tracking-widest mb-12" style="color:var(--muted)">Why health4.ai</div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-      {[
-        { title:'Works beyond the Claude app', detail:"Claude can read Apple Health in its own iPhone app, on Pro, Max or Ultra plans in the US. With the database option, health4.ai also works with Claude Code, Cursor and other tools that can run a local MCP server." },
-        { title:'Your Health history, queryable', detail:'The app imports the Health history iOS shares with it. iOS can limit sharing to recent data, and the app warns you when that happens so you can widen access in Settings or the Health app.' },
-        { title:'Background sync, nothing to export', detail:'The app syncs in the background when iOS allows it. Timing is best-effort and decided by iOS, so open the app if you need data right now.' },
-        { title:'Private by design: you own the destination', detail:"Your data goes to a Google Sheet in your Drive or to a database you control. There is no health4.ai account and no health4.ai server, so we never receive, store, or sell it." },
-      ].map(({ title, detail }) => (
-        <div class="flex gap-4 rounded-2xl p-5" style="background:rgba(15,18,37,0.5);border:1px solid rgba(255,255,255,0.06)">
-          <div class="mt-0.5 flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center" style="background:rgba(255,45,120,0.15)">
-            <svg class="w-3 h-3" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#ff2d78" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </div>
-          <div>
-            <h3 class="text-white font-semibold text-sm mb-1.5">{title}</h3>
-            <p class="text-xs leading-relaxed" style="color:var(--muted)">{detail}</p>
-          </div>
-        </div>
-      ))}
+<!-- ── WHY ─────────────────────────────────────────────────── -->
+<section class="hd-band" aria-labelledby="hd-why">
+  <div class="hd-wrap hd-split">
+    <h2 id="hd-why">Why health4.ai</h2>
+    <div class="hd-why">
+      {reasons.map(([title, detail]) => <div><h3>{title}</h3><p>{detail}</p></div>)}
     </div>
   </div>
 </section>
+
+<style>
+  .hd-band { padding: clamp(4rem, 8vw, 7rem) 1.5rem; }
+  .hd-raised { background: var(--surface); }
+  .hd-wrap { max-width: 72rem; margin: 0 auto; }
+  h2 { font-size: clamp(1.75rem, 4vw, 2.75rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.025em; color: #fff; text-wrap: balance; max-width: 18ch; }
+  h3 { font-size: 1.1875rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; color: #fff; }
+  p { font-size: 1rem; line-height: 1.6; color: var(--muted); max-width: 62ch; }
+  .hd-lead { font-size: 1.0625rem; margin-top: 1rem; }
+  .hd-split .hd-lead { margin-top: 0; }
+  a { color: var(--accent-light); text-underline-offset: 3px; text-decoration: underline; text-decoration-color: rgba(255, 107, 157, 0.4); }
+  a:hover { color: #fff; }
+  .hd-wrap > *, .hd-split > *, .hd-ask > * { min-width: 0; }
+
+  .hd-ask { display: grid; gap: 3rem; }
+  .hd-facts { display: flex; gap: 3rem; margin-top: 2.5rem; }
+  .hd-facts div { display: flex; flex-direction: column-reverse; }
+  .hd-facts dt { font-size: 0.875rem; color: var(--muted); }
+  .hd-facts dd { font-size: 2.5rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; color: #fff; }
+  .hd-chat { margin: 0; padding: clamp(1.25rem, 3vw, 2.25rem); border-radius: 1.5rem; background: #06070f; }
+  .hd-chat figcaption, .hd-sheet figcaption { font-size: 0.8125rem; color: var(--muted); }
+  .hd-q { width: fit-content; margin: 1.25rem 0 1.5rem auto; padding: 0.75rem 1.125rem; border-radius: 1.25rem 1.25rem 0.25rem; background: var(--accent-fill); color: #fff; font-weight: 600; max-width: 32ch; }
+  .hd-a { font-size: 1.125rem; color: var(--text); }
+  .hd-a strong { color: #fff; }
+  .hd-chart { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(0.5rem, 2vw, 1.25rem); align-items: end; margin-top: 2rem; text-align: center; }
+  .hd-col { display: grid; gap: 0.375rem; }
+  .hd-col span { font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+  .hd-col i { display: block; border-radius: 0.375rem 0.375rem 0 0; background: #39405f; }
+  .hd-col small { font-size: 0.8125rem; color: var(--muted); }
+  .hd-col.is-peak i { background: var(--accent); }
+
+  .hd-steps { list-style: none; margin: 3rem 0 0; padding: 0; display: grid; gap: 2.5rem; }
+  .hd-num { display: block; font-size: 3.5rem; font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: var(--accent); margin-bottom: 1rem; }
+  .hd-steps p { margin-top: 0.5rem; }
+  .hd-asks { list-style: none; margin: 3rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .hd-asks li { padding: 0.625rem 1.125rem; border-radius: 1.25rem 1.25rem 1.25rem 0.25rem; background: var(--surface); color: #fff; font-size: 0.9375rem; }
+
+  .hd-split { display: grid; gap: 1.5rem; }
+  .hd-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin-top: 1.25rem; }
+  .hd-links a { padding: 0.25rem 0; }
+  .hd-sheet { margin: 3rem 0 0; }
+  .hd-sheet figcaption { margin-top: 0.75rem; }
+  .hd-scroll { overflow-x: auto; border-radius: 0.75rem; background: #fff; }
+  table { width: 100%; min-width: 34rem; border-collapse: collapse; color: #1f2430; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 0.75rem 1rem; text-align: right; border-bottom: 1px solid #e1e4eb; border-right: 1px solid #e1e4eb; white-space: nowrap; }
+  th:first-child { text-align: left; }
+  tr > :last-child { border-right: 0; }
+  tbody tr:last-child > * { border-bottom: 0; }
+  thead th { font-weight: 700; background: #f1f3f7; }
+  tbody th { font-weight: 400; }
+  .hd-db { margin-top: 4.5rem; }
+  .hd-db h3 + p { margin-top: 0.75rem; }
+  .hd-supa { margin-top: 1.5rem; }
+  .hd-supa div { display: grid; grid-template-columns: 1.5rem 1fr; padding: 0.625rem 0; border-top: 1px solid rgba(255, 255, 255, 0.1); color: var(--accent); }
+  .hd-supa :global(.hd-check) { width: 0.875rem; height: 0.875rem; margin-top: 0.3rem; }
+  .hd-supa dt { font-size: 0.9375rem; font-weight: 600; color: #fff; }
+  .hd-supa dd { grid-column: 2; font-size: 0.9375rem; color: var(--muted); }
+  .hd-note { margin-top: 0.875rem; font-size: 0.875rem; }
+
+  .hd-why { display: grid; gap: 2.25rem; }
+  .hd-why p { margin-top: 0.5rem; }
+
+  /* Phones: the whole sample row fits, no sideways scroll. */
+  @media (max-width: 639px) {
+    table { min-width: 0; font-size: 0.8125rem; }
+    th, td { padding: 0.625rem 0.5rem; }
+    thead th { white-space: normal; vertical-align: bottom; }
+  }
+  @media (min-width: 640px) { .hd-why { grid-template-columns: 1fr 1fr; gap: 3rem 2.5rem; } }
+  @media (min-width: 768px) { .hd-steps { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 1024px) {
+    .hd-ask { grid-template-columns: 5fr 7fr; gap: 5rem; align-items: center; }
+    .hd-split { grid-template-columns: 5fr 7fr; gap: 5rem; }
+    .hd-db { grid-template-columns: 1fr 1fr; gap: 4rem; }
+  }
+</style>
