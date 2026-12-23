@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(process.env.PERF_DIST || 'dist');
@@ -103,7 +103,9 @@ for (const [route, label] of [
   });
 }
 
-const PROOF_LINE = "One real database: 40 devices and apps. The biggest source isn't Apple Watch. It's Oura.";
+// Checked against real data 2026-12-22: Apple Watch leads once every name the device has had is
+// summed, and Oura is second. The old line said Oura was first.
+const PROOF_LINE = "One user's database pulls from more than 40 devices and apps. Apple Watch contributes the most data, with Oura second.";
 
 for (const [route, label] of [
   ['', 'homepage'],
@@ -113,7 +115,9 @@ for (const [route, label] of [
     const page = html(route);
     assert.ok(page.includes('id="tracker-flow"'), `${label} renders the tracker-flow section`);
     assert.ok(page.includes('Every tracker that shares with Apple Health'), `${label} has the tracker-flow heading`);
-    assert.ok(page.includes(PROOF_LINE), `${label} renders the approved proof line`);
+    const text = page.replace(/&#39;|&#x27;/g, "'");
+    assert.ok(text.includes(PROOF_LINE), `${label} renders the proof line`);
+    assert.ok(!/biggest source/i.test(text), `${label} must not call Oura the biggest source`);
     assert.ok(page.includes('Oura'), `${label} names Oura as a tracker source`);
     assert.match(page, /WHOOP does not share Recovery or Strain/, `${label} keeps the honest footnote`);
   });
@@ -149,4 +153,19 @@ test('the pages that list destinations name the Netlify site, and setup gives it
   assert.doesNotMatch(html('how-it-works'), /Supabase only:/);
   assert.ok(setup.includes('id="netlify"'));
   assert.match(readFileSync(resolve(root, 'llms.txt'), 'utf8'), /Netlify site/);
+});
+
+test('no page uses emoji or text glyphs as icons', () => {
+  const pages = readdirSync(root, { recursive: true }).filter((name) => name.endsWith('.html'));
+  assert.ok(pages.length >= 60, `expected the whole site, found ${pages.length} pages`);
+  const found = pages.flatMap((name) => {
+    const text = readFileSync(resolve(root, name), 'utf8');
+    return [...text.matchAll(/[\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\u{1FAFF}\u{FE0F}▾›]/gu)].map((m) => `${name}: ${m[0]}`);
+  });
+  assert.deepEqual(found, []);
+});
+
+test('the homepage asks visitors to use their own LLM, not one named product', () => {
+  assert.ok(html('').includes('Ask your LLM anything'));
+  assert.ok(!html('').includes('Ask Claude / Cursor anything'));
 });

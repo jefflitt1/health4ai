@@ -7,8 +7,33 @@ Scope: website performance pass (2026-09-10), not a redesign or iOS specificatio
 Use the website tokens documented in [the root design contract](../design.md#website-2026-11-16)
 and current Tailwind typography, spacing and responsive breakpoints.
 That contract also covers the lightened `neutral-500`/`neutral-600` text grays.
-This pass changes no color, font, radius or content token. Do not substitute a
-different venture's design system. Existing layout is the visual baseline.
+Do not substitute a different venture's design system. The visual baseline is the
+2026-12-22 refresh below.
+
+## Visual refresh (2026-12-22, requested by Jeff)
+
+- **One brand color.** Every page uses pink. Green is no longer a brand color on the website.
+  Utilities: `text-brand` (links and marks), `bg-brand-fill` with `hover:bg-brand-fill-hover`
+  (behind white text), `bg-brand/10` and `border-brand/30` (tints).
+- **No emoji or text glyphs as icons.** Use `Icon.astro` (check, cross, chevron). Give it a `label` when it
+  is the only content of a cell. `performance.test.mjs` fails the build if one returns.
+- **Hero.** Solid white heading up to 76px, the real Connection screen in a phone frame, and the
+  logo's heartbeat drawn as the full-width line that crops the phone. The line draws once in 1.6s
+  and stays. Replace `src/assets/app-connection.png` when that app screen changes.
+- **Tracker flow.** Three columns joined by curves when its container is 660px or wider, one column
+  below that. It is a container query because `/how-it-works/` gives it a narrower column.
+- **Sections** alternate the page color and `--surface`, separated by space, not by boxed cards.
+  Section headings are 28 to 44px. The closing download band is solid `--accent-fill` with an
+  inverted white button.
+- **Sample data.** The answer chart and the Sheet preview share one `week` array in
+  `HomeDetails.astro`. Sentences about it must be derivable from it, and both carry an "Example"
+  label. Sheet headings are copied from `DailySummaryBuilder.swift`.
+- **Proof line.** Apple Watch is the largest source and Oura second, measured 2026-12-22 after
+  summing every name the watch has had. Do not restore the "It's Oura" line.
+- Inner pages use the logo mark in the nav and a 30px (phone) or 48px heading. Blog posts are the
+  exception: long titles stay at 24px or 30px.
+- **Inline links are underlined** (`main p` and `main li` rule in `Layout.astro`), because pink and
+  the grey body text are nearly the same lightness.
 
 ## Brand image pattern
 
@@ -24,8 +49,7 @@ classes, clipping and alternate text.
 ### Logo heartbeat (2026-12-22)
 
 `<BrandLogo beat />` adds one heartbeat over the unchanged image: a white segment travels the
-logo's own ECG line and the peak dot swells as it passes. Used in the homepage nav and both blog
-navs. The 20px footer mark stays still.
+logo's own ECG line and the peak dot swells as it passes. Used in every page's nav. The 20px footer mark stays still.
 
 - Plays once, 400ms after load, for 1.1s, then once each time the surrounding link is hovered
   (on devices that hover) or keyboard-focused. Never loops. CSS only.
@@ -40,23 +64,23 @@ navs. The 20px footer mark stays still.
 
 - Homepage heading, explanation, trust checklist and App Store CTA are visible
   immediately. Do not reintroduce staggered fade-in entrance classes.
-- Decorative ECG, floating cards, ring, peak and CTA effects retain their current
-  appearance for visitors who have not requested reduced motion.
+- Homepage motion is the logo heartbeat, the hero line's single draw and the tracker-flow pulses.
+  There are no floating cards, breathing rings or pulsing button glows.
 - Under `prefers-reduced-motion: reduce`, disable those decorative animations,
-  including pulsing dots. Set ECG stroke offset to zero so the line remains
+  including the tracker-flow pulses. Set ECG stroke offset to zero so the line remains
   visible; disabling the animation must not erase the diagram.
 - Shared homepage styles remain on the homepage because HomeHero and HomeDetails
   are static component extractions, not new hydrated islands.
 
 ## Hero trust checklist (2026-10-26)
 
-The hero carries a bold `text-sm` four-item checklist with accent check marks,
+The hero carries a semibold 16px four-item checklist with accent check marks,
 directly above the App Store CTA, replacing the sample-value metric pills.
 Every item must stay backed by README or FAQ text (free iOS app; Google Sheet or
 Supabase project you own; health4.ai never stores or has access to your health
 data; open source on GitHub). The hero paragraph was intentionally cut to its
 first sentence, the step chip row was removed, and the decorative glow blobs
-were removed on purpose and must not return. Sample values in the ECG cards
+were removed on purpose and must not return. Sample values
 carry an "Example" label; never present sample numbers as live data.
 
 ## Preserve behavior and meaning

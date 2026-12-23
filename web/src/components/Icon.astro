@@ -1,0 +1,10 @@
+---
+// Small drawn marks. Use these instead of emoji or text glyphs: they inherit the text
+// color and look the same on every device. Pass `label` when the mark is the only content.
+interface Props { name: 'check' | 'cross' | 'chevron'; label?: string; class?: string; }
+const { name, label, class: className = 'w-3.5 h-3.5' } = Astro.props;
+const paths = { check: 'M3 8.5l3.2 3.2L13 4.8', cross: 'M4 4l8 8M12 4l-8 8', chevron: 'M3.5 6l4.5 4.5L12.5 6' };
+---
+<svg class:list={['inline-block shrink-0 align-[-0.15em]', className]} viewBox="0 0 16 16" fill="none"
+  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}><path d={paths[name]} /></svg>

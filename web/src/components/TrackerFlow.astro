@@ -1,24 +1,22 @@
 ---
-// Homepage + /how-it-works animated flow diagram: many trackers -> Apple Health
-// -> health4ai -> your own database -> AI clients. Apple Watch is one source
-// among many, not the headline. Approved brief: Jeff 2026-09-25.
-// Text chips only -- no third-party logos (EXISTING_ASSETS constraint).
-
-interface TrackerGroup {
-  label: string;
-  items: string[];
-}
-
-const groups: TrackerGroup[] = [
-  { label: 'Rings & watches', items: ['Apple Watch', 'Oura', 'Garmin', 'Polar', 'Coros', 'Ultrahuman'] },
-  { label: 'Scales & blood pressure', items: ['Withings', 'Renpho', 'Omron'] },
-  { label: 'Glucose', items: ['Dexcom'] },
-  { label: 'Workouts', items: ['Strava', 'Peloton', 'Nike Run Club'] },
-  { label: 'Nutrition', items: ['MyFitnessPal', 'Cronometer'] },
-  { label: 'Sleep', items: ['Eight Sleep', 'AutoSleep'] },
-];
-
+// Homepage + /how-it-works flow diagram: many trackers -> Apple Health -> health4ai -> your own
+// Sheet or database -> your AI. Apple Watch is one source among many, not the headline.
+// Approved brief: Jeff 2026-09-25. Text only, no third-party logos (EXISTING_ASSETS constraint).
+// Lays out by its own width (container query): three columns when wide, one column when narrow.
+const groups = [
+  ['Rings and watches', ['Apple Watch', 'Oura', 'Garmin', 'Polar', 'Coros', 'Ultrahuman']],
+  ['Scales and blood pressure', ['Withings', 'Renpho', 'Omron']],
+  ['Glucose', ['Dexcom']],
+  ['Workouts', ['Strava', 'Peloton', 'Nike Run Club']],
+  ['Nutrition', ['MyFitnessPal', 'Cronometer']],
+  ['Sleep', ['Eight Sleep', 'AutoSleep']],
+] as const;
 const aiClients = ['Claude', 'ChatGPT', 'Cursor', 'Ollama'];
+// One curve per tracker group, meeting at the middle of the right edge.
+const curves = groups.map((_, i) => {
+  const y = ((i + 0.5) / groups.length) * 100;
+  return `M0 ${y.toFixed(2)}C55 ${y.toFixed(2)} 45 50 100 50`;
+});
 ---
 
 <section id="tracker-flow" class="tf" aria-labelledby="tf-heading">
@@ -28,72 +26,51 @@ const aiClients = ['Claude', 'ChatGPT', 'Cursor', 'Ollama'];
   <!-- Visual diagram: presentation only, described for screen readers by the list below -->
   <div class="tf-diagram" aria-hidden="true">
     <div class="tf-sources">
-      {groups.map((group) => (
+      {groups.map(([label, items]) => (
         <div class="tf-group">
-          <span class="tf-group-label">{group.label}</span>
-          <div class="tf-chips">
-            {group.items.map((item) => (
-              <span class="tf-chip">{item}</span>
-            ))}
-          </div>
+          <span class="tf-label">{label}</span>
+          <span class="tf-names">{items.join(', ')}</span>
         </div>
       ))}
     </div>
 
-    <svg class="tf-connector" viewBox="0 0 24 44" width="24" height="44">
-      <line x1="12" y1="2" x2="12" y2="32" class="tf-flow-line" />
-      <polygon points="12,42 5,29 19,29" class="tf-arrowhead" />
+    <svg class="tf-curves" viewBox="0 0 100 100" preserveAspectRatio="none">
+      {curves.map((d) => <path d={d} class="tf-rail" />)}
+      {curves.map((d, i) => <path d={d} class="tf-pulse" pathLength="100" style={`animation-delay:${i * 0.45}s`} />)}
     </svg>
+    <span class="tf-drop"></span>
 
-    <div class="tf-node tf-node-health">Apple Health</div>
-
-    <svg class="tf-connector" viewBox="0 0 24 44" width="24" height="44">
-      <line x1="12" y1="2" x2="12" y2="32" class="tf-flow-line" />
-      <polygon points="12,42 5,29 19,29" class="tf-arrowhead" />
-    </svg>
-
-    <div class="tf-node tf-node-brand">
-      health4ai
+    <div class="tf-hub">
+      <span class="tf-hub-from">Apple Health</span>
+      <span class="tf-hub-rule"></span>
+      <strong>health4ai</strong>
       <small>reads Apple Health, syncs in the background</small>
     </div>
 
-    <svg class="tf-connector" viewBox="0 0 24 44" width="24" height="44">
-      <line x1="12" y1="2" x2="12" y2="32" class="tf-flow-line" />
-      <polygon points="12,42 5,29 19,29" class="tf-arrowhead" />
-    </svg>
+    <span class="tf-link"></span>
 
-    <div class="tf-node tf-node-db">
-      Your Sheet or database
-      <small>Google Sheet in your Drive, or a Supabase project or Netlify site you own</small>
-    </div>
-
-    <svg class="tf-connector" viewBox="0 0 24 44" width="24" height="44">
-      <line x1="12" y1="2" x2="12" y2="32" class="tf-flow-line" />
-      <polygon points="12,42 5,29 19,29" class="tf-arrowhead" />
-    </svg>
-
-    <div class="tf-clients">
-      {aiClients.map((client) => (
-        <span class="tf-chip tf-chip-ai">{client}</span>
-      ))}
+    <div class="tf-out">
+      <div>
+        <span class="tf-label">Your Sheet or database</span>
+        <span class="tf-names">Google Sheet in your Drive, or a Supabase project or Netlify site you own</span>
+      </div>
+      <div>
+        <span class="tf-label">Your AI</span>
+        <span class="tf-names">{aiClients.join(', ')}</span>
+      </div>
     </div>
   </div>
 
   <!-- Accessible description of the same flow, for assistive tech -->
-  <ul class="sr-only">
-    <li>Rings and watches: Apple Watch, Oura, Garmin, Polar, Coros, Ultrahuman.</li>
-    <li>Scales and blood pressure: Withings, Renpho, Omron.</li>
-    <li>Glucose: Dexcom.</li>
-    <li>Workouts: Strava, Peloton, Nike Run Club.</li>
-    <li>Nutrition: MyFitnessPal, Cronometer.</li>
-    <li>Sleep: Eight Sleep, AutoSleep.</li>
+  <ul class="tf-sr">
+    {groups.map(([label, items]) => <li>{label}: {items.join(', ')}.</li>)}
     <li>All of the above sync to Apple Health.</li>
     <li>Apple Health syncs to health4ai.</li>
     <li>health4ai syncs to a destination you own: a Google Sheet in your Drive, or your own Supabase project or Netlify site.</li>
-    <li>Your data is available to AI clients: Claude, ChatGPT, Cursor, Ollama.</li>
+    <li>Your data is available to AI clients: {aiClients.join(', ')}.</li>
   </ul>
 
-  <p class="tf-proof">One real database: 40 devices and apps. The biggest source isn't Apple Watch. It's Oura.</p>
+  <p class="tf-proof">One user's database pulls from more than 40 devices and apps. Apple Watch contributes the most data, with Oura second.</p>
   <p class="tf-footnote">
     Coverage depends on what each brand shares with Apple Health. Some hold back metrics (for
     example, WHOOP does not share Recovery or Strain), and Fitbit and FreeStyle Libre do not
@@ -102,181 +79,51 @@ const aiClients = ['Claude', 'ChatGPT', 'Cursor', 'Ollama'];
 </section>
 
 <style>
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+  .tf { container-type: inline-size; padding: 1rem 0 4rem; }
+  .tf-sr {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
   }
 
-  .tf {
-    max-width: 720px;
-    margin: 0 auto;
-    padding: 3rem 1.5rem 3.5rem;
-    text-align: center;
+  .tf-heading { font-size: clamp(1.75rem, 4.5cqi, 2.75rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.025em; color: #fff; margin: 0 0 0.75rem; max-width: 18ch; text-wrap: balance; }
+  .tf-subline { font-size: 1.0625rem; color: var(--muted); margin: 0 0 2.5rem; }
+
+  .tf-diagram { display: grid; justify-items: stretch; }
+  .tf-group, .tf-out > div { display: grid; gap: 0.125rem; padding: 0.75rem 0; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+  .tf-label { font-size: 0.8125rem; color: var(--muted); }
+  .tf-names { text-wrap: pretty; font-size: 1rem; font-weight: 600; line-height: 1.4; color: #fff; }
+
+  .tf-curves { display: none; }
+  .tf-drop, .tf-link { justify-self: center; width: 2px; height: 2.5rem; background: var(--accent); }
+
+  .tf-hub { display: grid; justify-items: center; text-align: center; gap: 0.25rem; padding: 1.5rem 1.25rem; border-radius: 1.25rem; background: var(--accent-fill); color: #fff; }
+  .tf-hub-from { font-size: 0.9375rem; font-weight: 600; }
+  .tf-hub-rule { width: 100%; height: 1px; margin: 0.5rem 0; background: rgba(255, 255, 255, 0.4); }
+  .tf-hub strong { font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.02em; }
+  .tf-hub small { font-size: 0.8125rem; line-height: 1.4; max-width: 20ch; }
+
+  .tf-rail { fill: none; stroke: rgba(255, 107, 157, 0.6); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .tf-pulse { display: none; fill: none; stroke: var(--accent-light); stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+
+  .tf-proof { margin: 3rem 0 0.75rem; font-size: clamp(1.125rem, 2.4cqi, 1.5rem); font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; color: #fff; max-width: 40ch; text-wrap: balance; }
+  .tf-footnote { font-size: 0.8125rem; line-height: 1.55; color: var(--muted); max-width: 68ch; margin: 0; }
+
+  @container (min-width: 660px) {
+    .tf-diagram { grid-template-columns: minmax(0, 1.15fr) minmax(2.5rem, 0.45fr) minmax(10.5rem, 0.7fr) minmax(1.5rem, 0.2fr) minmax(0, 0.9fr); align-items: center; }
+    .tf-sources { display: grid; grid-template-rows: repeat(6, 1fr); align-self: stretch; }
+    .tf-group { align-content: center; border-top: 0; padding: 0.625rem 0; }
+    .tf-curves { display: block; width: 100%; height: 100%; align-self: stretch; overflow: visible; }
+    .tf-drop { display: none; }
+    .tf-link { width: 100%; height: 2px; }
+    .tf-hub { padding: 2.25rem 1.25rem; }
+    .tf-out { padding-left: 1rem; border-left: 2px solid var(--accent); }
+    .tf-out > div:first-child { border-top: 0; }
+    .tf-out > div { padding: 1.125rem 0; }
   }
 
-  .tf-heading {
-    font-size: 1.75rem;
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    color: #fff;
-    margin: 0 0 0.5rem;
+  /* A single pulse travels each line, then rests. Decorative, so it only runs when motion is allowed. */
+  @media (prefers-reduced-motion: no-preference) {
+    .tf-pulse { display: inline; stroke-dasharray: 10 200; stroke-dashoffset: 10; animation: tf-travel 5.4s linear infinite both; }
   }
-
-  .tf-subline {
-    font-size: 0.9375rem;
-    color: var(--muted);
-    margin: 0 0 2.25rem;
-  }
-
-  .tf-diagram {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .tf-sources {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.75rem 1rem;
-    max-width: 640px;
-  }
-
-  .tf-group {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.6rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: rgba(255, 255, 255, 0.02);
-    min-width: 9.5rem;
-  }
-
-  .tf-group-label {
-    font-size: 0.6875rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-  }
-
-  .tf-chips {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.375rem;
-  }
-
-  .tf-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.25rem 0.6rem;
-    border-radius: 0.4rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #e2c8d4;
-    background: rgba(255, 45, 120, 0.08);
-    border: 1px solid rgba(255, 45, 120, 0.18);
-    white-space: nowrap;
-  }
-
-  .tf-connector {
-    display: block;
-    margin: 0.15rem 0;
-    flex-shrink: 0;
-  }
-
-  .tf-flow-line {
-    stroke: var(--accent-light);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-dasharray: 60;
-    stroke-dashoffset: 60;
-    animation: tf-flow 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  }
-
-  .tf-arrowhead {
-    fill: var(--accent-light);
-  }
-
-  @keyframes tf-flow {
-    0%   { stroke-dashoffset: 60; opacity: 0.35; }
-    55%  { stroke-dashoffset: 0; opacity: 1; }
-    100% { stroke-dashoffset: 0; opacity: 0.35; }
-  }
-
-  .tf-node {
-    padding: 0.75rem 1.25rem;
-    border-radius: 0.85rem;
-    font-size: 0.9375rem;
-    font-weight: 700;
-    color: #fff;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.15rem;
-  }
-
-  .tf-node small {
-    font-size: 0.6875rem;
-    font-weight: 500;
-    color: var(--muted);
-  }
-
-  .tf-node-brand {
-    border-color: var(--accent);
-  }
-
-  .tf-clients {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
-    max-width: 420px;
-  }
-
-  .tf-chip-ai {
-    color: #fff;
-    background: rgba(255, 45, 120, 0.14);
-    border-color: rgba(255, 45, 120, 0.32);
-    font-size: 0.8125rem;
-    padding: 0.4rem 0.85rem;
-  }
-
-  .tf-proof {
-    margin: 2.25rem 0 0.75rem;
-    font-size: 1rem;
-    font-weight: 700;
-    color: #fff;
-    max-width: 34rem;
-    margin-left: auto;
-    margin-right: auto;
-  }
-
-  .tf-footnote {
-    font-size: 0.75rem;
-    color: var(--muted);
-    max-width: 34rem;
-    margin: 0 auto;
-    line-height: 1.5;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .tf-flow-line {
-      animation: none;
-      stroke-dashoffset: 0;
-      opacity: 0.7;
-    }
-  }
+  @keyframes tf-travel { 0% { stroke-dashoffset: 10; opacity: 0; } 3%, 27% { opacity: 1; } 30%, 100% { stroke-dashoffset: -101; opacity: 0; } }
 </style>
