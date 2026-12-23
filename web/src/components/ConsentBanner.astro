@@ -47,9 +47,18 @@ const list = vendors.length < 2
   import { browserStorage, startConsent } from '../lib/consent.mjs';
   const root = document.getElementById('h4a-consent');
   if (root) startConsent({ root, win: window, doc: document, storage: browserStorage(window) });
+
+  // While the panel is open, reserve its height so keyboard focus never lands underneath it.
+  const banner = root?.querySelector<HTMLElement>('[data-consent-banner]');
+  if (banner) new ResizeObserver(() => {
+    const height = banner.offsetHeight;
+    document.documentElement.style.setProperty('--consent-space', height ? `${height + 32}px` : '0px');
+  }).observe(banner);
 </script>
 
 <style>
+  :global(html) { scroll-padding-bottom: var(--consent-space, 0px); }
+  :global(body) { padding-bottom: var(--consent-space, 0px); }
   .consent-banner {
     position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 50;
     max-width: 720px; margin: 0 auto; padding: 16px;

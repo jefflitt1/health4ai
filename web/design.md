@@ -21,7 +21,9 @@ Do not substitute a different venture's design system. The visual baseline is th
   marks, such as checklist ticks and chevrons, stay unlabelled.
 - **Hero.** Solid white heading up to 76px, the real Connection screen in a phone frame, and the
   logo's heartbeat drawn as the full-width line that crops the phone. The line draws once in 1.6s
-  and stays. Replace `src/assets/app-connection.png` when that app screen changes.
+  and stays. From 640 to 1023px it shifts left with the page width, so the whole beat ends before
+  the phone and never crosses its text. Replace `src/assets/app-connection.png` when that app
+  screen changes.
 - **Tracker flow.** Three columns joined by curves when its container is 660px or wider, one column
   below that. It is a container query because `/how-it-works/` gives it a narrower column.
 - **Sections** alternate the page color and `--surface`, separated by space, not by boxed cards.
@@ -118,6 +120,8 @@ control and visible persistence-failure rules. The fixed cookie-choice panel use
 16px viewport gutters and a 720px maximum width. Accept and Decline have equal
 visual weight and at least 44px touch height. Text wraps before controls at 375px.
 Below 640px the panel is compact (13px text, 12px padding, two equal full-width buttons).
+While the panel is open the page reserves its height (`--consent-space`) as scroll padding and end
+padding, so a link or toggle reached by keyboard is never hidden under it (D1980).
 Cookie choices remains available at the page end with a 44px touch target.
 Global Privacy Control overrides saved acceptance; the reopened banner explains it and
 disables Accept. Unwritable storage keeps analytics off and exposes the existing recovery
