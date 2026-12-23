@@ -54,8 +54,8 @@ import appConnection from '../assets/app-connection.png';
 
   <!-- The logo's heartbeat, drawn as the edge of the page the phone rises from. Decorative. -->
   <svg class="hero-ecg" viewBox="0 0 1440 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <path class="hero-ground" d="M0 104H560C578 82 590 82 608 104H648L664 122L684 8L708 146L728 104C752 66 772 66 796 104H1800V150H0Z" />
-    <path class="hero-line" pathLength="100" d="M0 104H560C578 82 590 82 608 104H648L664 122L684 8L708 146L728 104C752 66 772 66 796 104H1800" />
+    <path class="hero-ground" d="M0 104H560C578 82 590 82 608 104H648L664 122L684 8L708 146L728 104C752 66 772 66 796 104H2100V150H0Z" />
+    <path class="hero-line" pathLength="100" d="M0 104H560C578 82 590 82 608 104H648L664 122L684 8L708 146L728 104C752 66 772 66 796 104H2100" />
   </svg>
 </section>
 
@@ -87,6 +87,10 @@ import appConnection from '../assets/app-connection.png';
     .hero-copy ul { order: 1; margin-bottom: 0; }
     .hero-copy .hero-links { order: 2; }
     .hero-cta { margin-top: 1.5rem; }
+  }
+  /* Tablets: the line scales with the page here, so its shift does too. The whole beat ends 1rem before the phone. */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .hero-ecg { transform: translateX(calc(-9.5rem - 5.3vw)); }
   }
   @media (min-width: 1024px) {
     .hero-grid { grid-template-columns: minmax(0, 1fr) 20rem; gap: 5rem; padding-right: 3rem; }
