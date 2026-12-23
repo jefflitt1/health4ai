@@ -77,7 +77,9 @@ logo's own ECG line and the peak dot swells as it passes. Used in every page's n
 ## Hero trust checklist (2026-10-26)
 
 The hero carries a semibold 16px four-item checklist with accent check marks,
-directly above the App Store CTA, replacing the sample-value metric pills.
+directly above the App Store CTA, replacing the sample-value metric pills. Below 640px
+the CTA and its note come first and the checklist follows, so the first-visit cookie
+panel does not cover the download button (D1979, 2026-12-22).
 Every item must stay backed by README or FAQ text (free iOS app; Google Sheet or
 Supabase project you own; health4.ai never stores or has access to your health
 data; open source on GitHub). The hero paragraph was intentionally cut to its
@@ -115,6 +117,7 @@ The root [Website contract](../design.md#website-2026-11-16) owns the consent co
 control and visible persistence-failure rules. The fixed cookie-choice panel uses those tokens,
 16px viewport gutters and a 720px maximum width. Accept and Decline have equal
 visual weight and at least 44px touch height. Text wraps before controls at 375px.
+Below 640px the panel is compact (13px text, 12px padding, two equal full-width buttons).
 Cookie choices remains available at the page end with a 44px touch target.
 Global Privacy Control overrides saved acceptance; the reopened banner explains it and
 disables Accept. Unwritable storage keeps analytics off and exposes the existing recovery
