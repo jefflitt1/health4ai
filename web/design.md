@@ -21,6 +21,21 @@ classes, clipping and alternate text.
 - The homepage footer retains the decorative 20px mark and empty alternate text.
 - Logo optimization must not move adjacent text, links or form controls.
 
+### Logo heartbeat (2026-12-22)
+
+`<BrandLogo beat />` adds one heartbeat over the unchanged image: a white segment travels the
+logo's own ECG line and the peak dot swells as it passes. Used in the homepage nav and both blog
+navs. The 20px footer mark stays still.
+
+- Plays once, 400ms after load, for 1.1s, then once each time the surrounding link is hovered
+  (on devices that hover) or keyboard-focused. Never loops. CSS only.
+- Line: white, 24 units wide in the logo's 1024-unit space, about 0.75px at 32px. Dot: radius 19
+  growing to 36. No glow, blur or shadow. Wider strokes fill in the spike at 32px.
+- Hover and focus append a second animation and keep the finished load animation in the list.
+  Replacing it would replay the beat when the pointer leaves.
+- Under reduced motion the overlay is `display: none`. The static logo already shows the line, so
+  the "stroke offset to zero" rule below does not apply to it.
+
 ## Motion and critical content
 
 - Homepage heading, explanation, trust checklist and App Store CTA are visible

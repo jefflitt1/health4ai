@@ -44,6 +44,27 @@ and increased-contrast for free.
    conditional colour too: a colour keyed off the same predicate as `.disabled(...)`
    is two sources asserting one fact, and they drift.
 
+## Logo heartbeat (2026-12-22)
+
+`LogoHeartbeat.swift` draws one beat over the logo: a short white segment travels the logo's own
+ECG line and the peak dot swells as it passes. The logo image is never recoloured. White is
+allowed inside this overlay only. It plays once per trigger and never loops.
+
+- **Cold launch.** The static launch screen shows `LaunchLogo` (120pt, rounded, on
+  `systemBackground`). `LaunchBeat` draws the same image in the same place, plays a 0.7s beat and
+  fades in 0.2s. Nothing waits for it, and it must never be extended to cover loading. It starts
+  when the scene first becomes active, because iOS also launches the app in the background to
+  sync. A tap skips it. It does not replay on return from the background, and it is not used
+  before onboarding is complete. Known issue: on the simulator the static image renders 255,0,78
+  and eases to 255,45,85 over about 0.3s. Cause unconfirmed. Check on a real iPhone before App
+  Store submission.
+- **Welcome page.** The logo at 96pt. A tap plays one beat with a soft haptic at the peak. Taps
+  during a beat are ignored. It is decorative: no label, hidden from VoiceOver.
+- **Reduce Motion.** No beat and no haptic. The launch overlay is removed at once.
+
+`LaunchLogo` is rendered from `web/public/logo.png`. If the logo changes, regenerate it, and
+check the path in `LogoTrace` and in the website's `BrandLogo.astro` against the new artwork.
+
 ## Status colour is a single signal
 
 `statusColor` in `HomeView.swift` is the one place that maps state to colour. The status

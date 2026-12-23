@@ -37,12 +37,13 @@
       "stretch or distort proportions",
       "add a drop shadow or outline not already produced by BrandLogo.astro"
     ],
+    "permitted_motion": "One transient white overlay (a travelling segment plus a swell on the peak dot) drawn on the logo's own ECG line, played once per trigger. Never looping, no glow, and the logo pixels are unchanged. Implemented in web/src/components/BrandLogo.astro (beat prop) and ios/Health4AI/LogoHeartbeat.swift.",
     "notes": "BrandLogo.astro uses Astro's build-time image pipeline against public/logo.png to emit WebP at 32/64/96px widths. No third-party tracker/vendor logos are used anywhere on the site (design.md, TrackerFlow.astro) — sources are rendered as plain text chips."
   },
 
   "motion_rules": {
     "pattern": "stroke-dasharray/stroke-dashoffset 'draw-on' animation (see .ecg-main/.ecg-glow in index.astro, .tf-flow-line in TrackerFlow.astro), plus gentle opacity/translate loops (ring-breathe, peak-pulse, float-up, glow-pulse).",
-    "reduced_motion": "Every decorative animation is disabled under prefers-reduced-motion: reduce, and every dash-offset animation resolves to stroke-dashoffset: 0 so the line stays visible rather than disappearing.",
+    "reduced_motion": "Every decorative animation is disabled under prefers-reduced-motion: reduce, and every dash-offset animation resolves to stroke-dashoffset: 0 so the line stays visible rather than disappearing. Exception: the logo heartbeat overlay is hidden instead, because the static logo already shows the line.",
     "prohibited": "No staggered entrance/fade-in animation on critical above-the-fold content (design.md). No new decorative gradient glows or blurred-blob shapes (ai-tells-rubric.md T1) beyond what already exists in index.astro's hero."
   },
 
@@ -58,6 +59,20 @@
       "print_ready": false,
       "svg_available": false,
       "usage": "Source for BrandLogo.astro's build-time WebP pipeline (32/64/96px). Never referenced directly at full size."
+    },
+    {
+      "id": "h4a-launch-logo",
+      "description": "Logo tile with rounded corners (27pt radius) on a transparent background",
+      "path": "ios/Health4AI/Assets.xcassets/LaunchLogo.imageset",
+      "format": "PNG",
+      "color_mode": "sRGB",
+      "dimensions_px": "120×120, 240×240, 360×360 (120pt at 1x, 2x, 3x)",
+      "dpi": 72,
+      "print_ready": false,
+      "svg_available": false,
+      "generated_by": "Resized, corner-masked and sRGB-tagged from web/public/logo.png; no other change",
+      "date_added": "2026-12-22",
+      "usage": "iOS launch screen, launch heartbeat and onboarding welcome page."
     },
     {
       "id": "h4a-tracker-flow-appstore-screenshot-2",
@@ -111,7 +126,7 @@
         "priority": "P3"
       }
     ],
-    "assets_confirmed": 3,
+    "assets_confirmed": 4,
     "assets_with_svg": 0,
     "print_ready_count": 0,
     "next_review": "on next visual asset addition"

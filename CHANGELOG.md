@@ -3,6 +3,13 @@
 What changed in each App Store version of the health4ai iPhone app. Dates are when the version became available.
 The MCP server, database schema and Netlify backend ship from `main`, so pull the latest to update them.
 
+## Next version
+
+On `main`, for the version after 1.0.12.
+
+- The logo plays one short heartbeat when you open the app, and when you tap it on the welcome screen. Off when Reduce
+  Motion is on.
+
 ## Unreleased
 
 On `main` as 1.0.12, and not in the App Store yet. 1.0.11 was not released.
