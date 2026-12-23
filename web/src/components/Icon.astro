@@ -1,6 +1,7 @@
 ---
 // Small drawn marks. Use these instead of emoji or text glyphs: they inherit the text
-// color and look the same on every device. Pass `label` when the mark is the only content.
+// color and look the same on every device. Pass `label` only when
+// the mark is a yes/no answer and the text beside it does not say so. See web/design.md.
 interface Props { name: 'check' | 'cross' | 'chevron'; label?: string; class?: string; }
 const { name, label, class: className = 'w-3.5 h-3.5' } = Astro.props;
 const paths = { check: 'M3 8.5l3.2 3.2L13 4.8', cross: 'M4 4l8 8M12 4l-8 8', chevron: 'M3.5 6l4.5 4.5L12.5 6' };
