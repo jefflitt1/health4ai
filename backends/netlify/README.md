@@ -2,7 +2,7 @@
 
 A backend for the health4ai iOS app that runs on your own Netlify account: the app syncs Apple
 Health into a Netlify Database, and the health4ai MCP server queries it. Nothing leaves your
-account. Vocabulary: [GLOSSARY.md](GLOSSARY.md).
+account except what an AI client you connect reads. Vocabulary: [GLOSSARY.md](GLOSSARY.md).
 
 ## What it deploys
 
@@ -31,6 +31,9 @@ account. Vocabulary: [GLOSSARY.md](GLOSSARY.md).
   Press Lock before leaving. A restored or duplicated tab can retain its own copy of the key.
   The charts use the
   same daily figures as the MCP server's tools, dated in `HEALTH4AI_TZ`.
+- `POST /mcp`: a remote MCP server for AI clients, opened with a Read Device key. It has eleven
+  read-only tools that answer as the ones in `mcp-server/` do, without its two workout detail
+  and route tools, which read tables only the Supabase schema has. A Write key is refused.
 - `netlify/database/migrations/`: the schema, applied by Netlify on every deploy.
 
 ## Set up
@@ -61,12 +64,22 @@ account. Vocabulary: [GLOSSARY.md](GLOSSARY.md).
      ```
 3. Open the site, unlock it with the secret, and issue a Device key for your phone, with the
    default Write scope. Paste the site URL and key into the app (Connection → Your Netlify site).
-   A Read key cannot send data. Issue one to open the dashboard at `/dashboard/`.
+   A Read key cannot send data. Issue one to open the dashboard at `/dashboard/`,
+   or to connect an AI client (step 4).
    Set `HEALTH4AI_TZ` (an IANA name such as `America/New_York`) in the site's environment
-   variables to the zone you set for the MCP server, so both start a day at the same midnight;
-   without it the dashboard uses UTC.
-4. For the MCP server, copy the person ID into `HEALTHKIT_USER_ID`, and the connection string from
-   Data & Storage → Database into `DATABASE_URL`.
+   variables to your time zone, so the dashboard and `/mcp` start a day at your midnight; without
+   it both use UTC. If you also run the local MCP server, give it the same zone.
+4. To connect an AI client, issue it a Read key of its own, so you can revoke it alone. The client
+   needs the URL `https://<your site>/mcp` and the header `Authorization: Bearer <read key>`. In
+   Claude Code:
+   ```bash
+   claude mcp add --transport http health4ai https://<your site>/mcp --header "Authorization: Bearer <read key>"
+   ```
+   What the client reads goes to the AI service behind it. A client that accepts only an OAuth
+   sign-in, with no place for a header, cannot connect.
+5. Or run the local MCP server in `mcp-server/` instead: copy the person ID into
+   `HEALTHKIT_USER_ID`, and the connection string from Data & Storage → Database into
+   `DATABASE_URL`.
 
 To replace the secret, delete its row in `setup_secret`, then try to unlock the setup page once
 with any text: the site stores a new secret, which you read the same way. You can also edit the
@@ -79,6 +92,8 @@ Tools are pinned in `mise.toml`.
 ```bash
 pnpm install --frozen-lockfile
 pnpm test        # unit tests + migrations and SQL against a local Netlify Database
+pnpm test:parity # /mcp's tools against mcp-server/'s Python tools on the same throwaway
+                 # Postgres (needs uv and mise, which fetch Python 3.13 and Postgres 18)
 pnpm typecheck
 CPAP_CARD=/path/to/card pnpm test:cpap
                  # the CPAP reader on a real SD card: checks that print counts, never readings

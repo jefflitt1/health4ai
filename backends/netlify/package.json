@@ -7,16 +7,19 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "vitest run && python3 scripts/test_verify_deploy.py",
+    "test": "vitest run --exclude 'parity/**' && python3 scripts/test_verify_deploy.py",
+    "test:parity": "PARITY=1 vitest run parity",
     "test:cpap": "vitest run cpap/ --disableConsoleIntercept",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
     "setup-secret": "node scripts/setup-secret.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
     "@netlify/database": "2.0.1",
     "@netlify/functions": "6.0.2",
-    "uplot": "1.6.32"
+    "uplot": "1.6.32",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@netlify/database-dev": "1.0.1",
