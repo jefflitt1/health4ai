@@ -216,3 +216,77 @@ def test_coaching_brief_leaves_todays_night_out(reload_tools, monkeypatch):
     out = t.get_coaching_brief()
     assert out["sleep"]["nights_tracked"] == 1
     assert out["sleep"]["avg_hours_last_7_nights"] == 7.4
+
+
+# --- overlapping rows from one source -----------------------------------------------
+
+def _row(value: float, start: str, end: str) -> dict:
+    day = "2026-10-24T"
+    return {"metric_type": tools.SLEEP, "value": value, "source_device": "Apple Watch", "metadata": {},
+            "started_at": f"{day}{start}+00:00", "ended_at": f"{day}{end}+00:00"}
+
+
+# A Watch can store a coarse stage and later a finer version of the same span. Core 05:12-06:00,
+# then a coarse core 06:00-07:00 beside the finer core 06:00:30-06:30, awake 06:30-06:40 and core
+# 06:40-07:00. The shorter row wins each overlap, so the coarse core keeps only 06:00-06:00:30:
+# 48 + 0.5 + 29.5 + 20 = 98 minutes asleep. Counting every row gives 157.5.
+OVERLAPPING = [  # newest first, as _fetch_metrics returns rows
+    _row(3.0, "06:40:00", "07:00:00"),
+    _row(2.0, "06:30:00", "06:40:00"),
+    _row(3.0, "06:00:30", "06:30:00"),
+    _row(3.0, "06:00:00", "07:00:00"),
+    _row(3.0, "05:12:00", "06:00:00"),
+]
+
+
+def _spans(night: dict) -> list[tuple[str, str]]:
+    return [(s["started_at"][11:19], s["ended_at"][11:19]) for s in night["segments"]]
+
+
+def test_overlapping_rows_from_one_source_are_counted_once(reload_tools, monkeypatch):
+    t = reload_tools("America/Toronto")
+    _at(monkeypatch, t, "2026-10-25T16:00:00+00:00")
+    [night] = _sleep_with(monkeypatch, OVERLAPPING, pin_clock=False)["nights"]
+    assert (night["date"], night["total_minutes"], night["stages"]) == ("2026-10-23", 98, {"core": 98})
+    assert _spans(night) == [("06:40:00", "07:00:00"), ("06:00:30", "06:30:00"),
+                             ("06:00:00", "06:00:30"), ("05:12:00", "06:00:00")]
+
+
+def test_coaching_brief_counts_overlapping_rows_once(reload_tools, monkeypatch):
+    t = reload_tools("America/Toronto")
+    _at(monkeypatch, t, "2026-10-25T16:00:00+00:00")
+    monkeypatch.setattr(t, "_fetch_metrics", lambda metric, *a, **k: list(OVERLAPPING) if metric == t.SLEEP else [])
+    monkeypatch.setattr(t, "_get_tiered_daily", lambda *a, **k: [])
+    monkeypatch.setattr(t, "_fetch_raw_daily_aggregates", lambda *a, **k: [])
+    monkeypatch.setattr(t, "_absence_note", lambda *a, **k: None)
+    assert t.get_coaching_brief()["sleep"]["avg_hours_last_7_nights"] == 1.6  # 98 / 60 = 1.63
+
+
+def test_an_awake_row_inside_a_stage_splits_it(reload_tools, monkeypatch):
+    # Core 05:12-06:12 with awake 05:32-05:42 inside it: 20 + 30 = 50 minutes asleep.
+    t = reload_tools("America/Toronto")
+    _at(monkeypatch, t, "2026-10-25T16:00:00+00:00")
+    [night] = _sleep_with(monkeypatch, [_row(2.0, "05:32:00", "05:42:00"), _row(3.0, "05:12:00", "06:12:00")],
+                          pin_clock=False)["nights"]
+    assert night["total_minutes"] == 50
+    assert _spans(night) == [("05:42:00", "06:12:00"), ("05:12:00", "05:32:00")]
+
+
+def test_a_source_whose_stages_are_all_awake_gives_way_to_the_next(reload_tools, monkeypatch):
+    # Two shorter awake rows cover the Watch's only stage, 06:00-06:10. Alone, that is no night of
+    # sleep; beside an iPhone's 30 minutes, the iPhone's night is used.
+    t = reload_tools("America/Toronto")
+    _at(monkeypatch, t, "2026-10-25T16:00:00+00:00")
+    covered = [_row(2.0, "06:05:00", "06:11:00"), _row(3.0, "06:00:00", "06:10:00"), _row(2.0, "05:59:00", "06:05:00")]
+    assert _sleep_with(monkeypatch, covered, pin_clock=False)["nights"] == []
+    phone = {**_row(3.0, "06:00:00", "06:30:00"), "source_device": "iPhone"}
+    [night] = _sleep_with(monkeypatch, covered + [phone], pin_clock=False)["nights"]
+    assert (night["source"], night["total_minutes"]) == ("iPhone", 30)
+
+
+def test_another_sources_awake_rows_do_not_cut_the_chosen_source(reload_tools, monkeypatch):
+    t = reload_tools("America/Toronto")
+    _at(monkeypatch, t, "2026-10-25T16:00:00+00:00")
+    phone_awake = {**_row(2.0, "05:32:00", "05:42:00"), "source_device": "iPhone"}
+    [night] = _sleep_with(monkeypatch, [phone_awake, _row(3.0, "05:12:00", "06:12:00")], pin_clock=False)["nights"]
+    assert night["total_minutes"] == 60
