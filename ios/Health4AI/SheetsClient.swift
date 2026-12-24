@@ -107,22 +107,25 @@ final class SheetsClient: SheetsAPI, @unchecked Sendable {
             struct Sheet: Decodable {
                 struct Props: Decodable {
                     struct Grid: Decodable { let rowCount: Int }
-                    let sheetId: Int; let title: String; let gridProperties: Grid
+                    let sheetId: Int; let title: String
+                    let gridProperties: Grid?   // absent for a chart on its own tab
                 }
                 let properties: Props
             }
             let sheets: [Sheet]
         }
         guard let props = try JSONDecoder().decode(Meta.self, from: data).sheets.map(\.properties)
-            .first(where: { $0.title == tab }) else { throw SheetsError.badResponse }
-        let add = GridGrowth.rowsToAdd(currentRows: props.gridProperties.rowCount, needed: needed, headroom: headroom)
+            .first(where: { SheetTabs.same($0.title, tab) }), let rows = props.gridProperties?.rowCount else {
+            throw SheetsError.badResponse
+        }
+        let add = GridGrowth.rowsToAdd(currentRows: rows, needed: needed, headroom: headroom)
         if add > 0 {
             let url = Self.base.appendingPathComponent("\(spreadsheetId):batchUpdate")
             // .unsafe: a resent appendDimension adds the rows twice. The next pass re-reads the height.
             _ = try await send(method: "POST", url: url, json: GridGrowth.appendRowsBody(sheetId: props.sheetId, count: add),
                                replay: .unsafe)
         }
-        return props.gridProperties.rowCount + add
+        return rows + add
     }
 
     /// Insert and mark in one atomic request. After a lost reply the next pass reads the marker.
@@ -147,7 +150,7 @@ final class SheetsClient: SheetsAPI, @unchecked Sendable {
             struct Sheet: Decodable { struct Props: Decodable { let title: String }; let properties: Props }
             let sheets: [Sheet]
         }
-        if try JSONDecoder().decode(Meta.self, from: data).sheets.contains(where: { $0.properties.title.caseInsensitiveCompare(title) == .orderedSame }) {
+        if try JSONDecoder().decode(Meta.self, from: data).sheets.contains(where: { SheetTabs.same($0.properties.title, title) }) {
             return false
         }
         let url = Self.base.appendingPathComponent("\(spreadsheetId):batchUpdate")

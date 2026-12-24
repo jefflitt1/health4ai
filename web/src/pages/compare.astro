@@ -1,12 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import BrandLogo from '../components/BrandLogo.astro';
+import Icon from '../components/Icon.astro';
 ---
 <Layout
   title="Apple Health MCP comparison — vs Health Auto Export & export-file MCP"
   description="Compare Apple Health MCP options: health4.ai (your own Google Sheet or Postgres on Supabase or Netlify, for Claude/Cursor) vs Health Auto Export's local MCP server and neiltron/apple-health-mcp export+npx."
 >
   <nav class="flex items-center justify-between px-6 py-5 max-w-5xl mx-auto">
-    <a href="/" class="text-green-400 font-bold text-lg tracking-tight hover:opacity-80 transition-opacity">health4.ai</a>
+    <a href="/" class="flex items-center gap-2.5 shrink-0"><BrandLogo beat /><span class="font-bold text-white tracking-tight text-[15px]">health4.ai</span></a>
     <div class="flex gap-6 text-sm text-neutral-500">
       <a href="/docs/" class="hover:text-neutral-300 transition-colors">Docs</a>
       <a href="/setup/" class="hover:text-neutral-300 transition-colors hidden sm:inline">Setup</a>
@@ -20,18 +22,18 @@ import Layout from '../layouts/Layout.astro';
 
     <!-- ─── Hero ─── -->
     <section id="hero" class="mb-16 max-w-3xl">
-      <h1 class="text-2xl sm:text-3xl font-bold text-white mb-4 leading-tight">
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-balance text-white mb-6">
         Apple Health MCP compared: your own Sheet or database vs Health Auto Export &amp; export-file MCP
       </h1>
       <p class="text-neutral-400 text-sm leading-relaxed mb-4">
         Apple has no server-side HealthKit API. Every sync must originate from your iPhone — so the bridge you pick decides whether Claude, Cursor, or ChatGPT can reach your health data at all.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed mb-4">
-        <strong class="text-neutral-300 font-medium">health4.ai's wedge:</strong> Apple Health → a Google Sheet in your own Drive (easiest option) or a Postgres database you own on Supabase or Netlify (power users). The database option connects to Claude, Claude Code, Cursor and other MCP clients. A Sheet is for spreadsheet work, or for sharing with an AI chat that can read it. Both get ongoing background sync (best-effort, as iOS decides when apps run), and neither needs your computer to be on the same network as your phone.
+        <strong class="text-neutral-300 font-medium">health4.ai's wedge:</strong> Apple Health → a Google Sheet in your own Drive (easiest option) or a Postgres database you own on Supabase or Netlify (power users). The database option connects to Claude, Claude Code, Cursor and other clients that can run a local MCP server. A Sheet is for spreadsheet work, or for sharing with an AI chat that can read it. Both get ongoing background sync (best-effort, as iOS decides when apps run), and neither needs your computer to be on the same network as your phone.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed">
-        This page compares the realistic options today: health4.ai, Health Auto Export, ChatGPT Health, neiltron/apple-health-mcp-style export+npx MCP, the claude.ai native connector, VitalTrends, and manual XML export. Ready to try the own-DB path? Start with the{' '}
-        <a href="/setup/" class="text-green-400 hover:underline">~15-minute Apple Health MCP setup</a>.
+        This page compares the realistic options today: health4.ai, Health Auto Export, ChatGPT Health, neiltron/apple-health-mcp-style export+npx MCP, Apple Health in Claude's iPhone app, VitalTrends, and manual XML export. Ready to try the own-DB path? Start with the{' '}
+        <a href="/setup/" class="text-brand hover:underline">~15-minute Apple Health MCP setup</a>.
       </p>
     </section>
 
@@ -43,66 +45,66 @@ import Layout from '../layouts/Layout.astro';
       <table class="w-full text-xs border-collapse min-w-[680px]">
         <thead>
           <tr class="border-b border-neutral-700">
-            <th class="text-left py-3 px-4 text-neutral-500 font-medium w-28 md:w-48">Feature</th>
-            <th class="text-center py-3 px-4 text-green-400 font-bold bg-green-950/30 border border-green-900/40 rounded-t-sm">health4.ai</th>
+            <th scope="col" class="sticky left-0 z-10 bg-[#0a0c1a] text-left py-3 px-4 text-neutral-500 font-medium w-28 md:w-48">Feature</th>
+            <th class="text-center py-3 px-4 text-brand font-bold bg-brand/10 border border-brand/30 rounded-t-sm">health4.ai</th>
             <th class="text-center py-3 px-4 text-neutral-300 font-medium">Health Auto Export</th>
-            <th class="text-center py-3 px-4 text-neutral-300 font-medium">claude.ai connector</th>
+            <th class="text-center py-3 px-4 text-neutral-300 font-medium">Claude's iPhone app</th>
             <th class="text-center py-3 px-4 text-neutral-300 font-medium">VitalTrends</th>
             <th class="text-center py-3 px-4 text-neutral-300 font-medium">Manual XML export</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-neutral-800/60">
 
-          <tr class="hover:bg-neutral-900/30 transition-colors">
-            <td class="py-3 px-4 text-neutral-400 font-medium">Works remotely (no home WiFi needed)</td>
-            <td class="py-3 px-4 text-center text-green-400 bg-green-950/10">✓ Your own Sheet or database</td>
+          <tr class="group hover:bg-neutral-900/30 transition-colors">
+            <th scope="row" class="sticky left-0 z-10 bg-[#0a0c1a] group-hover:bg-[#0e0f19] transition-colors py-3 px-4 text-left text-neutral-400 font-medium">Works remotely (no home WiFi needed)</th>
+            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" label="Yes" />{' '}Your own Sheet or database</td>
             <td class="py-3 px-4 text-center text-neutral-400">Partial: cloud exports yes, MCP server no</td>
-            <td class="py-3 px-4 text-center text-neutral-400">✓ Web only</td>
-            <td class="py-3 px-4 text-center text-neutral-400">✓</td>
-            <td class="py-3 px-4 text-center text-neutral-500">✗ Manual</td>
+            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" label="Yes" />{' '}Inside the Claude app</td>
+            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" />{' '}Yes</td>
+            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" label="No" />{' '}Manual</td>
           </tr>
 
-          <tr class="hover:bg-neutral-900/30 transition-colors">
-            <td class="py-3 px-4 text-neutral-400 font-medium">Claude Code / API agents</td>
-            <td class="py-3 px-4 text-center text-green-400 bg-green-950/10">✓ With the database option</td>
-            <td class="py-3 px-4 text-center text-neutral-400">✓ Local MCP or REST export</td>
-            <td class="py-3 px-4 text-center text-neutral-500">✗</td>
+          <tr class="group hover:bg-neutral-900/30 transition-colors">
+            <th scope="row" class="sticky left-0 z-10 bg-[#0a0c1a] group-hover:bg-[#0e0f19] transition-colors py-3 px-4 text-left text-neutral-400 font-medium">Claude Code / API agents</th>
+            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" label="Yes" />{' '}With the database option</td>
+            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" label="Yes" />{' '}Local MCP or REST export</td>
+            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" />{' '}No</td>
             <td class="py-3 px-4 text-center text-neutral-400">Partial (REST, not MCP)</td>
-            <td class="py-3 px-4 text-center text-neutral-500">✗</td>
+            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" />{' '}No</td>
           </tr>
 
-          <tr class="hover:bg-neutral-900/30 transition-colors">
-            <td class="py-3 px-4 text-neutral-400 font-medium">MCP server</td>
-            <td class="py-3 px-4 text-center text-green-400 bg-green-950/10">✓ FastMCP</td>
-            <td class="py-3 px-4 text-center text-neutral-400">✓ local only</td>
-            <td class="py-3 px-4 text-center text-neutral-500">✗</td>
-            <td class="py-3 px-4 text-center text-neutral-500">✗</td>
-            <td class="py-3 px-4 text-center text-neutral-500">✗</td>
+          <tr class="group hover:bg-neutral-900/30 transition-colors">
+            <th scope="row" class="sticky left-0 z-10 bg-[#0a0c1a] group-hover:bg-[#0e0f19] transition-colors py-3 px-4 text-left text-neutral-400 font-medium">MCP server</th>
+            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" label="Yes" />{' '}FastMCP</td>
+            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" label="Yes" />{' '}local only</td>
+            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" />{' '}No</td>
+            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" />{' '}No</td>
+            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" />{' '}No</td>
           </tr>
 
-          <tr class="hover:bg-neutral-900/30 transition-colors">
-            <td class="py-3 px-4 text-neutral-400 font-medium">Continuous background sync</td>
-            <td class="py-3 px-4 text-center text-green-400 bg-green-950/10">✓ Background sync (best-effort) → your Sheet or database</td>
-            <td class="py-3 px-4 text-center text-neutral-400">✓ With Premium (iOS limits apply)</td>
-            <td class="py-3 px-4 text-center text-neutral-400">✓</td>
-            <td class="py-3 px-4 text-center text-neutral-400">✓</td>
-            <td class="py-3 px-4 text-center text-neutral-500">✗</td>
+          <tr class="group hover:bg-neutral-900/30 transition-colors">
+            <th scope="row" class="sticky left-0 z-10 bg-[#0a0c1a] group-hover:bg-[#0e0f19] transition-colors py-3 px-4 text-left text-neutral-400 font-medium">Continuous background sync</th>
+            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" label="Yes" />{' '}Background sync (best-effort) → your Sheet or database</td>
+            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" label="Yes" />{' '}With Premium (iOS limits apply)</td>
+            <td class="py-3 px-4 text-center text-neutral-400">Not stated</td>
+            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" />{' '}Yes</td>
+            <td class="py-3 px-4 text-center text-neutral-500"><Icon name="cross" />{' '}No</td>
           </tr>
 
-          <tr class="hover:bg-neutral-900/30 transition-colors">
-            <td class="py-3 px-4 text-neutral-400 font-medium">All HealthKit types</td>
-            <td class="py-3 px-4 text-center text-green-400 bg-green-950/10">✓ Dynamic enum</td>
+          <tr class="group hover:bg-neutral-900/30 transition-colors">
+            <th scope="row" class="sticky left-0 z-10 bg-[#0a0c1a] group-hover:bg-[#0e0f19] transition-colors py-3 px-4 text-left text-neutral-400 font-medium">All HealthKit types</th>
+            <td class="py-3 px-4 text-center text-brand bg-brand/10"><Icon name="check" label="Yes" />{' '}Dynamic enum</td>
             <td class="py-3 px-4 text-center text-neutral-400">150+ metrics</td>
-            <td class="py-3 px-4 text-center text-neutral-400">Most</td>
+            <td class="py-3 px-4 text-center text-neutral-400">Six listed categories</td>
             <td class="py-3 px-4 text-center text-neutral-400">Select metrics</td>
-            <td class="py-3 px-4 text-center text-neutral-400">✓</td>
+            <td class="py-3 px-4 text-center text-neutral-400"><Icon name="check" />{' '}Yes</td>
           </tr>
 
-          <tr class="hover:bg-neutral-900/30 transition-colors">
-            <td class="py-3 px-4 text-neutral-400 font-medium">Price</td>
-            <td class="py-3 px-4 text-center text-green-400 bg-green-950/10">Free</td>
+          <tr class="group hover:bg-neutral-900/30 transition-colors">
+            <th scope="row" class="sticky left-0 z-10 bg-[#0a0c1a] group-hover:bg-[#0e0f19] transition-colors py-3 px-4 text-left text-neutral-400 font-medium">Price</th>
+            <td class="py-3 px-4 text-center text-brand bg-brand/10">Free</td>
             <td class="py-3 px-4 text-center text-neutral-400">Free tier; exports from $2.99<sup class="text-neutral-400">*</sup></td>
-            <td class="py-3 px-4 text-center text-neutral-400">Plus required</td>
+            <td class="py-3 px-4 text-center text-neutral-400">Pro, Max or Ultra plan (US)</td>
             <td class="py-3 px-4 text-center text-neutral-400">$5/mo</td>
             <td class="py-3 px-4 text-center text-neutral-400">Free</td>
           </tr>
@@ -119,7 +121,7 @@ import Layout from '../layouts/Layout.astro';
     <section id="same-wifi-problem" class="mb-14 max-w-3xl">
       <h2 class="text-white font-semibold text-base mb-4">Your own Sheet or database vs a local MCP server</h2>
       <p class="text-neutral-400 text-sm leading-relaxed mb-3">
-        Health Auto Export can run its MCP server on your iPhone or your Mac. Its <a href="https://help.healthyapps.dev/en/health-auto-export/automations/server-connection/" target="_blank" rel="noopener" class="text-green-400 hover:underline">connection guide</a> recommends HTTP, with HTTPS as an option. The iPhone server needs the app open, the phone unlocked and your AI client on the same local network. The Mac server is for apps on that same Mac, using data synced to it. If you always work at one Mac, that may be all you need. Premium can also export automatically to places like Google Drive, Dropbox or your own REST API, which do not depend on your local network.
+        Health Auto Export can run its MCP server on your iPhone or your Mac. Its <a href="https://help.healthyapps.dev/en/health-auto-export/automations/server-connection/" target="_blank" rel="noopener" class="text-brand hover:underline">connection guide</a> recommends HTTP, with HTTPS as an option. The iPhone server needs the app open, the phone unlocked and your AI client on the same local network. The Mac server is for apps on that same Mac, using data synced to it. If you always work at one Mac, that may be all you need. Premium can also export automatically to places like Google Drive, Dropbox or your own REST API, which do not depend on your local network.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed">
         health4.ai syncs in the background (when iOS allows it) into a Google Sheet in your Drive or a database you control on Supabase or Netlify. Your data sits in the cloud account you own, reachable from anywhere with an internet connection. health4.ai's own MCP server reads the database, not the Sheet.
@@ -130,10 +132,10 @@ import Layout from '../layouts/Layout.astro';
     <section id="export-npx" class="mb-14 max-w-3xl">
       <h2 class="text-white font-semibold text-base mb-4">Export-file + npx MCP (neiltron/apple-health-mcp)</h2>
       <p class="text-neutral-400 text-sm leading-relaxed mb-3">
-        Projects like <a href="https://github.com/neiltron/apple-health-mcp" target="_blank" rel="noopener" class="text-green-400 hover:underline">neiltron/apple-health-mcp</a> take a one-shot Apple Health XML/CSV export and wrap it in an MCP server you can often start with <code class="text-amber-400 text-xs">npx</code>. That is a fine weekend project: zero iOS app, fast to try, and useful for a static snapshot.
+        Projects like <a href="https://github.com/neiltron/apple-health-mcp" target="_blank" rel="noopener" class="text-brand hover:underline">neiltron/apple-health-mcp</a> take a one-shot Apple Health XML/CSV export and wrap it in an MCP server you can often start with <code class="text-amber-400 text-xs">npx</code>. That is a fine weekend project: zero iOS app, fast to try, and useful for a static snapshot.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed">
-        The trade-off is freshness. You re-export whenever you want new data; there is no ongoing HealthKit sync and no always-on destination of your own. health4.ai is the opposite bet: an iOS app that keeps syncing into your Google Sheet or Supabase so Claude/Cursor agents see recent samples (timing is up to iOS). We do not publish an npx one-liner yet; install is still clone + Python (see <a href="/setup/" class="text-green-400 hover:underline">Apple Health MCP setup</a>).
+        The trade-off is freshness. You re-export whenever you want new data; there is no ongoing HealthKit sync and no always-on destination of your own. health4.ai is the opposite bet: an iOS app that keeps syncing into your Google Sheet or Supabase so Claude/Cursor agents see recent samples (timing is up to iOS). We do not publish an npx one-liner yet; install is still clone + Python (see <a href="/setup/" class="text-brand hover:underline">Apple Health MCP setup</a>).
       </p>
     </section>
 
@@ -155,7 +157,7 @@ import Layout from '../layouts/Layout.astro';
         We don't have Android support yet — HealthKit is Apple-only and we haven't built a Google Fit or Health Connect bridge. If your health data lives on an Android device, none of the iOS-native options here apply; manual CSV export from your wearable's app is currently your most practical path to an AI agent.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed mb-3">
-        health4.ai is a connector, not a dashboard — you use it through Claude, ChatGPT, or Cursor rather than a built-in app screen. If you want charts, trends, and a polished visual UI, VitalTrends or the claude.ai native connector will feel more complete out of the box.
+        health4.ai is a connector, not a dashboard — you use it through Claude, ChatGPT, or Cursor rather than a built-in app screen. If you want charts, trends, and a polished visual UI, VitalTrends or Claude's own iPhone app will feel more complete out of the box.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed">
         The iOS app is free and live on the App Store today.
@@ -171,7 +173,7 @@ import Layout from '../layouts/Layout.astro';
           href="https://apps.apple.com/app/health4ai/id6783074944"
           target="_blank"
           rel="noopener"
-          class="inline-block bg-green-700 hover:bg-green-800 transition-colors text-white text-sm font-semibold px-7 py-3 rounded-md"
+          class="inline-block bg-brand-fill hover:bg-brand-fill-hover transition-colors text-white text-sm font-semibold px-7 py-3 rounded-md"
         >
           Download on the App Store →
         </a>

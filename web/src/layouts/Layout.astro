@@ -8,7 +8,7 @@ interface Props {
   canonicalUrl?: string;
 }
 const {
-  title = 'health4.ai — Apple Health MCP for Claude, Cursor & ChatGPT',
+  title = 'health4.ai — Apple Health MCP for Claude & Cursor',
   description = 'Apple Health MCP for Claude and Cursor: send Apple Health data to a Google Sheet in your own Drive (or your own database). health4.ai keeps no copy. Ask Claude, Cursor, ChatGPT, or Ollama about it.',
   ogType = 'website',
   ogUrl = 'https://health4.ai',
@@ -75,7 +75,7 @@ const canonicalUrl = Astro.props.canonicalUrl
           "name": "health4.ai",
           "url": "https://health4.ai",
           "logo": "https://health4.ai/logo.png",
-          "description": "Free, open-source iOS app and MCP server that sends Apple Health data to a Google Sheet or database you own, for use with Claude, ChatGPT, Cursor, and any AI agent.",
+          "description": "Free, open-source iOS app and MCP server that sends Apple Health data to a Google Sheet or database you own, for use with AI tools such as Claude, ChatGPT and Cursor.",
           "email": "hello@health4.ai",
           "sameAs": ["https://github.com/jefflitt1/health4ai"],
           "contactPoint": {
@@ -121,9 +121,21 @@ const canonicalUrl = Astro.props.canonicalUrl
   @theme {
     --color-neutral-500: #949494;
     --color-neutral-600: #858585;
+    /* Brand pink as utilities: text-brand for links and marks, bg-brand-fill behind white text. */
+    --color-brand: #ff6b9d;
+    --color-brand-fill: #d91860;
+    --color-brand-fill-hover: #b8124f;
   }
 
   * { box-sizing: border-box; }
+
+  /* Pink is too close in lightness to the grey body text to mark a link by color alone. */
+  main :is(p, li) a.text-brand {
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 107, 157, 0.4);
+    text-underline-offset: 3px;
+  }
+  main :is(p, li) a.text-brand:hover { text-decoration-color: currentColor; }
 
   :root {
     /* Without this the UA renders form controls in its LIGHT scheme, so the
@@ -140,34 +152,5 @@ const canonicalUrl = Astro.props.canonicalUrl
     --muted: #9ba5c4;
     --text: #e5e7eb;
     --attention: #fbbf24;
-  }
-
-  @keyframes ecg-draw {
-    0%   { stroke-dashoffset: 950; opacity: 0; }
-    8%   { opacity: 1; }
-    68%  { stroke-dashoffset: 0; opacity: 1; }
-    88%  { stroke-dashoffset: 0; opacity: 0.8; }
-    100% { stroke-dashoffset: 950; opacity: 0; }
-  }
-  @keyframes peak-pulse {
-    0%, 15%, 85%, 100% { opacity: 0; transform: scale(0.4); }
-    40%, 60%           { opacity: 1; transform: scale(1); }
-    50%                { transform: scale(1.4); }
-  }
-  @keyframes ring-breathe {
-    0%, 100% { opacity: 0.45; }
-    50%      { opacity: 0.85; }
-  }
-  @keyframes float-up {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-7px); }
-  }
-  @keyframes fade-in-up {
-    from { opacity: 0; transform: translateY(14px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes glow-pulse {
-    0%, 100% { box-shadow: 0 0 18px var(--accent-glow); }
-    50%      { box-shadow: 0 0 36px rgba(255,45,120,0.38); }
   }
 </style>

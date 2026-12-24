@@ -26,7 +26,7 @@ health4ai has no account and no server. It never receives your health data. You 
 
 **A Google Sheet.** One row per day: steps, sleep, heart rate, HRV, workouts and more. The sheet lives in your own Google Drive. The app asks for the `drive.file` scope, which means it can only see files it created itself. It cannot browse the rest of your Drive. The first sync backfills up to 10 years of history. One real account ended up with 3,653 days in a single sheet.
 
-**Your own Supabase database.** Individual readings, not a daily summary; steps, distance and energy arrive as hourly totals. Because it is a normal database, any MCP client can query it, including Claude Desktop, Claude Code and Cursor. This is the path for people who want readings and SQL.
+**Your own Supabase database.** Individual readings, not a daily summary; steps, distance and energy arrive as hourly totals. Because it is a normal database, any client that can run a local MCP server can query it, including Claude Desktop, Claude Code and Cursor. This is the path for people who want readings and SQL.
 
 The app is open source, so you can read what it does with your data. For the longer explanation see [how it works](/how-it-works/) and the [privacy page](/privacy/).
 

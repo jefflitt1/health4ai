@@ -88,7 +88,16 @@ test('white text is readable on every solid button fill, including on hover', ()
     }
   }
   assert.deepEqual(failures, []);
-  assert.ok(storeButtons >= 6, `expected the 6 download buttons, found ${storeButtons}`);
+  assert.ok(storeButtons >= 5, `expected 5 white-on-color download buttons, found ${storeButtons}`);
+});
+
+// The homepage's closing button is inverted: dark text on white, sitting on the pink band.
+test('the inverted download button is readable', () => {
+  const [, page] = pages.find(([name]) => name === 'index.html');
+  const tag = page.match(/<a [^>]*apps\.apple\.com\/app\/health4ai\/[^>]*class="on-pink[^>]*>/)?.[0];
+  assert.ok(tag, 'the closing download button is rendered');
+  const [, fill, text] = tag.match(/background:(#[0-9a-f]{6});color:(#[0-9a-f]{6})/);
+  assert.ok(contrast(fill, text) >= 4.5);
 });
 
 // The MCP server exits unless HEALTHKIT_USER_ID is a UUID, so a sample value that looks usable
@@ -96,8 +105,9 @@ test('white text is readable on every solid button fill, including on hover', ()
 test('sample MCP configs never show a fake user ID that looks usable', () => {
   let checked = 0;
   for (const [name, page] of pages) {
-    const text = page.replace(/<[^>]*>/g, '').replace(/&quot;|&#34;/g, '"').replace(/&lt;|&#60;|&#x3C;/gi, '<');
-    for (const [, value] of text.matchAll(/"HEALTHKIT_USER_ID":\s*"([^"]*)"/g)) {
+    const text = page.replace(/<[^>]*>/g, '').replace(/&quot;|&#34;/g, '"').replace(/&lt;|&#60;|&#x3C;/gi, '<').replace(/&#39;|&#x27;|&apos;/gi, "'");
+    // Matches the JSON configs and the `claude mcp add -e` commands.
+    for (const [, value] of text.matchAll(/HEALTHKIT_USER_ID(?:":\s*"|=')([^"']*)["']/g)) {
       checked += 1;
       assert.match(value, /^</, `${name} shows HEALTHKIT_USER_ID "${value}"`);
     }

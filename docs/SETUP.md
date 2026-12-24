@@ -87,7 +87,7 @@ cp mcp-server/.env.example mcp-server/.env
 pip install -r mcp-server/requirements.txt
 ```
 
-Or install the published package with `pip install health4ai` and run `health4ai` instead of `python mcp-server/main.py` (same env vars).
+Or install the latest version with `pip install "git+https://github.com/jefflitt1/health4ai#subdirectory=mcp-server"` and run `health4ai` instead of `python mcp-server/main.py` (same env vars).
 
 - `DATABASE_URL` — your project's **Transaction pooler** connection string. The password in it is
   your **database password**, not the service_role key or the anon key.
@@ -104,8 +104,7 @@ job: days that have no `healthkit_daily_summaries` row are aggregated from raw s
 
 ## Step 6: Add it to your AI client
 
-**Claude Desktop** — add to `claude_desktop_config.json`. **Claude Code** — put the same block in
-`.mcp.json` in your project folder:
+**Claude Desktop** — add to `claude_desktop_config.json`:
 
 ```json
 {
@@ -122,9 +121,22 @@ job: days that have no `healthkit_daily_summaries` row are aggregated from raw s
 }
 ```
 
-If you installed from PyPI, use `"command": "health4ai"` and omit `args`.
+If you installed with pip, use `"command": "health4ai"` and omit `args`.
 
 **Cursor** — same block in `~/.cursor/mcp.json`.
+
+**Claude Code** — add it at user scope, so your database password stays out of project files:
+
+```bash
+claude mcp add --scope user health4ai \
+  -e DATABASE_URL='postgresql://...' \
+  -e HEALTHKIT_USER_ID='<your auth user UID>' \
+  -- python /path/to/health4ai/mcp-server/main.py
+```
+
+If you installed with pip, end the command with `-- health4ai` instead.
+
+The command, including the password, may stay in your shell history. Clear it after.
 
 **Ollama (local model)** — the model runs on your hardware; your health data is still read from
 your Supabase project.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(process.env.PERF_DIST || 'dist');
@@ -33,9 +33,56 @@ test('critical hero content has no entrance delay and reduced motion is supporte
   assert.ok(!/class="hero-in/.test(page), 'Critical content must render without entrance animation');
   const css = [...page.matchAll(/href="([^"]+\.css)"/g)]
     .map((match) => readFileSync(resolve(root, `.${match[1]}`), 'utf8')).join('\n') + page;
-  assert.ok(/prefers-reduced-motion/.test(css), 'Reduced-motion CSS is shipped');
-  assert.ok(/stroke-dashoffset:0/.test(css), 'Reduced motion leaves ECG visible');
+  // Split the CSS into motion-allowed blocks and everything else.
+  const marker = /@media \(prefers-reduced-motion:\s*no-preference\)\s*\{/g;
+  let allowed = '', rest = '', from = 0;
+  for (let m; (m = marker.exec(css)); from = marker.lastIndex) {
+    rest += css.slice(from, m.index);
+    let end = marker.lastIndex;
+    for (let depth = 1; depth > 0 && end < css.length; end += 1) depth += { '{': 1, '}': -1 }[css[end]] ?? 0;
+    allowed += css.slice(marker.lastIndex, end);
+    marker.lastIndex = end;
+  }
+  rest += css.slice(from);
+  for (const name of ['hero-draw', 'tf-travel']) {
+    const runs = new RegExp(`animation(?:-name)?:[^;}]*${name}`);
+    assert.match(allowed, runs, `${name} runs when motion is allowed`);
+    assert.doesNotMatch(rest, runs, `${name} must not run under reduced motion`);
+  }
+  assert.match(rest, /\.hero-line[^{]*\{[^}]*stroke-dashoffset:0/, 'The heartbeat line stays visible without motion');
 });
+
+for (const route of ['', 'blog', 'blog/apple-health-data-schema']) {
+  test(`logo heartbeat plays once per trigger and is off under reduced motion on ${route || '/'}`, () => {
+    const page = html(route);
+    assert.equal(page.match(/<svg class="brand-beat"[^>]*aria-hidden="true"/g)?.length, 1, 'One decorative beat, in the nav only');
+    const css = [...page.matchAll(/href="([^"]+\.css)"/g)]
+      .map((match) => readFileSync(resolve(root, `.${match[1]}`), 'utf8')).join('\n') + page;
+    const rules = [...css.matchAll(/\.brand-beat-(?:line|dot)[^{]*\{([^}]*)\}/g)].map((match) => match[1]);
+    const animated = rules.filter((rule) => rule.includes('animation'));
+    assert.equal(animated.length, 6, 'Load, hover and focus rules are shipped for the line and the dot');
+    const allowed = css.indexOf('@media (prefers-reduced-motion:no-preference){.brand-beat');
+    const frames = css.indexOf('@keyframes beat-line-load', allowed);
+    assert.ok(allowed >= 0 && frames > allowed, 'The beat has its own motion-allowed block');
+    const motion = css.slice(allowed, frames);
+    assert.match(motion, /^[^{]+\{\.brand-beat(?:\[[^\]]+\])?\{[^}]*display:block/, 'Shown only when motion is allowed');
+    assert.equal(motion.match(/animation:/g)?.length, 6, 'Every beat animation is inside the motion-allowed block');
+    for (const part of ['line', 'dot']) {
+      for (const state of ['hover', 'focus-visible']) {
+        assert.match(motion, new RegExp(`a:${state} \\.brand-beat-${part}[^{]*\\{[^}]*beat-${part}-again`), `${state} plays the ${part}`);
+      }
+      for (const run of ['load', 'again']) {
+        assert.ok(css.includes(`@keyframes beat-${part}-${run}{`), `beat-${part}-${run} keyframes are shipped`);
+      }
+    }
+    for (const rule of animated) {
+      assert.ok(!/infinite/.test(rule), 'The beat never loops');
+      // Dropping the load animation on hover would replay it when the pointer leaves.
+      assert.match(rule, /beat-(?:line|dot)-load/, 'Hover and focus keep the finished load animation');
+    }
+    assert.match(css, /\.brand-beat(?:\[[^\]]+\])?\{display:none\}/, 'Hidden unless motion is allowed');
+  });
+}
 
 const APP_STORE_URL = 'https://apps.apple.com/app/health4ai/id6783074944';
 
@@ -71,7 +118,9 @@ for (const [route, label] of [
   });
 }
 
-const PROOF_LINE = "One real database: 40 devices and apps. The biggest source isn't Apple Watch. It's Oura.";
+// Checked against real data 2026-12-22: Apple Watch leads once every name the device has had is
+// summed, and Oura is second. The old line said Oura was first.
+const PROOF_LINE = "One user's database pulls from more than 40 devices and apps. Apple Watch contributes the most data, with Oura second.";
 
 for (const [route, label] of [
   ['', 'homepage'],
@@ -81,7 +130,9 @@ for (const [route, label] of [
     const page = html(route);
     assert.ok(page.includes('id="tracker-flow"'), `${label} renders the tracker-flow section`);
     assert.ok(page.includes('Every tracker that shares with Apple Health'), `${label} has the tracker-flow heading`);
-    assert.ok(page.includes(PROOF_LINE), `${label} renders the approved proof line`);
+    const text = page.replace(/&#39;|&#x27;/g, "'");
+    assert.ok(text.includes(PROOF_LINE), `${label} renders the proof line`);
+    assert.ok(!/biggest source/i.test(text), `${label} must not call Oura the biggest source`);
     assert.ok(page.includes('Oura'), `${label} names Oura as a tracker source`);
     assert.match(page, /WHOOP does not share Recovery or Strain/, `${label} keeps the honest footnote`);
   });
@@ -117,4 +168,19 @@ test('the pages that list destinations name the Netlify site, and setup gives it
   assert.doesNotMatch(html('how-it-works'), /Supabase only:/);
   assert.ok(setup.includes('id="netlify"'));
   assert.match(readFileSync(resolve(root, 'llms.txt'), 'utf8'), /Netlify site/);
+});
+
+test('no page uses emoji or text glyphs as icons', () => {
+  const pages = readdirSync(root, { recursive: true }).filter((name) => name.endsWith('.html'));
+  assert.ok(pages.length >= 60, `expected the whole site, found ${pages.length} pages`);
+  const found = pages.flatMap((name) => {
+    const text = readFileSync(resolve(root, name), 'utf8');
+    return [...text.matchAll(/[\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F000}-\u{1FAFF}\u{FE0F}▾›]/gu)].map((m) => `${name}: ${m[0]}`);
+  });
+  assert.deepEqual(found, []);
+});
+
+test('the homepage asks visitors to use their own LLM, not one named product', () => {
+  assert.ok(html('').includes('Ask your LLM anything'));
+  assert.ok(!html('').includes('Ask Claude / Cursor anything'));
 });

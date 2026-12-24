@@ -193,11 +193,11 @@ struct SheetsConnectSection: View {
         case .reconnectGoogle:
             // Same sheet: drive.file access to a file the app created returns with sign-in.
             connect(keepSheet: true)
-        case .sheetMissing, .columnsChanged:
-            SheetsDestinationState.clear()
+        case .sheetMissing, .columnsChanged, .dailyMissing, .wrongCalendar:
+            SheetsDestinationState.clearForNewSheet()
             syncState.sheetsNeedsAttention = nil
             SyncEngine.shared.performForegroundSync(trigger: .manual)
-        case .healthAccess:
+        case .healthAccess, .dailyRenamed:
             syncState.sheetsNeedsAttention = nil
             SyncEngine.shared.performForegroundSync(trigger: .manual)
         case .healthPermission:
@@ -370,7 +370,7 @@ struct SheetsHomeCard: View {
     private func readable(_ key: String) -> String {
         let parts = key.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3,
-              let date = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+              let date = DayKey.sheetCalendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
         else { return key }
         return date.formatted(date: .long, time: .omitted)
     }

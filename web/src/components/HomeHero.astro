@@ -1,119 +1,109 @@
 ---
+import { Image } from 'astro:assets';
 import BrandLogo from './BrandLogo.astro';
+import Icon from './Icon.astro';
+import appConnection from '../assets/app-connection.png';
 ---
 <!-- ── NAV ─────────────────────────────────────────────────── -->
-<nav class="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 max-w-6xl mx-auto">
+<nav class="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 max-w-[75rem] mx-auto">
   <a href="/" class="flex items-center gap-2.5 group shrink-0">
-    <BrandLogo />
+    <BrandLogo beat />
     <span class="font-bold text-white tracking-tight text-[15px]">health4.ai</span>
   </a>
   <div class="flex items-center gap-3 sm:gap-5 text-sm" style="color:var(--muted)">
     <a href="/docs/" class="hover:text-white transition-colors">Docs</a>
     <a href="/setup/" class="hover:text-white transition-colors">Setup</a>
-    <a href="/how-it-works/" class="hover:text-white transition-colors hidden sm:inline">How it works</a>
+    <a href="/how-it-works/" class="hover:text-white transition-colors hidden sm:inline whitespace-nowrap">How it works</a>
     <a href="/compare/" class="hover:text-white transition-colors hidden sm:inline">Compare</a>
     <a href="/blog/" class="hover:text-white transition-colors hidden sm:inline">Blog</a>
     <a href="https://github.com/jefflitt1/health4ai" target="_blank" rel="noopener" aria-label="GitHub" class="flex items-center gap-1.5 p-1 -m-1 hover:text-white transition-colors">
       <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"/></svg>
-      <span class="hidden md:inline">GitHub</span>
+      <span class="hidden lg:inline">GitHub</span>
     </a>
-    <a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener" class="px-3 sm:px-4 py-1.5 rounded-full text-white font-semibold text-xs whitespace-nowrap transition-all cta-glow" style="background:var(--accent-fill)"><span class="md:hidden">Get the app</span><span class="hidden md:inline">Download on the App Store</span></a>
+    <a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener" class="px-3 sm:px-4 py-1.5 rounded-full text-white font-semibold text-xs whitespace-nowrap transition-colors hover:brightness-110" style="background:var(--accent-fill)"><span class="lg:hidden">Get the app</span><span class="hidden lg:inline">Download on the App Store</span></a>
   </div>
 </nav>
 
 <!-- ── HERO ────────────────────────────────────────────────── -->
-<section class="relative overflow-hidden px-6 pt-10 pb-20 max-w-6xl mx-auto">
-  <div class="grid grid-cols-1 lg:grid-cols-[1fr_420px] items-center gap-12 lg:gap-8">
-
-    <!-- Left: text -->
-    <div class="max-w-xl">
-      <div class="inline-flex items-center gap-2 text-xs font-semibold border rounded-full px-3 py-1 mb-7" style="color:var(--accent);border-color:var(--border);background:rgba(255,45,120,0.06)">
-        <span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background:var(--accent)"></span>
-        Available now on the App Store
-      </div>
-      <h1 class="text-4xl sm:text-[3.25rem] font-extrabold leading-[1.08] tracking-tight text-white mb-5">
-        Apple Health MCP<br><span style="color:var(--accent)">for Claude &amp; Cursor.</span>
-      </h1>
-      <p class="text-base leading-relaxed mb-6" style="color:var(--muted)">
-        Send your Apple Health data to a Google Sheet in your own Google Drive, or to your own database.
-      </p>
+<section class="hero">
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <h1>Apple Health MCP for Claude &amp; Cursor</h1>
+      <p class="hero-lead">Send your Apple Health data to a Google Sheet in your own Google Drive, or to your own database.</p>
       <!-- Trust checklist: every claim is stated elsewhere on the site, README or FAQ -->
-      <ul role="list" class="mb-7 space-y-2 text-sm font-bold text-white" aria-label="Why health4.ai">
+      <ul role="list" aria-label="Why health4.ai">
         {['Free iOS app','Syncs to a Google Sheet, Supabase project or Netlify site you own','health4.ai never stores or has access to your health data','Open source on GitHub'].map((item) => (
-          <li class="flex gap-2.5"><span aria-hidden="true" style="color:var(--accent)">✓</span><span>{item}</span></li>
+          <li><Icon name="check" class="hero-check" /><span>{item}</span></li>
         ))}
       </ul>
-
-      <!-- App Store CTA -->
-      <a
-        href="https://apps.apple.com/app/health4ai/id6783074944"
-        target="_blank"
-        rel="noopener"
-        class="inline-flex items-center gap-2.5 rounded-xl px-6 py-3.5 text-white font-bold text-sm transition-all cta-glow max-w-md"
-        style="background:var(--accent-fill)"
-      >
-        Download on the App Store
-      </a>
-      <p class="text-xs mt-2.5" style="color:var(--muted)">Free · no account · start with a Google Sheet.</p>
-      <p class="wl-explore text-xs mt-3" style="color:var(--muted)">
-        Or explore first:{' '}
-        <a href="/setup/" class="hover:text-white transition-colors underline-offset-2 hover:underline" style="color:var(--accent-light)">Apple Health MCP setup</a>
-        <span aria-hidden="true"> · </span>
-        <a href="/compare/" class="hover:text-white transition-colors underline-offset-2 hover:underline" style="color:var(--accent-light)">vs Health Auto Export</a>
-        <span aria-hidden="true"> · </span>
-        <a href="/docs/" class="hover:text-white transition-colors underline-offset-2 hover:underline" style="color:var(--accent-light)">MCP docs</a>
+      <a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener"
+        class="hero-cta text-white" style="background:var(--accent-fill)">Download on the App Store</a>
+      <p class="hero-note">Free, no account. Start with a Google Sheet.</p>
+      <p class="hero-links">
+        <a href="/setup/">Apple Health MCP setup</a>
+        <a href="/compare/">vs Health Auto Export</a>
+        <a href="/docs/">MCP docs</a>
       </p>
     </div>
 
-    <!-- Right: ECG ring -->
-    <div class="relative mx-auto w-full max-w-[320px] sm:max-w-[420px] aspect-square">
-      <svg viewBox="0 0 400 400" class="w-full h-full" aria-hidden="true">
-        <defs>
-          <radialGradient id="bgGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#ff2d78" stop-opacity="0.1"/>
-            <stop offset="100%" stop-color="#ff2d78" stop-opacity="0"/>
-          </radialGradient>
-          <filter id="ecgGlow" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="3.5" result="blur"/>
-            <feComposite in="SourceGraphic" in2="blur" operator="over"/>
-          </filter>
-        </defs>
-        <circle cx="200" cy="200" r="192" fill="url(#bgGlow)"/>
-        <circle cx="200" cy="200" r="183" fill="none" stroke="#ff2d78" stroke-width="1" stroke-opacity="0.1"/>
-        <circle cx="200" cy="200" r="172" fill="none" stroke="#ff2d78" stroke-width="26" stroke-opacity="0.055" stroke-dasharray="4 2.5"/>
-        <circle cx="200" cy="200" r="172" fill="none" stroke="#ff2d78" stroke-width="26" stroke-opacity="0.04" stroke-dasharray="2.5 4" transform="rotate(60 200 200)"/>
-        <circle cx="200" cy="200" r="172" fill="none" stroke="#ff2d78" stroke-width="2.5" stroke-opacity="0.5" class="ring-pulse"/>
-        <circle cx="200" cy="200" r="152" fill="none" stroke="#ff2d78" stroke-width="0.75" stroke-opacity="0.2"/>
-        <circle cx="200" cy="200" r="128" fill="none" stroke="#ff2d78" stroke-width="0.5" stroke-opacity="0.12"/>
-        <!-- ECG glow layer -->
-        <path d="M 22,200 L 86,200 L 100,193 L 114,200 L 133,200 L 141,208 L 156,138 L 169,228 L 181,198 L 198,200 L 213,183 L 228,200 L 378,200"
-          fill="none" stroke="#ff2d78" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"
-          stroke-opacity="0.4" filter="url(#ecgGlow)" class="ecg-glow"/>
-        <!-- ECG main line -->
-        <path d="M 22,200 L 86,200 L 100,193 L 114,200 L 133,200 L 141,208 L 156,138 L 169,228 L 181,198 L 198,200 L 213,183 L 228,200 L 378,200"
-          fill="none" stroke="#ff2d78" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-          class="ecg-main"/>
-        <!-- ECG white highlight -->
-        <path d="M 22,200 L 86,200 L 100,193 L 114,200 L 133,200 L 141,208 L 156,138 L 169,228 L 181,198 L 198,200 L 213,183 L 228,200 L 378,200"
-          fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
-          class="ecg-main"/>
-        <!-- R-peak indicator -->
-        <circle cx="156" cy="138" r="12" fill="#ff2d78" fill-opacity="0.18" class="peak-halo"/>
-        <circle cx="156" cy="138" r="5"  fill="#ff2d78" class="peak-dot"/>
-      </svg>
-
-      <!-- Floating metric cards -->
-      <div class="card-a absolute top-[8%] left-[3%] rounded-xl px-3 py-2.5 text-left" style="background:rgba(10,12,26,0.88);border:1px solid rgba(255,45,120,0.22);backdrop-filter:blur(12px)">
-        <div class="text-[9px] font-semibold uppercase tracking-widest mb-0.5" style="color:var(--muted)">Example · HRV</div>
-        <div class="text-[22px] font-bold leading-none text-white mb-0.5">62<span class="text-xs font-normal ml-0.5" style="color:var(--muted)">ms</span></div>
-        <div class="text-[10px] font-semibold" style="color:var(--accent)">↑ Good recovery</div>
-      </div>
-      <div class="card-b absolute bottom-[10%] right-[3%] rounded-xl px-3 py-2.5 text-left" style="background:rgba(10,12,26,0.88);border:1px solid rgba(255,45,120,0.22);backdrop-filter:blur(12px)">
-        <div class="text-[9px] font-semibold uppercase tracking-widest mb-0.5" style="color:var(--muted)">Example · Last Night</div>
-        <div class="text-[22px] font-bold leading-none text-white mb-0.5">7h 23<span class="text-xs font-normal ml-0.5" style="color:var(--muted)">m</span></div>
-        <div class="text-[10px]" style="color:var(--accent-light)">Deep 1h 12m · REM 1h 34m</div>
-      </div>
+    <div class="hero-phone">
+      <Image src={appConnection} alt="The health4ai app's Connection screen, connected to a Google Sheet, with choices for what to save."
+        width={320} widths={[320, 585]} sizes="(min-width: 1024px) 320px, 272px" format="webp" quality={82} loading="eager" fetchpriority="high" />
     </div>
-
   </div>
+
+  <!-- The logo's heartbeat, drawn as the edge of the page the phone rises from. Decorative. -->
+  <svg class="hero-ecg" viewBox="0 0 1440 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path class="hero-ground" d="M0 104H560C578 82 590 82 608 104H648L664 122L684 8L708 146L728 104C752 66 772 66 796 104H2100V150H0Z" />
+    <path class="hero-line" pathLength="100" d="M0 104H560C578 82 590 82 608 104H648L664 122L684 8L708 146L728 104C752 66 772 66 796 104H2100" />
+  </svg>
 </section>
+
+<style>
+  .hero { position: relative; overflow: hidden; padding: clamp(2rem, 4vw, 3.5rem) 1.5rem 0; }
+  .hero-grid { max-width: 72rem; margin: 0 auto; display: grid; gap: 3rem; }
+  h1 { font-size: clamp(2.5rem, 7vw, 4.75rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.04em; color: #fff; text-wrap: balance; }
+  .hero-lead { margin-top: 1.5rem; font-size: clamp(1.0625rem, 1.6vw, 1.25rem); line-height: 1.55; color: var(--muted); max-width: 44ch; text-wrap: pretty; }
+  ul { margin: 1.75rem 0 2.25rem; display: grid; gap: 0.625rem; font-size: 1rem; font-weight: 600; line-height: 1.45; color: #fff; }
+  li { display: flex; gap: 0.75rem; }
+  .hero :global(.hero-check) { width: 1rem; height: 1rem; margin-top: 0.25rem; color: var(--accent); }
+  .hero-cta { display: inline-flex; align-items: center; min-height: 3.5rem; padding: 0 1.75rem; border-radius: 1rem; font-size: 1.0625rem; font-weight: 700; transition: filter 0.15s; }
+  .hero-cta:hover { filter: brightness(1.1); }
+  .hero-note { margin-top: 0.75rem; font-size: 0.875rem; color: var(--muted); }
+  .hero-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 1rem; font-size: 0.9375rem; }
+  .hero-links a { padding: 0.25rem 0; color: var(--accent-light); text-decoration: underline; text-decoration-color: rgba(255, 107, 157, 0.4); text-underline-offset: 3px; }
+  .hero-links a:hover { color: #fff; }
+
+  /* The phone is cropped by the heartbeat line, not by its own frame. */
+  .hero-phone { justify-self: center; width: 17rem; height: 27rem; overflow: hidden; padding: 0.625rem 0.625rem 0; border-radius: 2.75rem 2.75rem 0 0; background: #23283f; }
+  .hero-phone :global(img) { display: block; width: 100%; height: auto; border-radius: 2.125rem 2.125rem 0 0; }
+  .hero-ecg { position: absolute; left: 0; bottom: 0; width: 100%; height: 4rem; overflow: visible; transform: translateX(-9.125rem); } /* beat sits beside the phone, not over its text */
+  .hero-ground { fill: #0a0c1a; }
+  .hero-line { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 0; }
+
+  /* Phones: the download button sits above the checklist, clear of the first-visit cookie panel. */
+  @media (max-width: 639px) {
+    .hero-copy { display: flex; flex-direction: column; align-items: flex-start; }
+    .hero-copy ul { order: 1; margin-bottom: 0; }
+    .hero-copy .hero-links { order: 2; }
+    .hero-cta { margin-top: 1.5rem; }
+  }
+  /* Tablets: the line scales with the page here, so its shift does too. The whole beat ends 1rem before the phone. */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .hero-ecg { transform: translateX(calc(-9.5rem - 5.3vw)); }
+  }
+  @media (min-width: 1024px) {
+    .hero-grid { grid-template-columns: minmax(0, 1fr) 20rem; gap: 5rem; padding-right: 3rem; }
+    .hero-copy { padding-bottom: 12rem; }
+    .hero-ecg { height: 9.375rem; transform: none; }
+    .hero-line { stroke-width: 4; }
+    .hero-phone { align-self: end; width: 20rem; height: 43.5rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-line { animation: hero-draw 1.6s cubic-bezier(0.4, 0, 0.2, 1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-line { stroke-dashoffset: 0; }
+  }
+  @keyframes hero-draw { from { stroke-dashoffset: 100; } }
+</style>

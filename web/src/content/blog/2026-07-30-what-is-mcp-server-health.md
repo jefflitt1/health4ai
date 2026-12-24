@@ -78,24 +78,18 @@ You don't write SQL. You don't parse JSON. You ask a question, and the AI handle
 
 ## Setting Up the MCP Server
 
-Adding health4ai's MCP server to Claude Code takes one config block:
+Adding health4ai's MCP server to Claude Code takes one command. User scope keeps your database password out of project files.
 
-```json
-{
-  "mcpServers": {
-    "health4ai": {
-      "command": "python",
-      "args": ["/path/to/health4ai/mcp-server/main.py"],
-      "env": {
-        "DATABASE_URL": "postgresql://...",
-        "HEALTHKIT_USER_ID": "<your auth user UID>"
-      }
-    }
-  }
-}
+```bash
+claude mcp add --scope user health4ai \
+  -e DATABASE_URL='postgresql://...' \
+  -e HEALTHKIT_USER_ID='<your auth user UID>' \
+  -- python /path/to/health4ai/mcp-server/main.py
 ```
 
 Replace the path and both values. With Supabase, `DATABASE_URL` is your project's transaction pooler connection string, and `HEALTHKIT_USER_ID` is the UID of the user you created there (Authentication → Users). With the Netlify backend, [its README](https://github.com/jefflitt1/health4ai/tree/main/backends/netlify) shows where to find both. The server won't start unless `HEALTHKIT_USER_ID` is a UUID.
+
+The command, including the password, may stay in your shell history. Clear it after.
 
 Claude Code spawns the Python process on startup. The process connects to your database and waits for tool calls. When you ask health-related questions, Claude calls the tools and returns answers.
 

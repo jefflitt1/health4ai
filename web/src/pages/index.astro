@@ -8,15 +8,6 @@ import TrackerFlow from '../components/TrackerFlow.astro';
 
 <Layout>
 <style is:global>
-  .ecg-main   { stroke-dasharray: 950; stroke-dashoffset: 950; animation: ecg-draw 3.8s cubic-bezier(0.4,0,0.2,1) infinite; }
-  .ecg-glow   { stroke-dasharray: 950; stroke-dashoffset: 950; animation: ecg-draw 3.8s cubic-bezier(0.4,0,0.2,1) infinite; }
-  .ring-pulse { animation: ring-breathe 3.2s ease-in-out infinite; }
-  .peak-dot   { animation: peak-pulse 3.8s ease-in-out infinite; transform-origin: 156px 138px; }
-  .hp-field   { position:absolute; left:-9999px; top:-9999px; width:0; height:0; opacity:0; pointer-events:none; }
-  .peak-halo  { animation: peak-pulse 3.8s ease-in-out infinite; animation-delay: 90ms; transform-origin: 156px 138px; }
-  .card-a     { animation: float-up 4.8s ease-in-out infinite; }
-  .card-b     { animation: float-up 4.8s ease-in-out infinite; animation-delay: 2.2s; }
-  .cta-glow   { animation: glow-pulse 3s ease-in-out infinite; }
   .code-block { background: #06070f; border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 20px 24px; font-family: ui-monospace,'SF Mono',monospace; font-size: 0.8rem; line-height: 1.7; color: #c8d0e8; overflow-x: auto; white-space: pre; margin: 0; }
   .code-block .cm  { color: var(--muted); }
   .code-block .kw  { color: #ff6b9d; }
@@ -24,43 +15,28 @@ import TrackerFlow from '../components/TrackerFlow.astro';
   .code-block .num { color: #ffc97a; }
   /* Focus indicators — WCAG 2.1 2.4.7 */
   a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  a.on-pink:focus-visible { outline-color: #fff; }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) {
-    .ecg-main, .ecg-glow, .ring-pulse, .peak-dot, .peak-halo,
-    .card-a, .card-b, .cta-glow, .animate-pulse { animation: none; }
-    .ecg-main, .ecg-glow { stroke-dashoffset: 0; }
-  }
 </style>
 
 <HomeHero />
-<TrackerFlow />
+<div class="px-6 pt-16"><div class="max-w-6xl mx-auto"><TrackerFlow /></div></div>
 <HomeDetails />
 
 <!-- ── FOOTER CTA ──────────────────────────────────────────── -->
-<section id="download" class="px-6 py-24 text-center relative overflow-hidden">
-  <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-    <div class="w-[600px] h-[300px] rounded-full opacity-[0.06]" style="background:radial-gradient(ellipse,#ff2d78 0%,transparent 70%)"></div>
-  </div>
-  <div class="relative max-w-lg mx-auto">
-    <h2 class="text-3xl font-extrabold text-white tracking-tight mb-3">Get health4.ai</h2>
-    <p class="text-sm mb-8" style="color:var(--muted)">Free, on the App Store now. Sync to a Google Sheet in your own Drive or to your own database; health4.ai never sees your health data.</p>
-    <a
-      href="https://apps.apple.com/app/health4ai/id6783074944"
-      target="_blank"
-      rel="noopener"
-      class="inline-flex items-center gap-2.5 rounded-xl px-6 py-3.5 text-white font-bold text-sm cta-glow"
-      style="background:var(--accent-fill)"
-    >
-      Download on the App Store
-    </a>
-    <p class="wl-explore text-xs mt-6" style="color:var(--muted)">
-      Or explore first:
-      <a href="/setup/" class="hover:text-white transition-colors underline-offset-2 hover:underline" style="color:var(--accent-light)">Setup</a>
-      <span aria-hidden="true"> · </span>
-      <a href="/compare/" class="hover:text-white transition-colors underline-offset-2 hover:underline" style="color:var(--accent-light)">Compare</a>
-      <span aria-hidden="true"> · </span>
-      <a href="/docs/" class="hover:text-white transition-colors underline-offset-2 hover:underline" style="color:var(--accent-light)">Docs</a>
-    </p>
+<section id="download" class="px-6 py-20 sm:py-28 text-white" style="background:var(--accent-fill)">
+  <div class="max-w-6xl mx-auto grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+    <div>
+      <h2 class="text-4xl sm:text-6xl font-extrabold tracking-tight mb-4">Get health4.ai</h2>
+      <p class="text-base sm:text-lg max-w-xl">Free, on the App Store now. Sync to a Google Sheet in your own Drive or to your own database; health4.ai never sees your health data.</p>
+    </div>
+    <div>
+      <a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener"
+        class="on-pink inline-flex items-center justify-center min-h-14 rounded-2xl px-7 font-bold text-[17px] transition hover:brightness-90" style="background:#ffffff;color:#0a0c1a">Download on the App Store</a>
+      <p class="flex flex-wrap gap-x-6 mt-4 text-[15px]">
+        {[['/setup/', 'Setup'], ['/compare/', 'Compare'], ['/docs/', 'Docs']].map(([href, label]) => <a href={href} class="on-pink py-1 underline underline-offset-4">{label}</a>)}
+      </p>
+    </div>
   </div>
 </section>
 
@@ -95,7 +71,7 @@ import TrackerFlow from '../components/TrackerFlow.astro';
       "name": "What is the best way to get Apple Health data into Claude Code?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "health4ai is a free iOS app that moves Apple Health data to a Google Sheet in your own Google Drive, or to your own Supabase project or Netlify site, so Claude Code, Cursor, and other MCP clients can use it. Background sync is best-effort, as iOS decides when apps run."
+        "text": "health4ai is a free iOS app that moves Apple Health data to a Google Sheet in your own Google Drive, or to your own Supabase project or Netlify site, so Claude Code, Cursor, and other AI tools can use it. Background sync is best-effort, as iOS decides when apps run."
       }
     },
     {
@@ -103,7 +79,7 @@ import TrackerFlow from '../components/TrackerFlow.astro';
       "name": "Does Claude's native Apple Health integration work with Claude Code?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. Anthropic's Apple Health connector is a claude.ai web feature only. It does not reach Claude Code, the API, n8n, or any MCP client outside the browser. health4ai closes this gap with a self-hosted MCP server."
+        "text": "No. Anthropic describes Claude's Apple Health access as a feature of the Claude app on iPhone. It is in beta, for Pro, Max and Ultra plans in the US. It is not an MCP server, so Claude Code, the API and n8n can't connect to it. health4ai closes this gap with an MCP server you run yourself."
       }
     },
     {

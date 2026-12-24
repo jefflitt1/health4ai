@@ -12,9 +12,11 @@ it replaces, because the guidance instructs the assistant NOT to hedge it:
   - a brand-new user has zero of everything until the first import finishes
 Both of those must NOT produce a permission claim.
 """
+import os
 import sys
 import pathlib
 
+os.environ.setdefault("DATABASE_URL", "postgresql://unused:unused@localhost:1/unused")
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 import tools  # noqa: E402

@@ -43,9 +43,8 @@ private struct WelcomeStep: View {
     var body: some View {
         VStack(spacing: 32) {
             Spacer()
-            Image(systemName: "waveform.path.ecg")
-                .font(.system(size: 80))
-                .foregroundStyle(.pink)
+            // Decorative: a tap plays one heartbeat along the logo's line.
+            TappableLogoHeartbeat(size: 96)
             VStack(spacing: 12) {
                 Text("Your health data.\nAny AI. Your rules.")
                     .font(.largeTitle.bold())

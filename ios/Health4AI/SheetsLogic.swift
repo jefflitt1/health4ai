@@ -116,6 +116,26 @@ enum SleepStageLayout {
 // MARK: - Day keys
 
 enum DayKey {
+    /// The calendar every sheet date is made in: Gregorian, in the phone's time zone. Never
+    /// `Calendar.current`: a phone set to the Buddhist calendar would write 2026 as 2569.
+    static var sheetCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
+    }
+
+    /// True when `key` (a sheet's last written day) was made by 1.0.11 or earlier in another
+    /// calendar. Most give a year no sweep can reach: 2569 (Buddhist), 2083 (Vikram), 1448
+    /// (Islamic), 0008 (Japanese). Ethiopic gives 2019, which an unfinished first sweep also can,
+    /// so it takes `phone`: the phone's own calendar, nil once the sheet is known to be Gregorian.
+    static func isWrongCalendar(_ key: String, today: Date, calendar: Calendar, phone: Calendar?) -> Bool {
+        let year = Int(key.prefix { $0 != "-" }) ?? 0
+        let thisYear = calendar.component(.year, from: today)
+        if year < 2000 || year > thisYear + 1 { return true }
+        guard let phoneYear = phone?.component(.year, from: today) else { return false }
+        return phoneYear >= 2000 && phoneYear < thisYear - 1 && year <= phoneYear
+    }
+
     /// "yyyy-MM-dd" in the given calendar's time zone. Sheets reads this as a date when
     /// written with USER_ENTERED, and it sorts correctly as text, which the upsert relies on.
     static func string(for date: Date, calendar: Calendar) -> String {
@@ -129,7 +149,7 @@ enum DayKey {
     /// with our "2026-09-28" keys never matches and every sync would append duplicates.
     /// Reading the column UNFORMATTED returns this serial instead, which is locale-proof.
     static func string(fromSheetsSerial serial: Double) -> String? {
-        guard serial.isFinite, serial >= 1 else { return nil }
+        guard (1..<2_958_466).contains(serial) else { return nil }   // through 9999-12-31; a typed 1e300 is no date
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(identifier: "UTC")!
         let epoch = utc.date(from: DateComponents(year: 1899, month: 12, day: 30))!
@@ -148,6 +168,22 @@ enum DayKey {
             day = calendar.date(byAdding: .day, value: 1, to: day)!
         }
         return out
+    }
+}
+
+// MARK: - Workouts without an ID
+
+enum WorkoutStart {
+    /// "2026-12-22 420": the day and minute a workout began, to recognise a row whose ID the
+    /// person removed. `start` is "07:00" as written, or the day fraction Google stores for it.
+    static func key(day: String, start: String) -> String? {
+        guard DateKeys.isKey(day) else { return nil }
+        if let fraction = Double(start), (0..<1).contains(fraction) {   // never a typed "nan"
+            return "\(day) \(Int((fraction * 1440).rounded()))"
+        }
+        let parts = start.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2, (0..<24).contains(parts[0]), (0..<60).contains(parts[1]) else { return nil }
+        return "\(day) \(parts[0] * 60 + parts[1])"
     }
 }
 
@@ -254,9 +290,6 @@ enum SweepStart {
 // MARK: - Sheet grid
 
 enum GridGrowth {
-    /// The height of every tab in a sheet the app creates.
-    static let defaultRows = 1000
-
     /// Rows to append to a tab so it holds `needed` rows, plus `headroom` spare so the next
     /// growth is far off. Nothing is added while the tab already holds `needed`. A new Google sheet is
     /// 1000 rows tall and `values:batchUpdate` refuses a range past the last row ("exceeds
@@ -307,19 +340,28 @@ enum NutritionColumns {
             }
             let properties: Properties
         }
-        struct Named: Decodable { let namedRangeId: String; let range: [String: Int] }
+        struct Named: Decodable { let namedRangeId: String; let range: [String: Int]? }
         let sheets: [Sheet]
         let namedRanges: [Named]?
     }
 
     static func reservation(metadata: Data) throws -> [String: Any]? {
         let meta = try JSONDecoder().decode(Metadata.self, from: metadata)
-        guard let tab = meta.sheets.first(where: { $0.properties.title == SheetTabs.daily })?.properties,
-              let width = tab.gridProperties?.columnCount, width >= 16 else { throw SheetsError.badResponse }
+        let marked = meta.namedRanges?.first { $0.namedRangeId == marker }
+        guard let tab = meta.sheets.first(where: { SheetTabs.same($0.properties.title, SheetTabs.daily) })?.properties else {
+            // Our named range still points at the tab, whatever it is called now.
+            if let range = marked?.range,
+               let renamed = meta.sheets.first(where: { $0.properties.sheetId == range["sheetId"] ?? 0 }) {
+                throw SheetsError.dailyRenamed(to: renamed.properties.title)
+            }
+            throw SheetsError.dailyMissing
+        }
+        guard let width = tab.gridProperties?.columnCount, width >= 16 else { throw SheetsError.badResponse }
         let columns = ["sheetId": tab.sheetId, "startColumnIndex": 16, "endColumnIndex": 21]
-        if let existing = meta.namedRanges?.first(where: { $0.namedRangeId == marker }) {
-            // A zero-valued GridRange sheet ID may be omitted. No other tab may match.
-            var recorded = existing.range
+        if let existing = marked {
+            // A zero-valued GridRange sheet ID may be omitted. No other tab may match. Google can
+            // add row limits (Q1:U1000) to the whole columns we asked for: only tab and columns count.
+            var recorded = (existing.range ?? [:]).filter { columns.keys.contains($0.key) }
             if recorded["sheetId"] == nil { recorded["sheetId"] = 0 }
             guard recorded == columns else { throw SheetsError.columnsChanged }
             return nil

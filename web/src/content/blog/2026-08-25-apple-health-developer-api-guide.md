@@ -88,7 +88,7 @@ Once you have data in Postgres, the MCP server layer is the bridge to AI clients
 
 **Validate and clamp parameters.** `days=99999` is a valid call from a confused LLM. Your tool should clamp it to your maximum window (5 years is health4ai's limit) rather than running a table scan.
 
-These principles translate directly to reliable tool call behavior when used from Claude Code, Cursor, or any other MCP client.
+These principles translate directly to reliable tool call behavior when used from Claude Code, Cursor, or any other client that can run a local MCP server.
 
 ---
 

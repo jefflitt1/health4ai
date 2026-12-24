@@ -44,13 +44,35 @@ and increased-contrast for free.
    conditional colour too: a colour keyed off the same predicate as `.disabled(...)`
    is two sources asserting one fact, and they drift.
 
+## Logo heartbeat (2026-12-22)
+
+`LogoHeartbeat.swift` draws one beat over the logo: a short white segment travels the logo's own
+ECG line and the peak dot swells as it passes. The logo image is never recoloured. White is
+allowed inside this overlay only. It plays once per trigger and never loops.
+
+- **Cold launch.** The static launch screen shows `LaunchLogo` (120pt, rounded, on
+  `systemBackground`). `LaunchBeat` draws the same image in the same place, plays a 0.7s beat and
+  fades in 0.2s. Nothing waits for it, and it must never be extended to cover loading. It starts
+  when the scene first becomes active, because iOS also launches the app in the background to
+  sync. A tap skips it. It does not replay on return from the background, and it is not used
+  before onboarding is complete. Known issue: on the simulator the static image renders 255,0,78
+  and eases to 255,45,85 over about 0.3s. Cause unconfirmed. Check on a real iPhone before App
+  Store submission.
+- **Welcome page.** The logo at 96pt. A tap plays one beat with a soft haptic at the peak. Taps
+  during a beat are ignored. It is decorative: no label, hidden from VoiceOver.
+- **Reduce Motion.** No beat and no haptic. The launch overlay is removed at once.
+
+`LaunchLogo` is rendered from `web/public/logo.png`. If the logo changes, regenerate it, and
+check the path in `LogoTrace` and in the website's `BrandLogo.astro` against the new artwork.
+
 ## Status colour is a single signal
 
 `statusColor` in `HomeView.swift` is the one place that maps state to colour. The status
 card's icon and border read from it; its title and caption stay `.primary` and `.secondary`
 (rule 1 above). Precedence, highest first: syncing → error → **connected, deferred Health data** → **Sheets needs attention** →
 **partial data** → **server update needed** → **background sync unavailable** → connection
-health. Sheets needs attention (Google access removed, sheet missing, no Health data readable)
+health. Sheets needs attention (Google access removed, sheet missing, Daily tab renamed or
+missing, nutrition columns moved, dates in the wrong calendar, no Health data readable)
 is a problem only the person can fix. It is never also recorded as `syncError`. The status card
 shows only the headline "Needs attention" with an orange icon and border, and the Google Sheet
 card owns the message and the one action that resolves it. Partial data,
@@ -184,7 +206,8 @@ darker. Do not use a dimmer gray for text.
 
 White text on a filled button meets AA too (2026-12-21). Pink fills use `--accent-fill`
 #d91860 (4.9:1); `--accent` is for text, icons, borders, focus rings and glow, never a fill
-behind white text. Green fills use `bg-green-700` with `hover:bg-green-800`. The iOS and
+behind white text. As utilities these are `text-brand`, `bg-brand-fill` and
+`hover:bg-brand-fill-hover`. The website has no green brand color since 2026-12-22. The iOS and
 Netlify pink-button exception above does not apply to the website.
 `web/scripts/readability.test.mjs` checks this on every build.
 

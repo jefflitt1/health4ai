@@ -19,7 +19,7 @@ Three architectures dominate searches for *apple health mcp server* and *apple h
 
 1. **Local MCP from an export app**: the app runs an MCP server on your iPhone, reachable on the same local network, or on your Mac, reachable from that Mac (Health Auto Export).
 2. **Export + npx MCP** — you manually export Health data (XML/CSV), then wrap the file in an MCP server you often start with `npx` (e.g. neiltron/apple-health-mcp-style projects).
-3. **Own-DB wedge** — HealthKit syncs continuously into a Supabase Postgres database *you* control; a **local** MCP process on your Mac reads that DB for Claude, Claude Code, Cursor, ChatGPT clients that speak MCP, or Ollama.
+3. **Own-DB wedge** — HealthKit syncs continuously into a Supabase Postgres database *you* control; a **local** MCP process on your Mac reads that DB for Claude, Claude Code, Cursor or Ollama.
 
 health4.ai is built for path 3. The rest of this post is about when that is worth it — and when it is not.
 
@@ -33,9 +33,9 @@ Use these five filters before you install anything:
 | Remote reach | Claude Code on a laptop away from home Wi‑Fi cannot reach an MCP server on your phone |
 | History depth | Multi-year trends need a durable store, not a one-shot export |
 | Ownership | Health data in *your* Postgres vs a vendor cloud vs a flat file on disk |
-| Client surface | Claude.ai web connector ≠ Claude Code / Cursor MCP |
+| Client surface | Claude's iPhone app ≠ Claude Code / Cursor MCP |
 
-If your goal is "chat about health inside Claude.ai on iPhone," Anthropic's native connector may be enough — and it is a different product surface than *apple health claude code* workflows. Developers who live in the terminal almost always need MCP against data they can reach from the machine running the agent.
+If your goal is "chat about health inside the Claude app on iPhone," Anthropic's native connector may be enough — and it is a different product surface than *apple health claude code* workflows. Developers who live in the terminal almost always need MCP against data they can reach from the machine running the agent.
 
 Also separate **ChatGPT Health** from MCP. ChatGPT Health is a cloud product surface inside ChatGPT. It is not a drop-in replacement for a local MCP server you point Claude Code or Cursor at. If your workflow is agent tooling, you still need a connector that speaks MCP.
 
@@ -55,13 +55,13 @@ Projects like [neiltron/apple-health-mcp](https://github.com/neiltron/apple-heal
 
 **Choose this when:** you want to prove Claude can reason over HealthKit *at all*, you accept re-exporting when you want newer data, and you do not need continuous observer-based sync.
 
-**Trade-offs:** the export is a snapshot. There is no `HKObserverQuery` keeping a database warm overnight. health4.ai deliberately does **not** ship an npx package yet — install it with `pip install health4ai` and use the command `health4ai` ([config example](https://github.com/jefflitt1/health4ai/tree/main/mcp-server)), or clone the repo and run the Python MCP server (see [/setup](/setup/)).
+**Trade-offs:** the export is a snapshot. There is no `HKObserverQuery` keeping a database warm overnight. health4.ai deliberately does **not** ship an npx package yet — install it with `pip install "git+https://github.com/jefflitt1/health4ai#subdirectory=mcp-server"` and use the command `health4ai` ([config example](https://github.com/jefflitt1/health4ai/tree/main/mcp-server)), or clone the repo and run the Python MCP server (see [/setup](/setup/)).
 
 ## Path C — Own Postgres + local MCP (the health4.ai wedge)
 
 Architecture in one line:
 
-**HealthKit → your own Supabase Postgres database → local MCP → Claude / Cursor / ChatGPT / Ollama**
+**HealthKit → your own Supabase Postgres database → local MCP → Claude / Cursor / Ollama**
 
 The iOS app registers HealthKit observers, authenticates to *your* Supabase project, and posts samples through an Edge Function you deploy. The MCP server runs on your machine, reads `DATABASE_URL`, and registers tools documented on [/mcp-tools](/mcp-tools/).
 
@@ -74,7 +74,7 @@ The iOS app registers HealthKit observers, authenticates to *your* Supabase proj
 **Honest constraints (read these before you install):**
 
 - health4ai is **live on the App Store**: [download it here](https://apps.apple.com/app/health4ai/id6783074944)
-- There is **no npx one-liner**: the MCP server installs with `pip install health4ai` (Python 3.11+)
+- There is **no npx one-liner**: the MCP server installs with `pip install "git+https://github.com/jefflitt1/health4ai#subdirectory=mcp-server"` (Python 3.11+)
 - Backend for the iOS app is **Supabase you own** (Auth + Edge Functions). Plain Neon/local Docker alone cannot receive app writes — details in [docs](/docs/) and the Neon clarification post
 
 If the own-DB path is what you want, the companion post [Apple Health → Postgres](/blog/apple-health-postgres/) goes deeper on schema, RLS, and why Postgres is the wedge — not just "another sync app."
@@ -100,8 +100,8 @@ A useful mental model: MCP tools return structured JSON; Claude's job is interpr
 |---------------|-----------------|
 | apple health mcp | Read this guide, then [/compare](/compare/) |
 | apple health mcp server | Own-DB if you need remote agents; HAE if a local server is fine |
-| apple health claude | Confirm Desktop vs Claude.ai web vs Claude Code |
-| apple health claude code | Own-DB or export+npx; native web connector will not help |
+| apple health claude | Confirm Claude's iPhone app vs Desktop vs Claude Code |
+| apple health claude code | Own-DB or export+npx; the Claude app's own Health access will not help |
 
 If you already read our earlier pillar [Apple Health MCP Server: Connecting HealthKit to Claude Code](/blog/apple-health-mcp-server/), treat that piece as the architecture deep dive and this one as the 2026 decision tree — same product family, different question.
 

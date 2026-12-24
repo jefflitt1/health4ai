@@ -39,13 +39,13 @@ The access model varies significantly by device:
 
 ## Architecture Patterns
 
-### Pattern 1: Native Web Connectors
+### Pattern 1: Native App Connectors
 
-Several AI products (Claude, ChatGPT) now have native Apple Health connectors. You link your Health app in the AI product's settings and the AI can reference your health data in chat.
+Several AI products (Claude, ChatGPT) now have native Apple Health connectors. You allow access to Apple Health and the AI can use your health data in chat. Claude does this in its iPhone app.
 
-**What it covers:** Non-developer users in web/mobile AI apps.
+**What it covers:** Non-developer users in AI companies' own apps.
 
-**What it doesn't cover:** Claude Code, the Claude API, n8n, custom apps, any MCP client outside the web UI. The connector is a product feature, not a protocol that extends to API clients. A developer building on the Claude API gets no benefit from the web connector.
+**What it doesn't cover:** Claude Code, the Claude API, n8n, custom apps, other MCP clients. The connector is a product feature, not a protocol that extends to API clients. A developer building on the Claude API gets no benefit from it.
 
 ### Pattern 2: Direct API → Context Injection
 

@@ -1,12 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import BrandLogo from '../components/BrandLogo.astro';
 ---
 <Layout
   title="Apple Health MCP Docs — setup for Claude & Cursor | health4.ai"
   description="Docs hub for Apple Health MCP: set up a Google Sheet or your own database, connect Claude and Cursor, browse the tools reference, and compare options."
 >
   <nav class="flex items-center justify-between px-6 py-5 max-w-5xl mx-auto">
-    <a href="/" class="text-green-400 font-bold text-lg tracking-tight hover:opacity-80 transition-opacity">health4.ai</a>
+    <a href="/" class="flex items-center gap-2.5 shrink-0"><BrandLogo beat /><span class="font-bold text-white tracking-tight text-[15px]">health4.ai</span></a>
     <div class="flex gap-6 text-sm text-neutral-500">
       <a href="/setup/" class="hover:text-neutral-300 transition-colors">Setup</a>
       <a href="/mcp-tools/" class="hover:text-neutral-300 transition-colors hidden sm:inline">MCP tools</a>
@@ -17,33 +18,33 @@ import Layout from '../layouts/Layout.astro';
 
   <main class="px-6 py-12 max-w-5xl mx-auto">
     <div class="mb-14 max-w-2xl">
-      <div class="text-green-500 text-xs font-mono mb-3 tracking-widest uppercase">Documentation</div>
-      <h1 class="text-3xl font-bold text-white mb-4">Apple Health MCP docs</h1>
+      <div class="text-brand text-xs font-mono mb-3 tracking-widest uppercase">Documentation</div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-balance text-white mb-6">Apple Health MCP docs</h1>
       <p class="text-neutral-400 text-sm leading-relaxed">
         Everything you need to run Apple Health MCP with health4.ai: from the easy Google Sheet setup to the power-user database path for Claude and Cursor, plus the tools reference and honest comparisons.
       </p>
     </div>
 
     <section class="mb-16 grid sm:grid-cols-2 gap-4">
-      <a href="/setup/" class="block border border-neutral-800 rounded-lg p-6 bg-neutral-900/40 hover:border-green-900/50 transition-colors">
-        <div class="text-green-400 text-xs font-mono mb-2 uppercase tracking-wider">Start here</div>
+      <a href="/setup/" class="block border border-neutral-800 rounded-lg p-6 bg-neutral-900/40 hover:border-brand/30 transition-colors">
+        <div class="text-brand text-xs font-mono mb-2 uppercase tracking-wider">Start here</div>
         <h2 class="text-white font-semibold text-base mb-2">Set up: Google Sheet or database</h2>
         <p class="text-neutral-500 text-sm leading-relaxed">Start with a Google Sheet in your own Drive. Power users can follow a database path: Supabase (schema → edge function → app → MCP) or a Netlify site (deploy → Device key → app → MCP) for Claude/Cursor.</p>
       </a>
-      <a href="/mcp-tools/" class="block border border-neutral-800 rounded-lg p-6 bg-neutral-900/40 hover:border-green-900/50 transition-colors">
-        <div class="text-green-400 text-xs font-mono mb-2 uppercase tracking-wider">Reference</div>
+      <a href="/mcp-tools/" class="block border border-neutral-800 rounded-lg p-6 bg-neutral-900/40 hover:border-brand/30 transition-colors">
+        <div class="text-brand text-xs font-mono mb-2 uppercase tracking-wider">Reference</div>
         <h2 class="text-white font-semibold text-base mb-2">MCP tools</h2>
         <p class="text-neutral-500 text-sm leading-relaxed">The main MCP tools: signatures, return shapes, and example prompts.</p>
       </a>
-      <a href="/compare/" class="block border border-neutral-800 rounded-lg p-6 bg-neutral-900/40 hover:border-green-900/50 transition-colors">
-        <div class="text-green-400 text-xs font-mono mb-2 uppercase tracking-wider">Positioning</div>
+      <a href="/compare/" class="block border border-neutral-800 rounded-lg p-6 bg-neutral-900/40 hover:border-brand/30 transition-colors">
+        <div class="text-brand text-xs font-mono mb-2 uppercase tracking-wider">Positioning</div>
         <h2 class="text-white font-semibold text-base mb-2">Apple Health MCP vs alternatives</h2>
         <p class="text-neutral-500 text-sm leading-relaxed">Own-destination + MCP vs Health Auto Export's local MCP server, neiltron export+npx MCP, ChatGPT Health, and more.</p>
       </a>
-      <a href="/how-it-works/" class="block border border-neutral-800 rounded-lg p-6 bg-neutral-900/40 hover:border-green-900/50 transition-colors">
-        <div class="text-green-400 text-xs font-mono mb-2 uppercase tracking-wider">Architecture</div>
+      <a href="/how-it-works/" class="block border border-neutral-800 rounded-lg p-6 bg-neutral-900/40 hover:border-brand/30 transition-colors">
+        <div class="text-brand text-xs font-mono mb-2 uppercase tracking-wider">Architecture</div>
         <h2 class="text-white font-semibold text-base mb-2">How it works</h2>
-        <p class="text-neutral-500 text-sm leading-relaxed">HealthKit → your Google Sheet or database → Claude, Cursor, and any MCP client.</p>
+        <p class="text-neutral-500 text-sm leading-relaxed">HealthKit → your Google Sheet or database → Claude, Cursor, and any client that can run a local MCP server.</p>
       </a>
     </section>
 
@@ -51,11 +52,11 @@ import Layout from '../layouts/Layout.astro';
       <h2 class="text-white font-semibold text-sm mb-4 uppercase tracking-widest">GitHub guides</h2>
       <ul class="space-y-3 text-sm">
         <li>
-          <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" target="_blank" rel="noopener" class="text-green-400 hover:underline">docs/SETUP.md</a>
+          <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" target="_blank" rel="noopener" class="text-brand hover:underline">docs/SETUP.md</a>
           <span class="text-neutral-500">: full setup detail for the database path (schema, edge function, MCP env, verify)</span>
         </li>
         <li>
-          <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/TESTFLIGHT-BETA.md" target="_blank" rel="noopener" class="text-green-400 hover:underline">docs/TESTFLIGHT-BETA.md</a>
+          <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/TESTFLIGHT-BETA.md" target="_blank" rel="noopener" class="text-brand hover:underline">docs/TESTFLIGHT-BETA.md</a>
           <span class="text-neutral-500">: historical TestFlight tester-isolation notes from the pre-launch beta</span>
         </li>
       </ul>
