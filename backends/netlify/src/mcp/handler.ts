@@ -25,6 +25,12 @@ async function respond(req: Request, getDb: () => Queryable, tz: string): Promis
   // Stateless JSON server: POST only. A GET would open an SSE stream a function cannot hold.
   if (req.method !== 'POST') return new Response('Method Not Allowed', { status: 405 })
 
+  // The rate limit counts requests, so a JSON-RPC batch would let one request run many tools.
+  // Only MCP's 2025-03-26 version requires batches; a client on it must send messages one by one here.
+  if (/^\s*\[/.test(await req.clone().text())) {
+    return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Send one JSON-RPC message per request, not an array' } }, 400)
+  }
+
   let days: Days
   try {
     days = new Days(tz)

@@ -72,6 +72,44 @@ test('search_records thresholds: null or omitted means no filter, never 0', asyn
   expect(body.result.isError).toBe(true)
 })
 
+test('a number too large to hold is refused, not dropped or clamped', async () => {
+  const { result } = await (await rpc(readKey, 'tools/call', { name: 'get_health_summary', arguments: { days: '9'.repeat(400) } })).json()
+  expect(result.isError).toBe(true)
+  for (const min_value of ['1e999', '-1e999']) {
+    const body = await (await rpc(readKey, 'tools/call', {
+      name: 'search_records', arguments: { metric_type: 'HKQuantityTypeIdentifierHeartRate', min_value },
+    })).json()
+    expect(body.result.isError).toBe(true)
+  }
+})
+
+test('a long malformed threshold is refused quickly', async () => {
+  const start = performance.now()
+  const body = await (await rpc(readKey, 'tools/call', {
+    name: 'search_records',
+    arguments: { metric_type: 'HKQuantityTypeIdentifierHeartRate', min_value: `${'1'.repeat(128_000)}x` },
+  })).json()
+  expect(body.result.isError).toBe(true)
+  // A pattern that backtracks takes many seconds here.
+  expect(performance.now() - start).toBeLessThan(1000)
+})
+
+test('a JSON-RPC array is refused before any tool runs, whatever its size', async () => {
+  const call = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_health_summary', arguments: {} } }
+  const query = vi.spyOn(pool, 'query')
+  try {
+    for (const body of [JSON.stringify([call]), ` \n${JSON.stringify(Array(100).fill(call))}`, '[]']) {
+      query.mockClear()
+      const res = await rpc(readKey, 'tools/call', {}, { body })
+      expect(res.status).toBe(400)
+      expect(await res.json()).toMatchObject({ jsonrpc: '2.0', id: null, error: { code: -32600 } })
+      expect(query.mock.calls.filter(([sql]) => String(sql).includes('healthkit_'))).toEqual([])
+    }
+  } finally {
+    query.mockRestore()
+  }
+})
+
 test('a write key, no key, or an unknown key is 401 with a Bearer challenge', async () => {
   for (const key of [writeKey, null, 'h4a_unknown']) {
     const res = await rpc(key, 'tools/list')
@@ -124,6 +162,73 @@ test('a read key returns only its own person\'s data', async () => {
   const otherKey = (await issueDeviceKey(pool, other, 'Other', 'read')).key
   expect([await count(readKey), await count(otherKey)]).toEqual([0, 1])
 })
+
+test('no tool shows one person another\'s data', async () => {
+  const { rows: [{ id: other }, { id: weightOnly }] } = await pool.query(
+    `INSERT INTO people (display_name) VALUES ('Other'), ('Weight only') RETURNING id`)
+  const otherKey = (await issueDeviceKey(pool, other, 'Other', 'read')).key
+  const weightOnlyKey = (await issueDeviceKey(pool, weightOnly, 'Weight only', 'read')).key
+  const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10)
+  const HR = 'HKQuantityTypeIdentifierHeartRate'
+  const STEPS = 'HKQuantityTypeIdentifierStepCount'
+  const calls: [string, object][] = [
+    ['get_health_summary', { days: 7 }],
+    ['get_health_summary', { days: 365 }],
+    ['get_sleep', {}],
+    ['get_hrv_trend', {}],
+    ['query_metric', { metric_type: HR }],
+    ['query_metric', { metric_type: STEPS, days: 365 }],
+    ['get_workouts', {}],
+    ['get_daily_snapshot', { date: day(2) }],
+    ['get_long_term_trend', { metric_type: STEPS }],
+    ['get_coaching_brief', {}],
+    ['search_records', { metric_type: HR }],
+    ['get_metric_stats', { metric_type: HR }],
+    ['get_metric_stats', { metric_type: STEPS, days: 365 }],
+    ['compare_periods', { metric_type: STEPS, period_a_start: day(300), period_a_end: day(200), period_b_start: day(9), period_b_end: day(1) }],
+  ]
+  const answers = async (key: string) => {
+    const out: unknown[] = []
+    for (const [name, args] of calls) {
+      const { result } = await (await rpc(key, 'tools/call', { name, arguments: args })).json()
+      expect(result.isError, `${name}: ${result.content[0].text}`).toBeFalsy()
+      // Every answer carries the time it was made; the rest depends only on the stored rows.
+      const { data_as_of: _asOf, generated_at: _generatedAt, ...rest } = JSON.parse(result.content[0].text)
+      out.push(rest)
+    }
+    return out
+  }
+
+  await pool.query('TRUNCATE healthkit_metrics')
+  const before = await answers(readKey)
+  // Someone with some data but no Watch gets a different note about what is missing.
+  await pool.query(
+    `INSERT INTO healthkit_metrics (user_id, metric_type, value, unit, started_at)
+     VALUES ($1, 'HKQuantityTypeIdentifierBodyMass', 70, 'kg', now() - interval '3 days')`, [weightOnly])
+  const weightOnlyBefore = await answers(weightOnlyKey)
+  // Ten days of raw rows and a year of daily summaries, all for the other person.
+  await pool.query(
+    `INSERT INTO healthkit_metrics (user_id, metric_type, value, unit, source_device, started_at, ended_at)
+     SELECT $1, m.type, m.value, m.unit, 'Watch', d + m.at, d + m.at + m.length
+       FROM generate_series(1, 10) n, LATERAL (SELECT (current_date - n)::timestamptz AS d) days,
+            (VALUES ('HKQuantityTypeIdentifierHeartRate', 61, 'count/min', interval '10 hours', interval '0'),
+                    ('HKQuantityTypeIdentifierStepCount', 4321, 'count', interval '11 hours', interval '1 hour'),
+                    ('HKQuantityTypeIdentifierHeartRateVariabilitySDNN', 47, 'ms', interval '4 hours', interval '0'),
+                    ('HKQuantityTypeIdentifierRestingHeartRate', 53, 'count/min', interval '5 hours', interval '0'),
+                    ('HKCategoryTypeIdentifierSleepAnalysis', 3, '', interval '1 hour', interval '6 hours'),
+                    ('HKWorkoutTypeIdentifier', 37, 'min', interval '15 hours', interval '37 minutes'))
+              AS m(type, value, unit, at, length)`, [other])
+  await pool.query(
+    `INSERT INTO healthkit_daily_summaries (user_id, metric_type, summary_date, avg_value, min_value, max_value, sum_value, sample_count, unit)
+     SELECT $1, t, current_date - n, 4321, 4321, 4321, 4321, 1, 'count'
+       FROM generate_series(1, 365) n, unnest(ARRAY['HKQuantityTypeIdentifierStepCount', 'HKQuantityTypeIdentifierRestingHeartRate']) t`, [other])
+
+  expect(await answers(readKey)).toEqual(before)
+  expect(await answers(weightOnlyKey)).toEqual(weightOnlyBefore)
+  // The same calls do find the rows with the other person's key, so an equal answer above means something.
+  const theirs = await answers(otherKey)
+  calls.forEach(([name], i) => expect(theirs[i], name).not.toEqual(before[i]))
+}, 30_000) // about 70 tool calls, more than 5 seconds on CI
 
 test.each([[null], [''], [[]], [1.5], ['x']])('days %j is refused, as FastMCP refuses it, never read as 0', async (days) => {
   const body = await (await rpc(readKey, 'tools/call', { name: 'get_health_summary', arguments: { days } })).json()

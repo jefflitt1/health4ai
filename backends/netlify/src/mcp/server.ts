@@ -11,13 +11,15 @@ import {
   getSleep, getWorkouts, queryMetric, searchRecords, type ToolContext,
 } from './tools.ts'
 
+// '1e999' would become Infinity, which JSON answers as null.
+const fits = (v: string) => Number.isFinite(Number(v))
 // An integer, or an integer string as FastMCP's lax pydantic validation accepts, so {"days": "14"}
 // works here as it does there. Not z.coerce, which reads null and '' as 0, and no .transform(),
 // because zod leaves the default of a transformed type out of the schema clients see: each tool
 // call below converts with Number().
-const int = () => z.union([z.number().int(), z.string().regex(/^\s*[-+]?\d+(\.0+)?\s*$/)])
+const int = () => z.union([z.number().int(), z.string().regex(/^\s*[-+]?\d+(\.0+)?\s*$/).refine(fits)])
 // A number, or a numeric string as pydantic's lax float accepts; null means no threshold.
-const threshold = () => z.union([z.number(), z.string().regex(/^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*$/)]).nullable().default(null)
+const threshold = () => z.union([z.number(), z.string().regex(/^\s*[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?\s*$/).refine(fits)]).nullable().default(null)
 const numberOrNull = (v: number | string | null) => (v === null ? null : Number(v))
 
 /**

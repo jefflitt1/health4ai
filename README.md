@@ -290,7 +290,7 @@ health4ai/
 
 ## Privacy
 
-Your health data goes **directly from your iPhone to the destination you choose**: your Google Sheet, your Supabase project or your Netlify site. health4.ai never receives, stores, or has access to it. With the database option, the MCP server runs on your machine with your own credentials.
+Your health data goes **directly from your iPhone to the destination you choose**: your Google Sheet, your Supabase project or your Netlify site. health4.ai never receives, stores, or has access to it. With the database option, the MCP server runs on your machine with your own credentials. A Netlify site can also serve it at `/mcp`, to AI clients that hold a Read key you issued.
 
 The company hosting your destination (Google, Supabase or Netlify) stores the data under its own terms, and an AI assistant you connect sees whatever it reads. Choose both with that in mind.
 

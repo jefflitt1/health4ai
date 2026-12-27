@@ -71,12 +71,17 @@ account except what an AI client you connect reads. Vocabulary: [GLOSSARY.md](GL
    it both use UTC. If you also run the local MCP server, give it the same zone.
 4. To connect an AI client, issue it a Read key of its own, so you can revoke it alone. The client
    needs the URL `https://<your site>/mcp` and the header `Authorization: Bearer <read key>`. In
-   Claude Code:
+   Claude Code, run the first line, paste the key and press Enter. Nothing shows as you paste, and
+   the key stays out of your shell history:
    ```bash
-   claude mcp add --transport http health4ai https://<your site>/mcp --header "Authorization: Bearer <read key>"
+   read -rs READ_KEY
+   claude mcp add --transport http health4ai "https://<your site>/mcp" --header "Authorization: Bearer $READ_KEY"
+   unset READ_KEY
    ```
+   Claude Code saves the key in its own settings file on your computer.
    What the client reads goes to the AI service behind it. A client that accepts only an OAuth
-   sign-in, with no place for a header, cannot connect.
+   sign-in, with no place for a header, cannot connect. Neither can one that sends several
+   messages in one JSON-RPC array: `/mcp` takes one message per request.
 5. Or run the local MCP server in `mcp-server/` instead: copy the person ID into
    `HEALTHKIT_USER_ID`, and the connection string from Data & Storage → Database into
    `DATABASE_URL`.

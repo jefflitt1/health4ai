@@ -43,7 +43,7 @@
 <body>
 <main>
   <h1>health4ai setup</h1>
-  <p class="lede">Issue Device keys for this Deployment and copy what the iOS app and MCP server need.</p>
+  <p class="lede">Issue Device keys for this Deployment and copy what the iOS app and the local MCP server need.</p>
 
   <section class="card" id="unlock">
     <label for="secret">Setup secret</label>
@@ -60,7 +60,7 @@
       <div class="row"><code id="site-url"></code><button class="secondary" data-copy="site-url">Copy</button></div>
     </section>
 
-    <h2>For the MCP server (<code>HEALTHKIT_USER_ID</code>)</h2>
+    <h2>For the local MCP server (<code>HEALTHKIT_USER_ID</code>)</h2>
     <section class="card">
       <div class="row"><code id="person-id"></code><button class="secondary" data-copy="person-id">Copy</button></div>
       <p class="muted">The database connection string (<code>DATABASE_URL</code>) is not shown here. Copy it from the Netlify dashboard: Data &amp; Storage → Database.</p>
@@ -75,7 +75,7 @@
         <option value="write">Write: a phone that syncs</option>
         <option value="read">Read: the dashboard or an AI client</option>
       </select>
-      <p id="scope-help" class="muted">A read key cannot send data, and a write key cannot read it. The iOS app needs a write key. A read key opens <a href="/dashboard/">the dashboard</a> and connects an AI client to <code>/mcp</code> on this site.</p>
+      <p id="scope-help" class="muted">A read key cannot send data, and a write key cannot read it. The iOS app needs a write key. A read key opens <a href="/dashboard/">the dashboard</a> and connects an AI client to <code>/mcp</code> on this site. What the client reads goes to the AI service behind it.</p>
       <button id="issue-btn">Issue key</button>
       <div id="new-key" hidden>
         <p><strong>Copy this key now.</strong> <span id="new-key-scope"></span>. It is shown once and cannot be recovered.</p>
