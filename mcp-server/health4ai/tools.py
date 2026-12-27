@@ -827,6 +827,7 @@ def get_health_summary(days: int = 7) -> dict:
 # HKCategoryValueSleepAnalysis: 0=InBed, 1=AsleepUnspecified, 2=Awake,
 # 3=AsleepCore, 4=AsleepDeep, 5=AsleepREM. Only 3/4/5 are true sleep stages.
 _SLEEP_STAGE_NAMES = {3.0: "core", 4.0: "deep", 5.0: "rem"}
+_SLEEP_AWAKE = 2.0
 SLEEP_SEGMENT_DAYS = 7  # get_sleep lists stage segments for nights that ended this many days back
 # Highest priority first. Anything not listed ranks below all of these and competes on
 # record count. This used to be an ALLOW list of the author's two devices, which gave
@@ -850,20 +851,71 @@ def _sleep_source_rank(device: str) -> int:
                 len(_SLEEP_SOURCE_PRIORITY))
 
 
+def _without_overlaps(rows: list[dict]) -> list[dict]:
+    """One source's sleep rows for a night, with every minute counted once.
+
+    A Watch can store a coarse stage and later a finer record of the same span, such as a Core
+    with an Awake inside it. Where rows overlap, the shorter one wins and the longer keeps only
+    the time that is left, in pieces if the shorter one splits it. If any rows overlap, the result
+    is newest first, as _fetch_metrics returns rows; otherwise the rows come back unchanged.
+    """
+    def start(row: dict) -> datetime:
+        return _parse_ts(row["started_at"])
+
+    def end(row: dict) -> datetime:
+        return _parse_ts(row["ended_at"])
+
+    timed = sorted((row for row in rows if end(row) > start(row)), key=start)
+    if all(end(a) <= start(b) for a, b in zip(timed, timed[1:])):
+        return rows
+
+    kept: list[dict] = []
+    for row in sorted(timed, key=lambda r: (end(r) - start(r), start(r))):
+        pieces = [row]
+        for winner in kept:
+            w_start, w_end = start(winner), end(winner)
+            left: list[dict] = []
+            for piece in pieces:
+                if w_end <= start(piece) or w_start >= end(piece):
+                    left.append(piece)
+                    continue
+                if w_start > start(piece):
+                    left.append({**piece, "ended_at": winner["started_at"]})
+                if w_end < end(piece):
+                    left.append({**piece, "started_at": winner["ended_at"]})
+            pieces = left
+        kept.extend(pieces)
+    return sorted(kept, key=start, reverse=True)
+
+
 def _sleep_stage_rows_by_night(rows: list[dict]) -> dict[str, tuple[str, list[dict]]]:
     """Per night, the ONE source to trust and its stage rows: the highest-priority named
     source that has stage records that night; if none of the named ones is present, the
-    source with the most stage records. Never mixes sources within a night."""
+    source with the most stage records. Never mixes sources within a night. Overlapping rows
+    are counted once (_without_overlaps, awake rows included); a source whose stages are all
+    covered by awake rows gives way to the next."""
     by_night: dict[str, dict[str, list[dict]]] = {}
+    awake: dict[tuple[str, str], list[dict]] = {}
     for row in rows:
-        if row.get("value") not in _SLEEP_STAGE_NAMES or not row.get("started_at") or not row.get("ended_at"):
+        value = row.get("value")
+        if not row.get("started_at") or not row.get("ended_at"):
             continue
+        if value != _SLEEP_AWAKE and value not in _SLEEP_STAGE_NAMES:
+            continue
+        night = _sleep_night_key(row["started_at"])
         device = row.get("source_device") or "unknown"
-        by_night.setdefault(_sleep_night_key(row["started_at"]), {}).setdefault(device, []).append(row)
+        if value == _SLEEP_AWAKE:
+            awake.setdefault((night, device), []).append(row)
+        else:
+            by_night.setdefault(night, {}).setdefault(device, []).append(row)
     chosen: dict[str, tuple[str, list[dict]]] = {}
     for night, by_device in by_night.items():
-        device = min(by_device, key=lambda d: (_sleep_source_rank(d), -len(by_device[d]), d))
-        chosen[night] = (device, by_device[device])
+        for device in sorted(by_device, key=lambda d: (_sleep_source_rank(d), -len(by_device[d]), d)):
+            resolved = _without_overlaps(by_device[device] + awake.get((night, device), []))
+            stages = [r for r in resolved if r["value"] in _SLEEP_STAGE_NAMES]
+            if stages:
+                chosen[night] = (device, stages)
+                break
     return chosen
 
 

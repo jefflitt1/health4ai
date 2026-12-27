@@ -1,12 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import BrandLogo from '../components/BrandLogo.astro';
 ---
 <Layout
   title="Setup Apple Health MCP: Google Sheet in minutes, or your own database"
   description="Apple Health MCP setup: save Health data to a Google Sheet in your own Drive in minutes, or use your own Supabase project or Netlify site. Then connect Claude, Claude Code, or Cursor."
 >
   <nav class="flex items-center justify-between px-6 py-5 max-w-5xl mx-auto">
-    <a href="/" class="text-green-400 font-bold text-lg tracking-tight hover:opacity-80 transition-opacity">health4.ai</a>
+    <a href="/" class="flex items-center gap-2.5 shrink-0"><BrandLogo beat /><span class="font-bold text-white tracking-tight text-[15px]">health4.ai</span></a>
     <div class="flex gap-6 text-sm text-neutral-500">
       <a href="/docs/" class="hover:text-neutral-300 transition-colors">Docs</a>
       <a href="/mcp-tools/" class="hover:text-neutral-300 transition-colors hidden sm:inline">MCP tools</a>
@@ -17,28 +18,28 @@ import Layout from '../layouts/Layout.astro';
 
   <main class="px-6 py-12 max-w-5xl mx-auto">
     <div class="mb-14 max-w-2xl">
-      <div class="text-green-500 text-xs font-mono mb-3 tracking-widest uppercase">Verified checklist</div>
-      <h1 class="text-3xl font-bold text-white mb-4">Set up health4.ai: Google Sheet first, database if you want it</h1>
+      <div class="text-brand text-xs font-mono mb-3 tracking-widest uppercase">Verified checklist</div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-balance text-white mb-6">Set up health4.ai: Google Sheet first, database if you want it</h1>
       <p class="text-neutral-400 text-sm leading-relaxed mb-3">
         Your Apple Health data goes to a destination you own: a Google Sheet in your own Drive (the easiest option, a few minutes) or your own Supabase project or Netlify site (about 15 minutes, for power users). health4.ai has no account and no server, and does not keep a copy.
       </p>
       <p class="text-neutral-400 text-sm leading-relaxed mb-3">
         Path: HealthKit on your iPhone → your Sheet or database → your AI in Claude, Claude Code, or Cursor.
-        Full detail lives in <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" target="_blank" rel="noopener" class="text-green-400 hover:underline">docs/SETUP.md</a>.
-        Prefer a comparison first? See <a href="/compare/" class="text-green-400 hover:underline">Apple Health MCP vs Health Auto Export</a>.
+        Full detail lives in <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" target="_blank" rel="noopener" class="text-brand hover:underline">docs/SETUP.md</a>.
+        Prefer a comparison first? See <a href="/compare/" class="text-brand hover:underline">Apple Health MCP vs Health Auto Export</a>.
       </p>
       <p class="text-neutral-400 text-xs leading-relaxed">
-        The iOS app is <strong class="text-neutral-200 font-medium">free and live on the App Store</strong>: <a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener" class="text-green-400 hover:underline">download it now</a>.
+        The iOS app is <strong class="text-neutral-200 font-medium">free and live on the App Store</strong>: <a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener" class="text-brand hover:underline">download it now</a>.
       </p>
     </div>
 
     <section class="mb-16 max-w-2xl">
       <h2 class="text-white font-semibold text-sm mb-6 uppercase tracking-widest">Easy path: Google Sheet</h2>
       <ol class="space-y-4 text-neutral-400 text-sm leading-relaxed list-decimal pl-5">
-        <li><a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener" class="text-green-400 hover:underline">Download health4.ai</a> and open it.</li>
+        <li><a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener" class="text-brand hover:underline">Download health4.ai</a> and open it.</li>
         <li>Tap <strong class="text-neutral-200 font-medium">Get Started</strong>, <strong class="text-neutral-200 font-medium">Continue</strong>, then <strong class="text-neutral-200 font-medium">Allow Health Access</strong>. When access is granted, tap <strong class="text-neutral-200 font-medium">Start Syncing</strong>. Nothing is saved until you connect Google in the next step.</li>
         <li>On Home, tap <strong class="text-neutral-200 font-medium">Get started</strong> to open the <strong class="text-neutral-200 font-medium">Connect</strong> tab. Keep <strong class="text-neutral-200 font-medium">Google Sheet</strong> selected and tap <strong class="text-neutral-200 font-medium">Connect Google</strong>. iOS may ask for a few more Health types, then you sign in to Google. The first sync starts by itself.</li>
-        <li>The app creates one spreadsheet named <code class="text-amber-400 text-xs">health4ai</code> in your Drive with one row per day (steps, sleep, heart rate, HRV, workouts and more). It uses the <code class="text-amber-400 text-xs">drive.file</code> scope, so it only sees files it creates. On the Connect tab, <strong class="text-neutral-200 font-medium">What to save</strong> turns Workouts and an optional <a href="/blog/health4ai-1-0-4-what-to-save-sleep-stages/" class="text-green-400 hover:underline">Sleep stages tab</a> on or off.</li>
+        <li>The app creates one spreadsheet named <code class="text-amber-400 text-xs">health4ai</code> in your Drive with one row per day (steps, sleep, heart rate, HRV, workouts and more). It uses the <code class="text-amber-400 text-xs">drive.file</code> scope, so it only sees files it creates. On the Connect tab, <strong class="text-neutral-200 font-medium">What to save</strong> turns Workouts and an optional <a href="/blog/health4ai-1-0-4-what-to-save-sleep-stages/" class="text-brand hover:underline">Sleep stages tab</a> on or off.</li>
         <li>After the first sync, go to Home and tap <strong class="text-neutral-200 font-medium">Open my sheet</strong>. <strong class="text-neutral-200 font-medium">Sync History</strong> shows what was written, and <strong class="text-neutral-200 font-medium">Your Sources</strong> lists every device and app writing to Health.</li>
         <li>In an AI assistant that can read Google Drive, connect your Drive, then ask about your health4ai sheet. Or download the sheet as CSV and give it to any AI assistant. Want your AI to query live data over MCP? Use the database option below.</li>
       </ol>
@@ -47,38 +48,38 @@ import Layout from '../layouts/Layout.astro';
 
     <section class="mb-16">
       <h2 id="netlify" class="text-white font-semibold text-sm mb-2 uppercase tracking-widest">Power users: your own Netlify site</h2>
-      <p class="text-neutral-400 text-sm leading-relaxed mb-6 max-w-2xl">The app sends the readings you select to a Postgres database on your own Netlify account, with no Supabase project. Needs health4.ai 1.0.7 or later. The <a href="https://github.com/jefflitt1/health4ai/tree/main/backends/netlify" target="_blank" rel="noopener" class="text-green-400 hover:underline">Netlify backend README</a> has the full steps.</p>
+      <p class="text-neutral-400 text-sm leading-relaxed mb-6 max-w-2xl">The app sends the readings you select to a Postgres database on your own Netlify account, with no Supabase project. Needs health4.ai 1.0.7 or later. The <a href="https://github.com/jefflitt1/health4ai/tree/main/backends/netlify" target="_blank" rel="noopener" class="text-brand hover:underline">Netlify backend README</a> has the full steps.</p>
       <ol class="space-y-6">
         <li class="flex gap-4 items-start">
-          <span class="text-green-400 font-mono font-bold text-sm w-6 shrink-0">1</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">1</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Deploy the site</div>
-            <p class="text-neutral-400 text-sm leading-relaxed"><a href="https://app.netlify.com/start/deploy?repository=https://github.com/jefflitt1/health4ai&base=backends/netlify" target="_blank" rel="noopener" class="text-green-400 hover:underline">Deploy to Netlify</a>. Netlify copies the repository to your GitHub account, creates the database and generates a setup secret.</p>
+            <p class="text-neutral-400 text-sm leading-relaxed"><a href="https://app.netlify.com/start/deploy?repository=https://github.com/jefflitt1/health4ai&base=backends/netlify" target="_blank" rel="noopener" class="text-brand hover:underline">Deploy to Netlify</a>. Netlify copies the repository to your GitHub account, creates the database and generates a setup secret.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
-          <span class="text-green-400 font-mono font-bold text-sm w-6 shrink-0">2</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">2</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Read the setup secret</div>
             <p class="text-neutral-400 text-sm leading-relaxed">In the Netlify UI, open your site, then <strong class="text-neutral-200 font-medium">Data &amp; Storage → Database</strong>, table <code class="text-amber-400 text-xs">setup_secret</code>. Keep the setup secret private. Use the Device key in the app.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
-          <span class="text-green-400 font-mono font-bold text-sm w-6 shrink-0">3</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">3</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Issue a Device key</div>
             <p class="text-neutral-400 text-sm leading-relaxed">Open your site, unlock it with the setup secret and issue a Device key with the Write scope.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
-          <span class="text-green-400 font-mono font-bold text-sm w-6 shrink-0">4</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">4</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Connect the app</div>
             <p class="text-neutral-400 text-sm leading-relaxed">On the Connect tab, choose <strong class="text-neutral-200 font-medium">Netlify</strong>. Under <strong class="text-neutral-200 font-medium">Your Netlify site</strong>, paste the site URL and the Device key, then start sync.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
-          <span class="text-green-400 font-mono font-bold text-sm w-6 shrink-0">5</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">5</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Point MCP at your site's database</div>
             <p class="text-neutral-400 text-sm leading-relaxed">Set <code class="text-amber-400 text-xs">HEALTHKIT_USER_ID</code> to the person ID on the setup page, and <code class="text-amber-400 text-xs">DATABASE_URL</code> to the connection string from Data &amp; Storage → Database. Then install the MCP server and connect Claude or Cursor as in steps 5 and 6 of the Supabase checklist below.</p>
@@ -92,21 +93,21 @@ import Layout from '../layouts/Layout.astro';
       <p class="text-neutral-400 text-sm leading-relaxed mb-6 max-w-2xl">Google Sheets users can skip this checklist. Netlify users can start at step 5 with the credentials above. Use it when you want your AI to query live data over MCP. It stores individual readings, with steps, distance and energy as hourly totals. The app sends to one place at a time, so switching stops updates to your sheet.</p>
       <ol class="space-y-6">
         <li class="flex gap-4 items-start">
-          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">1</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">1</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Create a Supabase project</div>
-            <p class="text-neutral-400 text-sm leading-relaxed">Free tier at <a href="https://supabase.com" target="_blank" rel="noopener" class="text-green-400 hover:underline">supabase.com</a>. The Supabase option needs Supabase Auth + Edge Functions: plain Postgres alone is not enough.</p>
+            <p class="text-neutral-400 text-sm leading-relaxed">Free tier at <a href="https://supabase.com" target="_blank" rel="noopener" class="text-brand hover:underline">supabase.com</a>. The Supabase option needs Supabase Auth + Edge Functions: plain Postgres alone is not enough.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
-          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">2</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">2</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Create the health tables</div>
-            <p class="text-neutral-400 text-sm leading-relaxed mb-2">Paste and run <a href="/schema.sql" class="text-green-400 hover:underline">health4.ai/schema.sql</a> in the SQL editor. Do <strong class="text-neutral-200 font-medium">not</strong> use <code class="text-amber-400 text-xs">supabase db push</code> on a fresh project.</p>
+            <p class="text-neutral-400 text-sm leading-relaxed mb-2">Paste and run <a href="/schema.sql" class="text-brand hover:underline">health4.ai/schema.sql</a> in the SQL editor. Do <strong class="text-neutral-200 font-medium">not</strong> use <code class="text-amber-400 text-xs">supabase db push</code> on a fresh project.</p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
-          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">3</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">3</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Deploy the ingest function</div>
             <pre class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-xs text-neutral-300 mb-2"><code>git clone https://github.com/jefflitt1/health4ai.git
@@ -117,17 +118,17 @@ supabase functions deploy healthkit-ingest \
           </div>
         </li>
         <li class="flex gap-4 items-start">
-          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">4</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">4</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Install the iOS app and choose the database</div>
             <p class="text-neutral-400 text-sm leading-relaxed">
-              <a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener" class="text-green-400 hover:underline">Download health4.ai from the App Store</a>.
+              <a href="https://apps.apple.com/app/health4ai/id6783074944" target="_blank" rel="noopener" class="text-brand hover:underline">Download health4.ai from the App Store</a>.
               Finish the opening screens, then open the <strong class="text-neutral-200 font-medium">Connect</strong> tab and choose <strong class="text-neutral-200 font-medium">Your database</strong>. Enter the Project URL and anon key from your project's API settings, then tap <strong class="text-neutral-200 font-medium">Sign In to Supabase</strong> and sign in as the user from step 3. The first import covers the last year. A free Supabase project fills up after about a year of Apple Watch data, so upgrade the project before importing everything.
             </p>
           </div>
         </li>
         <li class="flex gap-4 items-start">
-          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">5</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">5</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Install the local MCP server</div>
             <p class="text-neutral-400 text-sm leading-relaxed mb-2">Open a terminal on your computer. If you used Netlify and do not have a local copy, run this first:</p>
@@ -138,7 +139,7 @@ pip install -r requirements.txt</code></pre>
           </div>
         </li>
         <li class="flex gap-4 items-start">
-          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">6</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">6</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Connect Claude or Cursor</div>
             <pre class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 overflow-x-auto text-xs text-neutral-300"><code>{`{
@@ -158,13 +159,13 @@ pip install -r requirements.txt</code></pre>
           </div>
         </li>
         <li class="flex gap-4 items-start">
-          <span class="text-green-500 font-mono font-bold text-sm w-6 shrink-0">7</span>
+          <span class="text-brand font-mono font-bold text-sm w-6 shrink-0">7</span>
           <div class="min-w-0 flex-1">
             <div class="text-white text-sm font-medium mb-1">Ask Claude for a health summary</div>
             <p class="text-neutral-400 text-sm leading-relaxed">
-              In Claude Code run <code class="text-amber-400 text-xs">/mcp</code> and confirm <code class="text-green-400 text-xs">health4ai</code> is connected.
+              In Claude Code run <code class="text-amber-400 text-xs">/mcp</code> and confirm <code class="text-brand text-xs">health4ai</code> is connected.
               Then ask: <em class="text-neutral-400">"Give me a health summary for the last 7 days."</em>{' '}
-              Tool reference: <a href="/mcp-tools/" class="text-green-400 hover:underline">/mcp-tools</a>.
+              Tool reference: <a href="/mcp-tools/" class="text-brand hover:underline">/mcp-tools</a>.
             </p>
           </div>
         </li>
@@ -173,9 +174,9 @@ pip install -r requirements.txt</code></pre>
 
     <section class="border border-neutral-800 rounded-lg p-6 bg-neutral-900/30 max-w-2xl">
       <p class="text-neutral-400 text-sm mb-3">Need more detail?</p>
-      <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" target="_blank" rel="noopener" class="text-green-400 hover:underline text-sm font-medium">Full SETUP.md on GitHub →</a>
+      <a href="https://github.com/jefflitt1/health4ai/blob/main/docs/SETUP.md" target="_blank" rel="noopener" class="text-brand hover:underline text-sm font-medium">Full SETUP.md on GitHub →</a>
       <span class="text-neutral-600 text-sm"> · </span>
-      <a href="/docs/" class="text-green-400 hover:underline text-sm font-medium">Docs hub</a>
+      <a href="/docs/" class="text-brand hover:underline text-sm font-medium">Docs hub</a>
     </section>
   </main>
 

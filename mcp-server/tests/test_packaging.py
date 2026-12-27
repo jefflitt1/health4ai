@@ -19,7 +19,7 @@ MARKER = f"<!-- mcp-name: {MCP_NAME} -->"
 
 
 def test_package_version():
-    assert health4ai.__version__ == "0.1.0"
+    assert health4ai.__version__ == "0.2.0"
 
 
 def test_console_script_points_at_server_main():

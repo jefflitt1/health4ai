@@ -63,8 +63,14 @@
 	<string>17.0</string>
 
 	<!-- UI -->
+	<!-- The logo, centred on the full screen. LaunchBeat draws the same image in the same place. -->
 	<key>UILaunchScreen</key>
-	<dict/>
+	<dict>
+		<key>UIImageName</key>
+		<string>LaunchLogo</string>
+		<key>UIImageRespectsSafeAreaInsets</key>
+		<false/>
+	</dict>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>

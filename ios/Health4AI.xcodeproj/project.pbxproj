@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B0000092 /* LogoHeartbeat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000092 /* LogoHeartbeat.swift */; };
 		B0000001 /* Health4AIApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000001 /* Health4AIApp.swift */; };
 		B0000002 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000002 /* AppDelegate.swift */; };
 		B0000003 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000003 /* ContentView.swift */; };
@@ -56,6 +57,7 @@
 		B0000082 /* BikeRound6Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000082 /* BikeRound6Tests.swift */; };
 		B0000085 /* BikeRound8Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000085 /* BikeRound8Tests.swift */; };
 		B0000086 /* AppLifecycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000086 /* AppLifecycleTests.swift */; };
+		B0000093 /* LogoHeartbeatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000093 /* LogoHeartbeatTests.swift */; };
 		B0000087 /* HealthKitTypeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000087 /* HealthKitTypeTests.swift */; };
 		B0000071 /* BikeImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0000071 /* BikeImportTests.swift */; };
 		B000000A /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A000000A /* HealthKit.framework */; };
@@ -80,6 +82,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		A0000092 /* LogoHeartbeat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoHeartbeat.swift; sourceTree = "<group>"; };
 		A0000001 /* Health4AIApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health4AIApp.swift; sourceTree = "<group>"; };
 		A0000002 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		A0000003 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -130,6 +133,7 @@
 		A0000082 /* BikeRound6Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BikeRound6Tests.swift; sourceTree = "<group>"; };
 		A0000085 /* BikeRound8Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BikeRound8Tests.swift; sourceTree = "<group>"; };
 		A0000086 /* AppLifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLifecycleTests.swift; sourceTree = "<group>"; };
+		A0000093 /* LogoHeartbeatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoHeartbeatTests.swift; sourceTree = "<group>"; };
 		A0000087 /* HealthKitTypeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitTypeTests.swift; sourceTree = "<group>"; };
 		A0000071 /* BikeImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BikeImportTests.swift; sourceTree = "<group>"; };
 		A000000A /* HealthKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = System/Library/Frameworks/HealthKit.framework; sourceTree = SDKROOT; };
@@ -229,6 +233,7 @@
 				A0000091 /* ProtectedHealthData.swift */,
 				A0000009 /* SyncState.swift */,
 				A0000010 /* OnboardingView.swift */,
+				A0000092 /* LogoHeartbeat.swift */,
 				A0000011 /* HomeView.swift */,
 				A0000012 /* ConnectionView.swift */,
 				A0000013 /* PrivacyView.swift */,
@@ -288,6 +293,7 @@
 				A0000082 /* BikeRound6Tests.swift */,
 				A0000085 /* BikeRound8Tests.swift */,
 				A0000086 /* AppLifecycleTests.swift */,
+				A0000093 /* LogoHeartbeatTests.swift */,
 				A0000087 /* HealthKitTypeTests.swift */,
 				A0000221 /* WorkoutQueryTests.swift */,
 				A0000213 /* WorkoutRouteTests.swift */,
@@ -428,6 +434,7 @@
 				B0000091 /* ProtectedHealthData.swift in Sources */,
 				B0000009 /* SyncState.swift in Sources */,
 				B0000010 /* OnboardingView.swift in Sources */,
+				B0000092 /* LogoHeartbeat.swift in Sources */,
 				B0000011 /* HomeView.swift in Sources */,
 				B0000012 /* ConnectionView.swift in Sources */,
 				B0000013 /* PrivacyView.swift in Sources */,
@@ -475,6 +482,7 @@
 				B0000082 /* BikeRound6Tests.swift in Sources */,
 				B0000085 /* BikeRound8Tests.swift in Sources */,
 				B0000086 /* AppLifecycleTests.swift in Sources */,
+				B0000093 /* LogoHeartbeatTests.swift in Sources */,
 				B0000087 /* HealthKitTypeTests.swift in Sources */,
 				B0000221 /* WorkoutQueryTests.swift in Sources */,
 				B0000213 /* WorkoutRouteTests.swift in Sources */,
