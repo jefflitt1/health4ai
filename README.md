@@ -28,6 +28,12 @@
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
+<p align="center">
+  <img src="docs/images/app-home.png" alt="health4ai Home screen: sync status Active, and a Google Sheet that is up to date with an Open my sheet button" width="260" />
+  &nbsp;&nbsp;
+  <img src="docs/images/app-connection.png" alt="health4ai Connection screen: choose Google Sheet, Your database or Netlify, with Google connected" width="260" />
+</p>
+
 ---
 
 ## What it does
