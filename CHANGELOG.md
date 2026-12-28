@@ -9,6 +9,8 @@ On `main`, for the version after 1.0.12.
 
 - The logo plays one short heartbeat when you open the app, and when you tap it on the welcome screen. Off when Reduce
   Motion is on.
+- Google Sheets: add a **Workout metrics** tab with each workout's average cadence and its average and maximum heart rate.
+  Off by default; turn it on under **What to save**.
 
 ## Unreleased
 

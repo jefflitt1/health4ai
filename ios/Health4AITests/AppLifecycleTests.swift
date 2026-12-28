@@ -269,6 +269,7 @@ final class SheetsSavedStateTests: XCTestCase {
         XCTAssertEqual(loaded.nutritionReserved, true)
         XCTAssertEqual(loaded.accessLimitDay, "2026-01-01")
         XCTAssertEqual(loaded.sleepStagesThrough, "2026-12-20")
+        XCTAssertNil(loaded.workoutMetricsThrough)
         XCTAssertEqual(loaded.unreadDays, ["2026-12-19"])
         XCTAssertFalse(loaded.progress.workoutsRefill)
         XCTAssertNil(loaded.gregorianDates)
@@ -278,12 +279,14 @@ final class SheetsSavedStateTests: XCTestCase {
         var saved = state(), progress = state().progress
         progress.lastWrittenDay = "2026-12-22"; progress.workoutsRefill = true
         progress.unreadDays = ["2026-12-20"]; progress.sleepStagesThrough = "2026-12-21"
+        progress.workoutMetricsThrough = "2026-12-22"
         saved.record(progress)
         saved.save()
         let loaded = try XCTUnwrap(SheetsDestinationState.load())
         XCTAssertEqual(loaded.progress.lastWrittenDay, "2026-12-22")
         XCTAssertEqual(loaded.progress.unreadDays, ["2026-12-20"])
         XCTAssertEqual(loaded.progress.sleepStagesThrough, "2026-12-21")
+        XCTAssertEqual(loaded.progress.workoutMetricsThrough, "2026-12-22")
         XCTAssertTrue(loaded.progress.workoutsRefill)
         XCTAssertEqual(loaded.gregorianDates, true)
     }

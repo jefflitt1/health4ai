@@ -67,6 +67,14 @@ check(SleepStageLayout.firstRow(nights: ["2026-07-01", "my notes", "2026-09-01",
       && SleepStageLayout.firstRow(nights: ["2026-07-01"], onOrAfter: "2026-08-01") == nil
       && SleepStageLayout.firstRow(nights: [], onOrAfter: "2026-08-01") == nil, "sleep_tail_first_row")
 
+// Cadence is steps per active minute, and blank rather than 0 when there is nothing to divide.
+check(WorkoutMetricsLayout.cadence(steps: 5100, duration: 1800) == 170
+      && WorkoutMetricsLayout.cadence(steps: 100, duration: 90).map { SheetCell.number($0, decimals: 0) } == "67", "cadence_steps_per_active_minute")
+check(WorkoutMetricsLayout.cadence(steps: nil, duration: 1800) == nil && WorkoutMetricsLayout.cadence(steps: 0, duration: 1800) == nil
+      && WorkoutMetricsLayout.cadence(steps: 5100, duration: 0) == nil, "cadence_blank_without_steps_or_time")
+check(WorkoutMetricsLayout.header.count == 8 && WorkoutMetricsLayout.header[WorkoutMetricsLayout.idIndex] == "Workout ID"
+      && A1Start("X!\(WorkoutMetricsLayout.idColumn)2")?.column == WorkoutMetricsLayout.idIndex, "workout_metrics_id_column_matches_header")
+
 // Day keys and day stepping across DST.
 check(DayKey.string(for: at("2026-09-28T23:30:00-04:00"), calendar: ny) == "2026-09-28", "daykey_local_late_evening")
 let days = DayKey.days(from: at("2026-10-31T12:00:00-04:00"), through: at("2026-11-02T12:00:00-05:00"), calendar: ny)
@@ -238,6 +246,10 @@ check(json("Workouts!A:H", [["2026-09-28", "07:00", "Running", "30", "250", "5.2
 check(json("Workouts!C5", [["Running"]]) == #"[["Running"]]"#, "payload_workout_type_fix_stays_text")
 check(json("'Sleep stages'!A:G", [["2026-09-28", "Core", "2026-09-27 23:10", "2026-09-28 00:40", "90.0", "42", "sl-1"]])
       == #"[["2026-09-28","Core","2026-09-27 23:10","2026-09-28 00:40",90,"42","sl-1"]]"#, "payload_sleep_duration_is_number")
+check(json("'Workout metrics'!A:H", [["2026-09-28", "07:00", "Running", "42", "1234", "170", "150", "180"],
+                                     ["2026-09-28", "18:00", "Swimming", "Watch", "6F9619FF-8B86-D011-B42D-00CF4FC964FF", "", "", ""]])
+      == #"[["2026-09-28","07:00","Running","42","1234",170,150,180],["2026-09-28","18:00","Swimming","Watch","6F9619FF-8B86-D011-B42D-00CF4FC964FF","","",""]]"#,
+      "payload_workout_metrics_numbers_are_numbers")
 check(json("About!A1:B2", [["Column", "Meaning"], ["Units", "12"]]) == #"[["Column","Meaning"],["Units","12"]]"#, "payload_about_stays_text")
 check([0.0, 7.456, -2.5, 123456.0, 0.04].allSatisfy { v in
     json("Daily!B2", [[SheetCell.number(v, decimals: 2)]]).first(where: { $0 == "\"" }) == nil

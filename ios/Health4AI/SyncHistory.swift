@@ -223,6 +223,7 @@ final class SyncHistoryStore: @unchecked Sendable {
 enum SheetsCountLines {
     static let days = "Days written to your sheet"
     static let workouts = "Workouts added"
+    static let workoutMetrics = "Workout metrics rows added"
     static let sleepRecords = "Sleep records added"
     /// Days with a cell HealthKit refused to read (written blank); the Sheets card names them.
     static let unreadDays = "Days with cells HealthKit could not read"
@@ -233,6 +234,9 @@ enum SheetsCountLines {
         func line(_ n: Int, _ one: String, _ many: String) -> String { "\(n.formatted()) \(n == 1 ? one : many)" }
         var out = [line(days, "day written", "days written")]
         if let n = counts[workouts], n > 0 { out.append(line(n, "workout added", "workouts added")) }
+        if let n = counts[workoutMetrics], n > 0 {
+            out.append(line(n, "workout metrics row added", "workout metrics rows added"))
+        }
         if let n = counts[sleepRecords], n > 0 { out.append(line(n, "sleep record added", "sleep records added")) }
         if let n = counts[unreadDays], n > 0 {
             out.append(line(n, "day with cells HealthKit could not read (left blank)", "days with cells HealthKit could not read (left blank)"))

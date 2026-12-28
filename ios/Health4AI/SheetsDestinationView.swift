@@ -275,11 +275,12 @@ struct SheetsSaveChoicesSection: View {
             Text(disclosure).font(.footnote).foregroundStyle(.secondary)
             if let consentError { StatusLine(text: consentError, symbol: "exclamationmark.triangle", tint: .orange) }
             toggle("Workouts", \.workouts)
+            toggle("Workout metrics", \.workoutMetrics)
             toggle("Sleep stages", \.sleepStages)
         } header: {
             Text("What to save")
         } footer: {
-            Text("Sleep stages adds a tab with each stretch of sleep and its stage: in bed, awake, core, deep or REM. Turning something off stops new rows; nothing already in your sheet is removed.")
+            Text("Workout metrics adds a tab with each workout's average cadence and its average and maximum heart rate. Sleep stages adds a tab with each stretch of sleep and its stage: in bed, awake, core, deep or REM. Turning something off stops new rows; nothing already in your sheet is removed.")
         }
     }
 

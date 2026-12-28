@@ -10,7 +10,7 @@ extension SheetsSyncCore {
     /// off the charger can hand Health a night's sleep days later, and a re-read costs only a
     /// week of HealthKit records, each skipped by its ID when the tab already has it.
     static let sleepOverlapDays = 7
-    /// Rows per append to the Sleep stages and Workouts tabs. Ten years of nights is ~100k
+    /// Rows per append to the Sleep stages and workout tabs. Ten years of nights is ~100k
     /// rows; one request that size is slow and fragile on a phone connection.
     static let appendChunkRows = 2000
 
@@ -75,7 +75,7 @@ extension SheetsSyncCore {
     static let appendServerRetries = 2
 
     /// One append per `appendChunkRows` rows. A failure part-way leaves the earlier pieces in
-    /// the sheet; both callers skip rows by ID, so the next pass adds only the rest. `ids` is
+    /// the sheet; every caller skips rows by ID, so the next pass adds only the rest. `ids` is
     /// the tab's record-ID column (from row 2) and that ID's index in a row.
     func appendInPieces(id: String, range: String, rows: [[String]], ids: (range: String, index: Int)) async throws {
         var i = 0
