@@ -86,6 +86,11 @@ account except what an AI client you connect reads. Vocabulary: [GLOSSARY.md](GL
    `HEALTHKIT_USER_ID`, and the connection string from Data & Storage → Database into
    `DATABASE_URL`.
 
+If your site was deployed before it had `/mcp`: once you deploy a version that has it, every Read
+key you already issued opens `/mcp` too, not only the dashboard's daily trends. Through `/mcp` a
+key can read individual samples and workout details. Before you update, revoke on the setup page
+any Read key whose holder should not see those.
+
 To replace the secret, delete its row in `setup_secret`, then try to unlock the setup page once
 with any text: the site stores a new secret, which you read the same way. You can also edit the
 row to a secret of your own, of 32 characters or more.

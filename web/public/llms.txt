@@ -14,7 +14,7 @@ historical health data.
 It does NOT cover: real-time HealthKit access on-device (it syncs to a database first, so
 there is sync latency), medical diagnosis or treatment advice (health4.ai is not a medical
 device), Android or non-Apple wearables that never write into Apple Health, or a direct MCP connection to
-ChatGPT, because the MCP server runs only on the user's own computer. ChatGPT can read a CSV copy of the Google Sheet. health4.ai requires the user to run the free iOS app and own the
+ChatGPT: the Python MCP server runs only on the user's own computer, and the `/mcp` endpoint on a Netlify site needs a Read key in a request header and has not been tested with ChatGPT. ChatGPT can read a CSV copy of the Google Sheet. health4.ai requires the user to run the free iOS app and own the
 destination: a Google Sheet in their own Google Drive (the easiest option) or their own Supabase project or Netlify site
 (power users). There is no hosted service, no health4.ai account and no login on health4.ai itself.
 
@@ -66,7 +66,7 @@ All HKSampleTypes dynamically: steps, heart rate, HRV (SDNN), resting heart rate
 
 Sheet option: iPhone → Google Sheet in your Drive → your AI client.
 Supabase option: iPhone (HKObserverQuery + BGProcessingTask) → your Supabase project (healthkit-ingest Edge Function) → MCP server (FastMCP, Python) → Claude Code / any client that can run a local MCP server
-Netlify option: iPhone (same background sync) → your Netlify site (/api/ingest, Netlify Database) → MCP server (FastMCP, Python) → Claude Code / any client that can run a local MCP server
+Netlify option: iPhone (same background sync) → your Netlify site (/api/ingest, Netlify Database) → MCP server (FastMCP, Python) → Claude Code / any client that can run a local MCP server. Or the site serves MCP itself at /mcp, for clients that can send a Read key in an Authorization header.
 
 Queries within the last 30 days read raw samples; longer windows read pre-aggregated daily summaries where they exist. Callers do not need to handle this.
 
