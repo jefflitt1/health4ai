@@ -12,15 +12,25 @@ import Foundation
 enum SyncPosition {
     /// UserDefaults key holding the ingest endpoint the sync position belongs to.
     static let endpointKey = "hkb.syncPositionEndpoint"
+    /// UserDefaults key holding the Supabase user id the sync position belongs to. Written with
+    /// `endpointKey`, and read by the screens that name the signed-in account.
+    static let accountKey = "hkb.healthkitUserID"
 
     /// Whether connecting to `endpoint` must restart the sync position.
     ///
     /// `recorded` is nil on an install from before this record existed. Supabase was the only
     /// database then, so a nil record belongs to Supabase: signing in to Supabase keeps the
     /// position, connecting to a Netlify site restarts it.
-    static func needsReset(recorded: String?, connecting endpoint: String, connectingIsSupabase: Bool) -> Bool {
-        guard let recorded else { return !connectingIsSupabase }
-        return normalized(recorded) != normalized(endpoint)
+    ///
+    /// Every row belongs to one account, so another account on the same project has received
+    /// nothing and restarts too. That includes a login deleted and created again, which gets a
+    /// new id. An account not known on either side (a Netlify site has none) decides nothing.
+    static func needsReset(recorded: String?, connecting endpoint: String, connectingIsSupabase: Bool,
+                           recordedAccount: String?, connectingAccount: String?) -> Bool {
+        let sameDatabase = recorded.map { normalized($0) == normalized(endpoint) } ?? connectingIsSupabase
+        guard sameDatabase else { return true }
+        guard let recordedAccount, let connectingAccount else { return false }
+        return recordedAccount.lowercased() != connectingAccount.lowercased()
     }
 
     /// Surrounding whitespace, a trailing slash, and letter case in the scheme and host do not

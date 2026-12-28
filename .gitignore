@@ -34,5 +34,5 @@ AuthKey_*.p8
 .DS_Store
 
 # Import artifacts
-scripts/.import_checkpoint
+scripts/.import_checkpoint*
 supabase/.temp/

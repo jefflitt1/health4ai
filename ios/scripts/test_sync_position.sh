@@ -41,10 +41,13 @@ PY
   else echo "mutant killed: $name"; fi
 }
 survivors=0
-mutate "unrecorded always restarts"   'return !connectingIsSupabase' 'return true'
-mutate "unrecorded never restarts"    'return !connectingIsSupabase' 'return false'
-mutate "keyed by kind, not endpoint"  'return normalized(recorded) != normalized(endpoint)' 'return false'
-mutate "raw strings compared"         'return normalized(recorded) != normalized(endpoint)' 'return recorded != endpoint'
+mutate "unrecorded always restarts"   '?? connectingIsSupabase' '?? false'
+mutate "unrecorded never restarts"    '?? connectingIsSupabase' '?? true'
+mutate "keyed by kind, not endpoint"  'normalized($0) == normalized(endpoint)' '_ = $0; return true'
+mutate "raw strings compared"         'normalized($0) == normalized(endpoint)' '$0 == endpoint'
+mutate "account ignored"              'return recordedAccount.lowercased() != connectingAccount.lowercased()' 'return false'
+mutate "account case not ignored"     'recordedAccount.lowercased() != connectingAccount.lowercased()' 'recordedAccount != connectingAccount'
+mutate "unknown account restarts"     'guard let recordedAccount, let connectingAccount else { return false }' 'guard let recordedAccount, let connectingAccount else { return true }'
 mutate "host case not ignored"        'parts.host = parts.host?.lowercased()' ''
 mutate "trailing slash not ignored"   'while value.hasSuffix("/") { value.removeLast() }' ''
 mutate "whitespace not ignored"       'endpoint.trimmingCharacters(in: .whitespacesAndNewlines)' 'endpoint'

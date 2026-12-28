@@ -7,8 +7,8 @@ account except what an AI client you connect reads. Vocabulary: [GLOSSARY.md](GL
 ## What it deploys
 
 - `POST /api/ingest`: the app's sync endpoint, authenticated by a Device key. Same request and
-  response contract as the Supabase `healthkit-ingest` function, except that a merged hour of 0 or
-  less is skipped, not stored, and counted in a `skipped_merged_hours` response field.
+  response contract as the Supabase `healthkit-ingest` function. A merged hour of 0 or less is
+  skipped, not stored, and counted in a `skipped_merged_hours` response field.
 - `/` and `/api/setup/*`: a setup page, behind a setup secret the first deploy generates, that
   issues and revokes Device keys and shows your person ID.
 - `/cpap.html`: a CPAP import page, behind the same secret. Pick a ResMed AirSense 11 SD card's top

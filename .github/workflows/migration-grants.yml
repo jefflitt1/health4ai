@@ -42,7 +42,9 @@ jobs:
           python3 -m unittest discover -s scripts/tests -p 'test_workout_proof_guards.py' -v
           python3 scripts/tests/workout_proof_guards.py
       - name: Ingest validation and auth wiring
-        run: npm exec --yes --package=deno@2.7.12 -- deno test --allow-read supabase/functions/workout-details/handler_test.ts supabase/functions/workout-routes/validation_test.ts
+        run: |
+          npm exec --yes --package=deno@2.7.12 -- deno test --allow-read supabase/functions/workout-details/handler_test.ts supabase/functions/workout-routes/validation_test.ts
+          npm exec --yes --package=deno@2.7.12 -- deno test --allow-env --import-map supabase/functions/healthkit-ingest/test_import_map.json supabase/functions/healthkit-ingest/index_test.ts
 
   grants:
     name: Lint migration grants

@@ -328,13 +328,13 @@ struct SignInView: View {
             do {
                 let response = try await authManager.signIn(
                     email: email, password: password, serverURL: endpoint, isCurrent: isCurrent)
+                // Records the account id too, in the same step as the position it owns.
                 guard await SyncEngine.shared.adoptSyncPosition(
-                    endpoint: endpoint, isSupabase: type == .supabase, isCurrent: isCurrent),
+                    endpoint: endpoint, isSupabase: type == .supabase, account: response.user.id,
+                    isCurrent: isCurrent),
                       isCurrent() else { return }
                 syncState.isAuthenticated = true
                 syncState.userEmail = response.user.email
-                // The account id belongs to the destination whose attempt just committed.
-                UserDefaults.standard.set(response.user.id, forKey: "hkb.healthkitUserID")
                 isSigningIn = false
                 try? await HealthKitManager.shared.requestAuthorization()
                 guard isCurrent() else { return }

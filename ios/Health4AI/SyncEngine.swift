@@ -915,7 +915,12 @@ final class SyncEngine {
             throw SyncError.invalidURL
         }
 
-        let batch = SampleBatch(samples: samples)
+        // The one place both live sync and the history import pass through on their way out.
+        let batch = SampleBatch(samples: samples.compactMap { $0.fittedToIngest() })
+        if batch.samples.count < samples.count {
+            print("[SyncEngine] Left out \(samples.count - batch.samples.count) of \(samples.count) samples: value is not a finite number")
+        }
+        guard !batch.samples.isEmpty else { return 0 }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
@@ -1016,18 +1021,21 @@ final class SyncEngine {
     }
 
     /// Called after a database connection succeeds and before syncing starts. If the anchors
-    /// and import progress were built against another database, restarts them so this one gets
-    /// the whole history (SyncPosition), then records `endpoint` as their owner.
+    /// and import progress were built against another database or another account in it, restarts
+    /// them so this one gets the whole history (SyncPosition), then records `endpoint` and
+    /// `account` as their owner. `account` is nil for a Netlify site, which has no accounts.
     ///
     /// On the main actor like every other BulkExportManager caller. An import still running for
     /// the old database is awaited to a stop first: startBackfill right after a bare
     /// cancelBackfill would run two imports at once (see cancelAndWait).
     @MainActor
-    func adoptSyncPosition(endpoint: String, isSupabase: Bool,
+    func adoptSyncPosition(endpoint: String, isSupabase: Bool, account: String?,
                            isCurrent: @escaping @MainActor () -> Bool) async -> Bool {
         let defaults = UserDefaults.standard
         let reset = SyncPosition.needsReset(recorded: defaults.string(forKey: SyncPosition.endpointKey),
-                                            connecting: endpoint, connectingIsSupabase: isSupabase)
+                                            connecting: endpoint, connectingIsSupabase: isSupabase,
+                                            recordedAccount: defaults.string(forKey: SyncPosition.accountKey),
+                                            connectingAccount: account)
         return await SyncPosition.adopt(isCurrent: isCurrent, waitForStop: {
             if reset { await BulkExportManager.shared.cancelAndWait() }
         }, exclusively: { commit in
@@ -1043,6 +1051,7 @@ final class SyncEngine {
                 self.syncState.serverLacksMergedHours = false
             }
             defaults.set(endpoint, forKey: SyncPosition.endpointKey)
+            if let account { defaults.set(account, forKey: SyncPosition.accountKey) }
         })
     }
 

@@ -37,6 +37,10 @@ const HOUR_MS = 3_600_000
 // device's samples, because summing both devices counted the same steps twice (+67% across
 // 2021 on real data). Such an hour must REPLACE that hour's per-device rows, or it is summed
 // on top of them; health4ai_replace_merged_hours does both in one transaction. Register D361.
+// A merged hour of 0 or less is skipped: not written, deletes nothing, and leaves an existing
+// merged value as it is. The app sends 0.0 when HealthKit returned no sum for an hour, so a 0
+// almost always stands for a MISSING total; stored, it erased that hour's real rows. Same rule as
+// backends/netlify/src/ingest.ts, whose comment records the trade-off for a genuine 0.
 // Keep in step with HealthKitManager.allSourcesLabel / doubleCountedActivityIdentifiers (iOS)
 // and DOUBLE_COUNTED_ACTIVITY_TYPES (scripts/import_health_export.py).
 const MERGED_SOURCE = 'HealthKit (all sources)'
@@ -139,6 +143,19 @@ Deno.serve(async (req: Request) => {
   // Reject unbounded string fields (data integrity + storage cost guard)
   const MAX_STR = 256
   for (const s of payload.samples) {
+    // A sample that is not an object, has no metric_type, or carries a non-numeric value crashed
+    // here or failed in Postgres as a 500, which the app retries on every sync. The strings "NaN"
+    // and "Infinity" were worse: Postgres casts and STORES them, and every later sum is NaN.
+    if (s === null || typeof s !== 'object' || Array.isArray(s)) {
+      return json({ error: 'Each sample must be a JSON object' }, 400)
+    }
+    if (typeof s.metric_type !== 'string' || s.metric_type.length === 0) {
+      return json({ error: 'metric_type must be a non-empty string' }, 400)
+    }
+    // Merged rows have their own, stricter value check below.
+    if (s.source_device !== MERGED_SOURCE && s.value != null && (typeof s.value !== 'number' || !Number.isFinite(s.value))) {
+      return json({ error: 'value must be a finite number or null' }, 400)
+    }
     if (
       (s.metric_type?.length ?? 0) > MAX_STR ||
       (s.unit?.length ?? 0) > MAX_STR ||
@@ -187,6 +204,8 @@ Deno.serve(async (req: Request) => {
       if (typeof s.value !== 'number' || !Number.isFinite(s.value)) {
         return json({ error: 'Merged rows must carry a finite numeric value' }, 400)
       }
+      // 0 or less passes here and is skipped below (see MERGED_SOURCE), not refused: a 400 would
+      // drop the batch's valid rows, and the app does not retry 4xx.
     }
   }
 
@@ -216,12 +235,24 @@ Deno.serve(async (req: Request) => {
   // .withInternetDateTime can produce "+00:00" or "-04:00" offset forms rather than "Z".
   // JS string comparison sees these as different; Postgres timestamptz normalizes them to
   // the same internal value — causing "cannot affect row a second time" on upsert.
+  //
+  // Merged rows of 0 or less are left out here, before they can displace the same hour's real
+  // total (see MERGED_SOURCE).
   const seen = new Map<string, typeof rows[0]>()
+  let skippedMergedHours = 0
   for (const row of rows) {
+    if (row.source_device === MERGED_SOURCE && (row.value ?? 0) <= 0) {
+      skippedMergedHours++
+      continue
+    }
     const normTs = new Date(row.started_at).getTime()
     // JSON.stringify, not a '|'-joined string: neither field forbids '|', so
     // ("A|B","C") and ("A","B|C") joined the same way and one real sample was dropped.
     seen.set(JSON.stringify([row.metric_type, row.source_device, normTs]), row)
+  }
+  if (skippedMergedHours > 0) {
+    // Count only; never row contents.
+    console.warn('Skipped merged hours of 0 or less', { count: skippedMergedHours })
   }
   const dedupedRows = Array.from(seen.values())
   const deviceRows = dedupedRows.filter((r) => r.source_device !== MERGED_SOURCE)
@@ -272,7 +303,13 @@ Deno.serve(async (req: Request) => {
     replaced += Number(result.deleted_count)
   }
 
-  return json({ inserted, replaced, capabilities: CAPABILITIES })
+  // skipped_merged_hours only when something was skipped, so every other response keeps its shape.
+  return json({
+    inserted,
+    replaced,
+    ...(skippedMergedHours > 0 ? { skipped_merged_hours: skippedMergedHours } : {}),
+    capabilities: CAPABILITIES,
+  })
 })
 
 /**

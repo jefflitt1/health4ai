@@ -12,6 +12,12 @@ method = source[start:end]
 modern = "isCurrent:" in method
 invoke = ("return await engine.adoptSyncPosition(endpoint: target, isSupabase: false, isCurrent: current)"
           if modern else "await engine.adoptSyncPosition(endpoint: target, isSupabase: false); return true")
+# Signing in again to the SAME Supabase endpoint. `account` is the signed-in user's id.
+account = ", account: account" if "account:" in method else ""
+sign_in = ("await engine.adoptSyncPosition(endpoint: endpoint, isSupabase: true" + account
+           + ", isCurrent: { true })")
+if "account:" in method:
+    invoke = invoke.replace("isSupabase: false", "isSupabase: false, account: nil")
 harness = r'''
 import Foundation
 @MainActor final class Pause {
@@ -88,12 +94,42 @@ METHOD
             print("\(passed ? "PASS" : "FAIL") \(scenario)")
             if !passed { failures += 1 }
         }
+        // One project, two accounts: each account's rows are its own (user_id), so the second
+        // account has received nothing the anchors say was sent.
+        let accountKey = "hkb.healthkitUserID"
+        BulkExportManager.shared.pause = nil
+        SyncEngine.pause = nil
+        for (scenario, recorded, account, resets) in [
+            ("same-project-same-account-keeps-position", "user-a", "user-a", false),
+            ("same-project-other-account-restarts", "user-a", "user-b", true),
+            ("same-project-unknown-previous-account-keeps-position", nil, "user-b", false),
+        ] as [(String, String?, String, Bool)] {
+            let endpoint = "https://abcd.supabase.co/functions/v1/healthkit-ingest"
+            defaults.set(endpoint, forKey: SyncPosition.endpointKey)
+            defaults.set(recorded, forKey: accountKey)
+            defaults.set("old-anchor", forKey: SyncEngine.anchorsKey)
+            BulkExportManager.shared.resets = 0
+            let engine = SyncEngine()
+            let adopted = SIGN_IN
+            let checks = [
+                ("adopted", adopted),
+                ("anchors", engine.syncAnchors.isEmpty == resets),
+                ("stored anchors", (defaults.string(forKey: SyncEngine.anchorsKey) == nil) == resets),
+                ("import", BulkExportManager.shared.resets == (resets ? 1 : 0)),
+                ("progress", engine.syncState.resets == (resets ? 1 : 0)),
+                ("recorded account", defaults.string(forKey: accountKey) == account),
+            ]
+            let wrong = checks.filter { !$0.1 }.map(\.0)
+            print(wrong.isEmpty ? "PASS \(scenario)" : "FAIL \(scenario): wrong \(wrong.joined(separator: ", "))")
+            if !wrong.isEmpty { failures += 1 }
+        }
+        defaults.removeObject(forKey: accountKey)
         defaults.removeObject(forKey: SyncPosition.endpointKey)
         defaults.removeObject(forKey: SyncEngine.anchorsKey)
         exit(failures == 0 ? 0 : 1)
     }
 }
-'''.replace("METHOD", method).replace("INVOKE", invoke)
+'''.replace("METHOD", method).replace("INVOKE", invoke).replace("SIGN_IN", sign_in)
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
     (folder / "Harness.swift").write_text(harness)

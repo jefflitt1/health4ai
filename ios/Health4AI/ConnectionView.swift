@@ -332,7 +332,7 @@ struct ConnectionView: View {
             do {
                 try await authManager.connectDeviceKey(endpoint: endpoint)
                 guard await SyncEngine.shared.adoptSyncPosition(
-                    endpoint: endpoint, isSupabase: false, isCurrent: stillThisSite),
+                    endpoint: endpoint, isSupabase: false, account: nil, isCurrent: stillThisSite),
                       stillThisSite() else { return }
                 authManager.markDeviceKeyConnected()
                 syncState.isAuthenticated = true

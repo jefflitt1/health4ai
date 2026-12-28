@@ -38,7 +38,9 @@ team and bundle identifier in Signing & Capabilities, and leave that change out 
 | You changed | Run |
 |---|---|
 | `ios/` | The `Health4AI` scheme's tests on a simulator |
-| Google Sheets or sync code in `ios/` | Also `ios/scripts/test_sheets_logic.sh`, `test_sync_position.sh` and `test_newly_readable_types.sh` |
+| Google Sheets or sync code in `ios/` | Also `ios/scripts/test_sheets_logic.sh`, `test_sync_position.sh` and `test_newly_readable_types.sh`, and with `python3`, `test_connection_attempt.py` and `test_ingest_payload.py` |
+| `supabase/functions/healthkit-ingest/` | `deno test --allow-env --import-map supabase/functions/healthkit-ingest/test_import_map.json supabase/functions/healthkit-ingest/index_test.ts` |
+| `scripts/` | `python3 -m unittest discover -s scripts/tests -p 'test_*.py'` |
 | `mcp-server/` | `pip install -r requirements.txt pytest`, then `python -m pytest tests`, in `mcp-server/` |
 | `backends/netlify/` | `pnpm install --frozen-lockfile`, `pnpm run typecheck`, `pnpm test`, in that folder |
 | `web/` | `npm ci`, then `npm run build`, in `web/` |
