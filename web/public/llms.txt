@@ -36,6 +36,11 @@ Apple has no server-side HealthKit API. Every sync has to start from an app on t
 - get_workouts(days: int) → type, duration, distance, calories per session
 - get_long_term_trend(metric_type: str, months: int) → multi-year monthly trend
 - get_coaching_brief() → recovery, sleep quality, training load — structured for LLM coaching context
+- search_records(metric_type: str, days: int, min_value: float, max_value: float) → days where a metric crossed a threshold
+- get_metric_stats(metric_type: str, days: int) → personal baseline: min, max, mean, standard deviation, p10 to p90
+- compare_periods(metric_type: str, period_a_start: str, period_a_end: str, period_b_start: str, period_b_end: str) → one metric compared across two date ranges (YYYY-MM-DD)
+- get_workout_details(workout_uuid: str) → optional, off by default: exact samples from a completed manual workout export
+- get_workout_routes(workout_uuid: str) → optional, off by default: recorded GPS route points, with optional per-km or per-mile splits
 
 ## Use Cases
 
