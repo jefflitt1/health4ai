@@ -280,7 +280,7 @@ struct SheetsSaveChoicesSection: View {
         } header: {
             Text("What to save")
         } footer: {
-            Text("Workout metrics adds a tab with each workout's average cadence and its average and maximum heart rate. Sleep stages adds a tab with each stretch of sleep and its stage: in bed, awake, core, deep or REM. Turning something off stops new rows; nothing already in your sheet is removed.")
+            Text("Workout metrics adds a tab with each workout's average cadence in steps per minute and its average and maximum heart rate, going back up to 10 years. Sleep stages adds a tab with each stretch of sleep and its stage: in bed, awake, core, deep or REM. Turning something off stops new rows; nothing already in your sheet is removed.")
         }
     }
 
