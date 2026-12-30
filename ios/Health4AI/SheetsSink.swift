@@ -32,6 +32,8 @@ struct SheetsDestinationState: Codable, Equatable {
     var sleepStagesThrough: String?
     /// Last day workouts were read for the Workout metrics tab (SheetsProgress.workoutMetricsThrough).
     var workoutMetricsThrough: String?
+    /// Version of the Workout metrics tab header written (SheetsProgress.workoutMetricsHeader).
+    var workoutMetricsHeader: Int?
     /// Last day readings were read for the Blood pressure tab (SheetsProgress.bloodPressureThrough).
     var bloodPressureThrough: String?
     /// Day keys with Daily cells HealthKit refused to read (SheetsProgress.unreadDays).
@@ -69,6 +71,7 @@ struct SheetsDestinationState: Codable, Equatable {
     var progress: SheetsProgress {
         SheetsProgress(lastWrittenDay: lastWrittenDay, historyVersion: historyVersion, rebuildNotBefore: rebuildNotBefore,
                        sleepStagesThrough: sleepStagesThrough, workoutMetricsThrough: workoutMetricsThrough,
+                       workoutMetricsHeader: workoutMetricsHeader,
                        bloodPressureThrough: bloodPressureThrough,
                        unreadDays: unreadDays ?? [], workoutsRefill: workoutsRefill == true)
     }
@@ -80,6 +83,7 @@ struct SheetsDestinationState: Codable, Equatable {
         rebuildNotBefore = saved.rebuildNotBefore
         sleepStagesThrough = saved.sleepStagesThrough
         workoutMetricsThrough = saved.workoutMetricsThrough
+        workoutMetricsHeader = saved.workoutMetricsHeader
         bloodPressureThrough = saved.bloodPressureThrough
         unreadDays = saved.unreadDays.isEmpty ? nil : saved.unreadDays
         workoutsRefill = saved.workoutsRefill ? true : nil

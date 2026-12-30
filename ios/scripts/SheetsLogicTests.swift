@@ -70,9 +70,6 @@ check(SleepStageLayout.firstRow(nights: ["2026-07-01", "my notes", "2026-09-01",
 // Blood pressure tab layout: Record ID column matches header, numeric columns are systolic/diastolic.
 check(BloodPressureLayout.header.count == 6 && BloodPressureLayout.header[BloodPressureLayout.idIndex] == "Record ID"
       && A1Start("X!\(BloodPressureLayout.idColumn)2")?.column == BloodPressureLayout.idIndex, "blood_pressure_id_column_matches_header")
-check(BloodPressureLayout.firstRow(dates: ["2026-07-01", "notes", "2026-09-01", "2026-08-15"], onOrAfter: "2026-08-01") == 4
-      && BloodPressureLayout.firstRow(dates: ["2026-07-01"], onOrAfter: "2026-08-01") == nil
-      && BloodPressureLayout.firstRow(dates: [], onOrAfter: "2026-08-01") == nil, "blood_pressure_tail_first_row")
 check(SheetSchema.numericColumns[SheetTabs.bloodPressure] == [2, 3], "blood_pressure_numeric_columns")
 
 // Cadence is steps per active minute, and blank rather than 0 when there is nothing to divide.

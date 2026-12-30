@@ -120,16 +120,6 @@ enum BloodPressureLayout {
     /// Column of the record ID, which is how a pass avoids writing a reading twice.
     static let idColumn = "F"
     static let idIndex = 5
-
-    /// The first sheet row (1-based, header is row 1) whose Date is on or after `key`.
-    /// Text a person typed into the column is skipped.
-    static func firstRow(dates: [String], onOrAfter key: String) -> Int? {
-        for (i, raw) in dates.enumerated() {
-            let date = raw.trimmingCharacters(in: .whitespaces)
-            if DateKeys.isKey(date), date >= key { return i + 2 }
-        }
-        return nil
-    }
 }
 
 // MARK: - Workout metrics tab
@@ -139,6 +129,8 @@ enum WorkoutMetricsLayout {
                          "Avg cadence (steps/min)", "Avg HR (bpm)", "Max HR (bpm)",
                          "Avg power (W)", "Avg stride (m)", "Avg ground contact (ms)",
                          "Avg vertical osc (cm)"]
+    /// Bumped when columns are appended so existing Build 95 (8-column) tabs get I1:L1 once.
+    static let headerVersion = 2
     /// Column of the workout ID, which is how a pass avoids writing a workout twice. Ahead of
     /// the metrics so that more of them can be added on the right without moving it.
     static let idColumn = "E"

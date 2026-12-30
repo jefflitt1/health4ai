@@ -164,6 +164,8 @@ struct SheetsProgress: Equatable {
     /// Last day workouts were read for the Workout metrics tab; nil before its first fill. Its
     /// own field for the same reason as `sleepStagesThrough`.
     var workoutMetricsThrough: String?
+    /// Version of the Workout metrics tab header written (`WorkoutMetricsLayout.headerVersion`).
+    var workoutMetricsHeader: Int?
     /// Last day blood pressure readings were read for the Blood pressure tab; nil before its
     /// first fill.
     var bloodPressureThrough: String?
@@ -629,10 +631,41 @@ struct SheetsSyncCore {
         // cut short starts over on the next pass.
         if try await api.ensureTab(spreadsheetId: id, title: tab) {
             progress.workoutMetricsThrough = nil
+            progress.workoutMetricsHeader = nil
             persist(progress)
         }
         let start: Date
+        var appendRange = SheetTabs.range(tab, "A:L")
+        var truncateToCoreColumns = false
         if let through = progress.workoutMetricsThrough.flatMap({ Self.date(fromKey: $0, calendar: calendar) }) {
+            if (progress.workoutMetricsHeader ?? 0) < WorkoutMetricsLayout.headerVersion {
+                // Existing Build 95 (8-column) tab: add I1:L1 and refresh About once if I:L are
+                // unused. Never overwrite anything a person typed in I1:L1 or below.
+                let cols = try await ["I", "J", "K", "L"].asyncMap {
+                    try await api.readColumn(spreadsheetId: id, range: SheetTabs.range(tab, "\($0)1:\($0)"))
+                }
+                let expected = Array(WorkoutMetricsLayout.header[8...])
+                let row1 = cols.map { ($0.first ?? "").trimmingCharacters(in: .whitespaces) }
+                let allEmpty = cols.allSatisfy { col in col.allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty } }
+                if allEmpty {
+                    if !rebuildExtras.isEmpty { _ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about) }
+                    let extraHeader = [(range: SheetTabs.range(tab, "I1:L1"), rows: [expected])]
+                    try await api.writeRanges(spreadsheetId: id, extraHeader + rebuildExtras)
+                    progress.workoutMetricsHeader = WorkoutMetricsLayout.headerVersion
+                    persist(progress)
+                } else if row1 == expected {
+                    if !rebuildExtras.isEmpty {
+                        _ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about)
+                        try await api.writeRanges(spreadsheetId: id, rebuildExtras)
+                    }
+                    progress.workoutMetricsHeader = WorkoutMetricsLayout.headerVersion
+                    persist(progress)
+                } else {
+                    // I:L hold user data: leave them untouched and append A:H only.
+                    appendRange = SheetTabs.range(tab, "A:H")
+                    truncateToCoreColumns = true
+                }
+            }
             start = min(calendar.date(byAdding: .day, value: -Self.overlapDays, to: through)!, today)
         } else {
             // On every fill from the beginning, not only when the tab is added: a pass cut off
@@ -640,6 +673,8 @@ struct SheetsSyncCore {
             if !rebuildExtras.isEmpty { _ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about) }
             let header = [(range: SheetTabs.range(tab, "A1:L1"), rows: [WorkoutMetricsLayout.header])]
             try await api.writeRanges(spreadsheetId: id, header + rebuildExtras)   // the About text that describes the new tab
+            progress.workoutMetricsHeader = WorkoutMetricsLayout.headerVersion
+            persist(progress)
             start = Self.historyFloor(today, calendar: calendar)
         }
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
@@ -650,7 +685,8 @@ struct SheetsSyncCore {
         let ids = (range: SheetTabs.range(tab, "\(idColumn)2:\(idColumn)"), index: WorkoutMetricsLayout.idIndex)
         let known = Set(try await api.readColumn(spreadsheetId: id, range: ids.range))
         let fresh = rows.filter { !known.contains($0[ids.index]) }
-        try await appendInPieces(id: id, range: SheetTabs.range(tab, "A:L"), rows: fresh, ids: ids)
+        let toAppend = truncateToCoreColumns ? fresh.map { Array($0.prefix(8)) } : fresh
+        try await appendInPieces(id: id, range: appendRange, rows: toAppend, ids: ids)
         progress.workoutMetricsThrough = DayKey.string(for: today, calendar: calendar)
         persist(progress)
         return fresh.count
@@ -701,6 +737,15 @@ struct SheetsSyncCore {
         let parts = key.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+    }
+}
+
+private extension Array {
+    func asyncMap<T>(_ transform: (Element) async throws -> T) async rethrows -> [T] {
+        var result: [T] = []
+        result.reserveCapacity(count)
+        for element in self { result.append(try await transform(element)) }
+        return result
     }
 }
 #endif

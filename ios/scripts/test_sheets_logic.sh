@@ -83,8 +83,10 @@ mutate "rebuild never marks version"   'progress.historyVersion = HistoryVersion
 mutate "no up-front grid growth"       'needed: existing.count + 1 + days, headroom: Self.gridHeadroom)' 'needed: 1, headroom: 0)' sync
 mutate "rebuild drops stale tail"      'if !stale.isEmpty {' 'if false {' sync
 mutate "rebuild skips about rewrite"   'if !rebuildExtras.isEmpty {
-' 'if false {
-' sync
+            _ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about)
+            try await api.writeRanges(spreadsheetId: id, rebuildExtras)' 'if false {
+            _ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about)
+            try await api.writeRanges(spreadsheetId: id, rebuildExtras)' sync
 mutate "workouts not merged"           'added = try await addWorkouts(id: id, from: start, today: today, progress: &progress, persist: persist)' '' sync
 mutate "raw workout names left"        'try await tidyWorkoutNames(id: id)   // only here' '// only here' sync
 mutate "failed rebuild not backed off" 'progress.rebuildNotBefore = now.addingTimeInterval(RebuildBackoff.interval)
@@ -209,19 +211,28 @@ mutate "sleep assumes an About tab"    'if !rebuildExtras.isEmpty { _ = try awai
 mutate "daily overlap under a week"     'static let overlapDays = 7' 'static let overlapDays = 6' sync
 mutate "workout metrics on by default" 'var saveWorkoutMetrics = false' 'var saveWorkoutMetrics = true' sync
 mutate "workout metrics not deduped"   'let fresh = rows.filter { !known.contains($0[ids.index]) }
-        try await appendInPieces(id: id, range: SheetTabs.range(tab, "A:L"),' 'let fresh = rows.filter { _ in true || known.isEmpty }
-        try await appendInPieces(id: id, range: SheetTabs.range(tab, "A:L"),' sync
+        let toAppend =' 'let fresh = rows.filter { _ in true || known.isEmpty }
+        let toAppend =' sync
+mutate "metrics header not upgraded"   'if (progress.workoutMetricsHeader ?? 0) < WorkoutMetricsLayout.headerVersion {' 'if false {' sync
+mutate "metrics upgrade overwrites notes" 'if allEmpty {' 'if true {' sync
 mutate "metrics header not written"    'let header = [(range: SheetTabs.range(tab, "A1:L1"), rows: [WorkoutMetricsLayout.header])]
             try await api.writeRanges(spreadsheetId: id, header + rebuildExtras)' 'let header = [(range: SheetTabs.range(tab, "A1:L1"), rows: [WorkoutMetricsLayout.header])]
             try await api.writeRanges(spreadsheetId: id, rebuildExtras)' sync
 mutate "deleted metrics tab not refilled" 'progress.workoutMetricsThrough = nil
+            progress.workoutMetricsHeader = nil
             persist(progress)' 'persist(progress)' sync
 mutate "metrics refill not saved first" 'progress.workoutMetricsThrough = nil
-            persist(progress)' 'progress.workoutMetricsThrough = nil' sync
+            progress.workoutMetricsHeader = nil
+            persist(progress)' 'progress.workoutMetricsThrough = nil
+            progress.workoutMetricsHeader = nil' sync
 mutate "empty metrics read marked done" 'let rows = try await source.workoutMetricRows(from: start, to: tomorrow)' 'let rows = try await source.workoutMetricRows(from: start, to: tomorrow)
         progress.workoutMetricsThrough = DayKey.string(for: today, calendar: calendar); persist(progress)' sync
-mutate "metrics overlap only two days" 'if let through = progress.workoutMetricsThrough.flatMap({ Self.date(fromKey: $0, calendar: calendar) }) {
-            start = min(calendar.date(byAdding: .day, value: -Self.overlapDays, to: through)!, today)' 'if let through = progress.workoutMetricsThrough.flatMap({ Self.date(fromKey: $0, calendar: calendar) }) {
+mutate "metrics overlap only two days" 'truncateToCoreColumns = true
+                }
+            }
+            start = min(calendar.date(byAdding: .day, value: -Self.overlapDays, to: through)!, today)' 'truncateToCoreColumns = true
+                }
+            }
             start = min(calendar.date(byAdding: .day, value: -2, to: through)!, today)' sync
 mutate "cadence without steps is 0"    'guard let steps, steps > 0, duration > 0 else { return nil }' 'guard let steps, steps > 0, duration > 0 else { return 0 }'
 mutate "metrics sent as text"          'SheetTabs.workoutMetrics: [5, 6, 7, 8, 9, 10, 11],' 'SheetTabs.workoutMetrics: [],'

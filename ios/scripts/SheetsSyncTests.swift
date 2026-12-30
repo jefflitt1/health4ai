@@ -32,6 +32,7 @@ final class FakeSheet: SheetsAPI {
     var sleepHeader: [String] = []
     var metrics: [[String]] = []        // Workout metrics rows from row 2
     var metricsHeader: [String] = []
+    var metricsHeaderWrites = 0
     var bloodPressure: [[String]] = []  // Blood pressure rows from row 2
     var bloodPressureHeader: [String] = []
     var tabs: Set<String> = [SheetTabs.daily, SheetTabs.workouts, SheetTabs.about]
@@ -80,7 +81,8 @@ final class FakeSheet: SheetsAPI {
         if p.tab == SheetTabs.workoutMetrics {
             try hit("readMetricIds")
             let c = Int(p.col.asciiValue! - 65)
-            return metrics.dropFirst(p.first - 2).map { $0.count > c ? $0[c] : "" }
+            let rows = p.first == 1 ? ([metricsHeader] + metrics) : metrics
+            return rows.dropFirst(max(0, p.first - 2)).map { $0.count > c ? $0[c] : "" }
         }
         if p.tab == SheetTabs.bloodPressure {
             try hit("readBloodPressureIds")
@@ -116,7 +118,13 @@ final class FakeSheet: SheetsAPI {
             case SheetTabs.workouts where p.first == 1: workoutsHeader = r.rows[0]
             case SheetTabs.workouts: place(&workouts, r.rows, at: p.first - 2, col: p.col)
             case SheetTabs.sleepStages: if p.first == 1 { sleepHeader = r.rows[0] } else { place(&sleep, r.rows, at: p.first - 2) }
-            case SheetTabs.workoutMetrics: if p.first == 1 { metricsHeader = r.rows[0] } else { place(&metrics, r.rows, at: p.first - 2) }
+            case SheetTabs.workoutMetrics:
+                if p.first == 1 {
+                    metricsHeaderWrites += 1
+                    let offset = Int(p.col.asciiValue! - 65)
+                    while metricsHeader.count < offset + r.rows[0].count { metricsHeader.append("") }
+                    metricsHeader.replaceSubrange(offset..<offset + r.rows[0].count, with: r.rows[0])
+                } else { place(&metrics, r.rows, at: p.first - 2) }
             case SheetTabs.bloodPressure: if p.first == 1 { bloodPressureHeader = r.rows[0] } else { place(&bloodPressure, r.rows, at: p.first - 2) }
             default: about = r.rows
             }
@@ -782,6 +790,60 @@ func runWorkoutMetricsTests(_ check: (Bool, String) -> Void, calendar cal: Calen
         check(a.error == nil && dates(shaky) == kept && shaky.appendCalls == (applied ? 1 : 2),
               "workout_metrics_append_5xx_applied_\(applied)_written_once")
     }
+
+    // Build 95 upgrade: existing 8-column header (A:H) with rows and workoutMetricsThrough set.
+    let oldHeader = Array(WorkoutMetricsLayout.header.prefix(8))
+    let oldRow = ["2026-09-29", "07:00", "Running", "Watch", "00000000-0000-0000-0000-000020260929", "170", "150", "180"]
+    let upgraded = FakeSheet()
+    upgraded.tabs.insert(SheetTabs.workoutMetrics)
+    upgraded.metricsHeader = oldHeader
+    upgraded.metrics = [oldRow]
+    var upProgress = current; upProgress.workoutMetricsThrough = "2026-09-30"
+    let up1 = await drive(upgraded, source(["2026-09-29", "2026-09-30"]), progress: upProgress)
+    check(up1.error == nil && upgraded.metricsHeader == WorkoutMetricsLayout.header
+          && upgraded.about == [["Column", "Meaning"]] && upgraded.metrics.first == oldRow
+          && upgraded.metrics.count == 2 && upgraded.metricsHeaderWrites == 1,
+          "workout_metrics_upgrades_8col_header_and_about_once")
+    // Subsequent pass does not rewrite the header again.
+    let up2 = await drive(upgraded, source(["2026-09-29", "2026-09-30"]), progress: up1.saved)
+    check(up2.error == nil && upgraded.metricsHeaderWrites == 1,
+          "workout_metrics_upgrade_does_not_rewrite_header")
+
+    // Interrupted upgrade write leaves header version unset so the next pass retries.
+    let cutShort = FakeSheet()
+    cutShort.tabs.insert(SheetTabs.workoutMetrics)
+    cutShort.metricsHeader = oldHeader
+    cutShort.metrics = [oldRow]
+    cutShort.failWriteNumber = 2   // write 1 is Daily update
+    let cs1 = await drive(cutShort, source(["2026-09-29", "2026-09-30"]), progress: upProgress)
+    check(cs1.error != nil && cs1.saved.workoutMetricsHeader == nil && cutShort.metricsHeader == oldHeader,
+          "workout_metrics_upgrade_failure_keeps_version_unset")
+    cutShort.failWriteNumber = nil
+    let cs2 = await drive(cutShort, source(["2026-09-29", "2026-09-30"]), progress: cs1.saved)
+    check(cs2.error == nil && cutShort.metricsHeader == WorkoutMetricsLayout.header
+          && cs2.saved.workoutMetricsHeader == WorkoutMetricsLayout.headerVersion,
+          "workout_metrics_upgrade_retries_after_failure")
+
+    // Occupied I1:L1 or I2:L user notes are never overwritten; new rows go to A:H only.
+    let withNotes = FakeSheet()
+    withNotes.tabs.insert(SheetTabs.workoutMetrics)
+    withNotes.metricsHeader = oldHeader + ["My note"]
+    withNotes.metrics = [oldRow + ["keep me"]]
+    let wn = await drive(withNotes, source(["2026-09-29", "2026-09-30"]), progress: upProgress)
+    check(wn.error == nil && withNotes.metricsHeader == oldHeader + ["My note"]
+          && withNotes.metrics.first == oldRow + ["keep me"]
+          && withNotes.metrics.count == 2 && withNotes.metrics[1].count == 8,
+          "workout_metrics_upgrade_spares_user_notes_in_header")
+
+    let withRowNotes = FakeSheet()
+    withRowNotes.tabs.insert(SheetTabs.workoutMetrics)
+    withRowNotes.metricsHeader = oldHeader
+    withRowNotes.metrics = [oldRow + ["", "", "", "below"]]
+    let wr = await drive(withRowNotes, source(["2026-09-29", "2026-09-30"]), progress: upProgress)
+    check(wr.error == nil && withRowNotes.metricsHeader == oldHeader
+          && withRowNotes.metrics.first == oldRow + ["", "", "", "below"]
+          && withRowNotes.metrics.count == 2 && withRowNotes.metrics[1].count == 8,
+          "workout_metrics_upgrade_spares_user_notes_below")
 }
 
 func runBloodPressureTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (String) -> Date) async {
