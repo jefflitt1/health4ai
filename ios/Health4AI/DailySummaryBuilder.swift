@@ -57,6 +57,7 @@ enum SheetLayout {
          ["Dietary energy / Protein / Total fat / Total carbs / Dietary fiber", "Totals of the food logged that day, from any app that shares it with Health."],
          ["Blank cell", "No data that day. Blank never means zero."],
          ["Workouts tab", "One row per workout. Workout ID is how health4ai avoids duplicates; please leave it."],
+         ["Workout metrics tab", "Added when you choose it in the app. One row per workout. Avg cadence is calculated: the steps recorded with the workout divided by its active minutes, so it can differ from the Fitness app. A blank cell means health4ai found no steps or heart rate for that workout when it wrote the row. Either none were recorded, they had not reached Health yet, or Health access for them was off. Rows are not updated later. To fill the tab again, check Health access, delete this tab, and sync. Workout ID matches the Workouts tab and is how health4ai avoids duplicates; please leave it."],
          ["Sleep stages tab", "Added when you choose it in the app. One row per sleep record: each stretch of in bed, awake, core, deep or REM, with its start and end. Night is the date you woke up, the same night as the Daily tab's Sleep column. Records from every device are listed, so a night tracked by a Watch and a ring appears twice; the Daily tab counts it once. \"Asleep (no stage)\" is sleep recorded before stages existed. Record ID is how health4ai avoids duplicates; please leave it."],
          ["Units", "Distance in \(u.distanceLabel), weight in \(u.massLabel), energy in kcal, nutrients in grams."],
          ["Rebuilds", "After some updates health4ai rebuilds the Daily tab from your Health data: it rewrites the data rows in columns A to U, so anything typed into them is replaced, and dated rows left below the rebuilt table are removed. Keep your own notes in another tab or to the right of column U. The Workouts tab is never cleared; workouts are only added, and their type names tidied."],
@@ -272,11 +273,7 @@ final class DailySummaryBuilder {
 
     /// Workouts tab rows for workouts that started in [start, end).
     func workoutRows(from start: Date, to end: Date, units: SheetUnits) async throws -> [[String]] {
-        let time = DateFormatter()
-        time.calendar = calendar
-        time.timeZone = calendar.timeZone
-        time.locale = Locale(identifier: "en_US_POSIX")
-        time.dateFormat = "HH:mm"
+        let time = timeFormatter("HH:mm")
         // Derived from the canonical double-counted list so a new distance type added there is
         // picked up here too, instead of a second hand-kept copy drifting (Reviewboard C).
         let distanceTypes: [HKQuantityType] = HealthKitManager.doubleCountedActivityIdentifiers
@@ -293,6 +290,33 @@ final class DailySummaryBuilder {
                     SheetCell.number(energy, decimals: 0), SheetCell.number(distance, decimals: 2),
                     SheetCell.text(w.sourceRevision.source.name), w.uuid.uuidString]
         }
+    }
+
+    /// Workout metrics tab rows for workouts that started in [start, end). `duration` leaves out
+    /// pauses, so a run paused at a crossing does not get a lower cadence.
+    func workoutMetricRows(from start: Date, to end: Date) async throws -> [[String]] {
+        let time = timeFormatter("HH:mm")
+        let bpm = HKUnit.count().unitDivided(by: .minute())
+        return try await workouts(from: start, to: end).map { w in
+            let steps = w.statistics(for: HKQuantityType(.stepCount))?.sumQuantity()?.doubleValue(for: .count())
+            let heart = w.statistics(for: HKQuantityType(.heartRate))
+            return [DayKey.string(for: w.startDate, calendar: calendar), time.string(from: w.startDate),
+                    SheetCell.text(WorkoutName.display(fromIdentifier: w.workoutActivityType.name)),
+                    SheetCell.text(w.sourceRevision.source.name), w.uuid.uuidString,
+                    SheetCell.number(WorkoutMetricsLayout.cadence(steps: steps, duration: w.duration), decimals: 0),
+                    SheetCell.number(heart?.averageQuantity()?.doubleValue(for: bpm), decimals: 0),
+                    SheetCell.number(heart?.maximumQuantity()?.doubleValue(for: bpm), decimals: 0)]
+        }
+    }
+
+    /// Clock times as the sheet stores them, whatever the phone's own date settings.
+    private func timeFormatter(_ format: String) -> DateFormatter {
+        let time = DateFormatter()
+        time.calendar = calendar
+        time.timeZone = calendar.timeZone
+        time.locale = Locale(identifier: "en_US_POSIX")
+        time.dateFormat = format
+        return time
     }
 
     /// Start of the oldest sleep record, nil when there is none.
@@ -312,11 +336,7 @@ final class DailySummaryBuilder {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
         let d = HKSampleQueryDescriptor(predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis), predicate: predicate)],
                                         sortDescriptors: [SortDescriptor(\.startDate)])
-        let time = DateFormatter()
-        time.calendar = calendar
-        time.timeZone = calendar.timeZone
-        time.locale = Locale(identifier: "en_US_POSIX")
-        time.dateFormat = "yyyy-MM-dd HH:mm"   // USER_ENTERED reads this as a date-time
+        let time = timeFormatter("yyyy-MM-dd HH:mm")   // USER_ENTERED reads this as a date-time
         return try await d.result(for: store).map { s in
             [SleepMath.night(for: s.startDate, calendar: calendar), SleepStageLayout.stage(rawValue: s.value),
              time.string(from: s.startDate), time.string(from: s.endDate),

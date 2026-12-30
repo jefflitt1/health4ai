@@ -113,6 +113,24 @@ enum SleepStageLayout {
     }
 }
 
+// MARK: - Workout metrics tab
+
+enum WorkoutMetricsLayout {
+    static let header = ["Date", "Start", "Type", "Source", "Workout ID",
+                         "Avg cadence (steps/min)", "Avg HR (bpm)", "Max HR (bpm)"]
+    /// Column of the workout ID, which is how a pass avoids writing a workout twice. Ahead of
+    /// the metrics so that more of them can be added on the right without moving it.
+    static let idColumn = "E"
+    static let idIndex = 4
+
+    /// Steps per active minute. nil, never 0, when no steps were recorded: a swim has no
+    /// cadence, and 0 would read as a measurement.
+    static func cadence(steps: Double?, duration: TimeInterval) -> Double? {
+        guard let steps, steps > 0, duration > 0 else { return nil }
+        return steps / (duration / 60)
+    }
+}
+
 // MARK: - Day keys
 
 enum DayKey {
@@ -553,6 +571,7 @@ enum SheetSchema {
         SheetTabs.daily: Set(1...20),        // Steps through Dietary fiber
         SheetTabs.workouts: [3, 4, 5],       // Duration, Active energy, Distance
         SheetTabs.sleepStages: [4],          // Duration (min)
+        SheetTabs.workoutMetrics: [5, 6, 7], // Avg cadence, Avg HR, Max HR
     ]
 }
 

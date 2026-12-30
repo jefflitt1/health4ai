@@ -82,7 +82,9 @@ mutate "rebuild never marks version"   'progress.historyVersion = HistoryVersion
                     progress.rebuildNotBefore = nil' 'progress.rebuildNotBefore = nil' sync
 mutate "no up-front grid growth"       'needed: existing.count + 1 + days, headroom: Self.gridHeadroom)' 'needed: 1, headroom: 0)' sync
 mutate "rebuild drops stale tail"      'if !stale.isEmpty {' 'if false {' sync
-mutate "rebuild skips about rewrite"   'if !rebuildExtras.isEmpty {' 'if false {' sync
+mutate "rebuild skips about rewrite"   'if !rebuildExtras.isEmpty {
+' 'if false {
+' sync
 mutate "workouts not merged"           'added = try await addWorkouts(id: id, from: start, today: today, progress: &progress, persist: persist)' '' sync
 mutate "raw workout names left"        'try await tidyWorkoutNames(id: id)   // only here' '// only here' sync
 mutate "failed rebuild not backed off" 'progress.rebuildNotBefore = now.addingTimeInterval(RebuildBackoff.interval)
@@ -201,8 +203,21 @@ mutate "unfinished sweep stopped"      'phoneYear < thisYear - 1 && year <= phon
 mutate "old values blanked"            'if update.values[0] < blankingFrom {' 'if false {' sync
 mutate "recent blanks never written"   'if update.values[0] < blankingFrom {' 'if true {' sync
 mutate "blank days before the first"   'firstHeld.map { row[0] >= $0 } ?? true ||' 'true ||' sync
-mutate "rebuild assumes an About tab"  '_ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about)' '' sync
+mutate "rebuild assumes an About tab"  '_ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about)
+            try await' 'try await' sync
 mutate "sleep assumes an About tab"    'if !rebuildExtras.isEmpty { _ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about) }' '' sleep
 mutate "daily overlap under a week"     'static let overlapDays = 7' 'static let overlapDays = 6' sync
+mutate "workout metrics on by default" 'var saveWorkoutMetrics = false' 'var saveWorkoutMetrics = true' sync
+mutate "workout metrics not deduped"   'let fresh = rows.filter { !known.contains($0[ids.index]) }' 'let fresh = rows.filter { _ in true || known.isEmpty }' sync
+mutate "metrics header not written"    'try await api.writeRanges(spreadsheetId: id, header + rebuildExtras)' 'try await api.writeRanges(spreadsheetId: id, rebuildExtras)' sync
+mutate "deleted metrics tab not refilled" 'progress.workoutMetricsThrough = nil
+            persist(progress)' 'persist(progress)' sync
+mutate "metrics refill not saved first" 'progress.workoutMetricsThrough = nil
+            persist(progress)' 'progress.workoutMetricsThrough = nil' sync
+mutate "empty metrics read marked done" 'let rows = try await source.workoutMetricRows(from: start, to: tomorrow)' 'let rows = try await source.workoutMetricRows(from: start, to: tomorrow)
+        progress.workoutMetricsThrough = DayKey.string(for: today, calendar: calendar); persist(progress)' sync
+mutate "metrics overlap only two days" 'start = min(calendar.date(byAdding: .day, value: -Self.overlapDays, to: through)!, today)' 'start = min(calendar.date(byAdding: .day, value: -2, to: through)!, today)' sync
+mutate "cadence without steps is 0"    'guard let steps, steps > 0, duration > 0 else { return nil }' 'guard let steps, steps > 0, duration > 0 else { return 0 }'
+mutate "metrics sent as text"          'SheetTabs.workoutMetrics: [5, 6, 7],' 'SheetTabs.workoutMetrics: [],'
 echo "survivors: $survivors"
 [ "$survivors" -eq 0 ]

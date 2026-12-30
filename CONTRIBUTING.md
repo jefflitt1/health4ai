@@ -50,4 +50,7 @@ team and bundle identifier in Signing & Capabilities, and leave that change out 
 Keep each one to a single change and say what you ran. A fix should come with a test that fails without it. The
 "Completion receipt" in the template is for the maintainer; fill in what you can and leave the rest.
 
+By submitting a contribution, you confirm you have the right to share it and agree that it is licensed under this
+project's [MIT License](LICENSE).
+
 App Store releases are made by the maintainer, so a merged change reaches users with the next version.

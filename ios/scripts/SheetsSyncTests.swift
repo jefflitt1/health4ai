@@ -30,6 +30,8 @@ final class FakeSheet: SheetsAPI {
     var headerRange: String?
     var sleep: [[String]] = []          // Sleep stages rows from row 2
     var sleepHeader: [String] = []
+    var metrics: [[String]] = []        // Workout metrics rows from row 2
+    var metricsHeader: [String] = []
     var tabs: Set<String> = [SheetTabs.daily, SheetTabs.workouts, SheetTabs.about]
     var sleepAppendSizes: [Int] = []
     var workoutAppendSizes: [Int] = []
@@ -73,6 +75,11 @@ final class FakeSheet: SheetsAPI {
             try hit("readSleepIds")
             return sleep.dropFirst(p.first - 2).map { $0.count > 6 ? $0[6] : "" }
         }
+        if p.tab == SheetTabs.workoutMetrics {
+            try hit("readMetricIds")
+            let c = Int(p.col.asciiValue! - 65)
+            return metrics.dropFirst(p.first - 2).map { $0.count > c ? $0[c] : "" }
+        }
         if p.tab == SheetTabs.daily {
             try hit("readDailyColumn")
             let c = Int(p.col.asciiValue! - 65)
@@ -102,6 +109,7 @@ final class FakeSheet: SheetsAPI {
             case SheetTabs.workouts where p.first == 1: workoutsHeader = r.rows[0]
             case SheetTabs.workouts: place(&workouts, r.rows, at: p.first - 2, col: p.col)
             case SheetTabs.sleepStages: if p.first == 1 { sleepHeader = r.rows[0] } else { place(&sleep, r.rows, at: p.first - 2) }
+            case SheetTabs.workoutMetrics: if p.first == 1 { metricsHeader = r.rows[0] } else { place(&metrics, r.rows, at: p.first - 2) }
             default: about = r.rows
             }
         }
@@ -130,6 +138,9 @@ final class FakeSheet: SheetsAPI {
             try hit("appendSleep"); sleepAppendSizes.append(rows.count)
             if failSleepAppendNumber == sleepAppendSizes.count { throw Injected() }
             if serverError != false { sleep += rows }
+        } else if parse(range).tab == SheetTabs.workoutMetrics {
+            try hit("appendMetrics")
+            if serverError != false { metrics += rows }
         } else {
             try hit("append"); workoutAppendSizes.append(rows.count)
             if serverError != false { workouts += rows }
@@ -217,6 +228,9 @@ struct FakeSource: SheetsHistorySource {
             let key = DayKey.string(for: $0, calendar: calendar), hour = calendar.component(.hour, from: $0)
             return [key, String(format: "%02d:00", 7 + hour), "Running", "30", "", "", "Watch", String(format: "00000000-0000-0000-%04d-0000", hour) + key.filter { $0 != "-" }]   // a real ID is a UUID
         }
+    }
+    func workoutMetricRows(from: Date, to: Date) async throws -> [[String]] {
+        try await workoutRows(from: from, to: to).map { Array($0[0...2]) + [$0[6], $0[7], "170", "150", "180"] }
     }
 }
 
@@ -516,7 +530,7 @@ func runSyncTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (
     await runSaveChoiceTests(check, calendar: cal, at: at)
 }
 
-/// "What to save": the Sleep stages tab and the Workouts switch.
+/// "What to save": the Sleep stages and Workout metrics tabs and the Workouts switch.
 func runSaveChoiceTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (String) -> Date) async {
     let now = at("2026-09-30T12:00:00-04:00")
     func day(_ k: String) -> Date { cal.startOfDay(for: at("\(k)T12:00:00-04:00")) }
@@ -610,6 +624,8 @@ func runSaveChoiceTests(_ check: (Bool, String) -> Void, calendar cal: Calendar,
     }
     check(late.sleep.count == 33, "sleep_stages_switched_on_mid_pass_filled")
 
+    await runWorkoutMetricsTests(check, calendar: cal, at: at)
+
     // Workouts switched off: none added. Switched back on: the ones from while it was off too.
     let w = FakeSheet()
     let wsrc = source { $0.workoutDays = [day("2020-01-05"), day("2026-09-29")] }
@@ -648,4 +664,103 @@ func runSaveChoiceTests(_ check: (Bool, String) -> Void, calendar cal: Calendar,
     _ = await drive(many, msrc) { $0.workoutsCatchUp = true }
     check(many.workouts.count == msrc.workoutDays.count && (many.workoutAppendSizes.max() ?? 0) <= 2000
           && many.workoutAppendSizes.count >= 2, "workouts_catch_up_appends_in_pieces")
+}
+
+/// "What to save": the Workout metrics tab.
+func runWorkoutMetricsTests(_ check: (Bool, String) -> Void, calendar cal: Calendar, at: (String) -> Date) async {
+    let now = at("2026-09-30T12:00:00-04:00")
+    func day(_ k: String) -> Date { cal.startOfDay(for: at("\(k)T12:00:00-04:00")) }
+    let current = SheetsProgress(lastWrittenDay: "2026-09-30", historyVersion: HistoryVersion.current)
+    func source(_ workoutDays: [String]) -> FakeSource {
+        FakeSource(earliest: day("2026-09-01"), calendar: cal, workoutDays: workoutDays.map(day))
+    }
+    /// `saved` is what the app would start its next pass from: the last progress persisted.
+    func drive(_ sheet: FakeSheet, _ src: FakeSource, progress: SheetsProgress = current, at passNow: Date? = nil,
+               _ configure: (inout SheetsSyncCore) -> Void = { $0.saveWorkoutMetrics = true })
+        async -> (saved: SheetsProgress, error: Error?, result: SheetsPassResult?) {
+        var p = progress, saved = progress
+        var core = SheetsSyncCore(api: sheet, source: src, calendar: cal)
+        core.rebuildExtras = [("About!A1:B1", [["Column", "Meaning"]])]
+        configure(&core)
+        do {
+            let r = try await core.run(spreadsheetId: "s", progress: &p, allowRebuild: true, now: passNow ?? now) { saved = $0 }
+            return (saved, nil, r)
+        } catch { return (saved, error, nil) }
+    }
+    func dates(_ s: FakeSheet) -> [String] { s.metrics.map { $0[0] } }
+
+    // 2016-09-29 is a day past the ten years any sweep goes back; the last one is from today.
+    let history = source(["2016-09-29", "2016-09-30", "2020-01-05", "2026-09-29", "2026-09-30"])
+    let kept = ["2016-09-30", "2020-01-05", "2026-09-29", "2026-09-30"]
+
+    // Off by default: no tab, no request.
+    let off = FakeSheet()
+    let m0 = await drive(off, history) { _ in }
+    check(m0.error == nil && !off.tabs.contains(SheetTabs.workoutMetrics) && off.metricsHeader.isEmpty && off.about.isEmpty
+          && !off.ops.contains("readMetricIds") && !off.ops.contains("appendMetrics"), "workout_metrics_off_by_default")
+
+    // Switched on for an existing sheet: the tab is added with its header and the About text,
+    // and every workout of the last ten years is written once.
+    let on = FakeSheet()
+    let m1 = await drive(on, history)
+    check(m1.error == nil && on.tabs.contains(SheetTabs.workoutMetrics) && on.metricsHeader == WorkoutMetricsLayout.header
+          && on.about == [["Column", "Meaning"]], "workout_metrics_tab_added_with_header_and_about")
+    check(dates(on) == kept && m1.result?.workoutMetricsAdded == 4 && m1.saved.workoutMetricsThrough == "2026-09-30",
+          "workout_metrics_first_fill_complete")
+    check(on.workouts == off.workouts && on.workoutsHeader == off.workoutsHeader && on.daily == off.daily && !on.workouts.isEmpty,
+          "workout_metrics_leaves_other_tabs_alone")
+    let same = await drive(on, history, progress: m1.saved)
+    check(same.error == nil && dates(on) == kept && same.result?.workoutMetricsAdded == 0, "workout_metrics_repeat_pass_adds_none")
+
+    // The next day: only the new workout, and one that reached Health five days late.
+    let m2 = await drive(on, source(["2016-09-30", "2020-01-05", "2026-09-26", "2026-09-29", "2026-09-30", "2026-10-01"]),
+                         progress: m1.saved, at: at("2026-10-01T12:00:00-04:00"))
+    check(m2.error == nil && dates(on) == kept + ["2026-09-26", "2026-10-01"] && m2.result?.workoutMetricsAdded == 2
+          && m2.saved.workoutMetricsThrough == "2026-10-01", "workout_metrics_incremental_adds_new_and_late_once")
+
+    // It does not depend on the Workouts tab being saved.
+    let alone = FakeSheet()
+    let m3 = await drive(alone, history) { $0.saveWorkoutMetrics = true; $0.saveWorkouts = false }
+    check(m3.error == nil && dates(alone) == kept && alone.workouts.isEmpty, "workout_metrics_without_workouts")
+
+    // The person deleted the tab: it comes back and is filled from the beginning again.
+    on.tabs.remove(SheetTabs.workoutMetrics); on.metrics = []; on.metricsHeader = []
+    let m4 = await drive(on, history, progress: m1.saved)
+    check(m4.error == nil && on.metricsHeader == WorkoutMetricsLayout.header && dates(on) == kept, "workout_metrics_deleted_tab_refilled")
+
+    // Cut off between adding the tab and writing its header: the next pass starts the fill over.
+    // Also for a deleted tab, where the progress saved earlier says the fill was finished.
+    for (name, before) in [("new", current), ("deleted", m1.saved)] {
+        let half = FakeSheet(); half.failWriteNumber = 2   // write 1 is the Daily update
+        let h1 = await drive(half, history, progress: before)
+        check(h1.error != nil && half.tabs.contains(SheetTabs.workoutMetrics) && half.metricsHeader.isEmpty && half.metrics.isEmpty,
+              "workout_metrics_header_failure_writes_nothing_\(name)")
+        half.failWriteNumber = nil
+        let h2 = await drive(half, history, progress: h1.saved)
+        check(h2.error == nil && half.metricsHeader == WorkoutMetricsLayout.header && dates(half) == kept,
+              "workout_metrics_header_repaired_next_pass_\(name)")
+    }
+
+    // Health answers a denied read with nothing: not marked done, so the workouts are all
+    // written once access is allowed.
+    let none = FakeSheet()
+    let n1 = await drive(none, source([]))
+    check(n1.error == nil && none.metrics.isEmpty && n1.saved.workoutMetricsThrough == nil, "workout_metrics_none_not_marked_done")
+    let n2 = await drive(none, history, progress: n1.saved)
+    check(n2.error == nil && dates(none) == kept, "workout_metrics_filled_once_readable")
+
+    // Switched on while a pass was already running: that pass fills it.
+    let late = FakeSheet()
+    _ = await drive(late, history) {
+        $0.latestChoices = { SaveChoiceFlags(workouts: true, sleepStages: false, workoutsCatchUp: false, workoutMetrics: true) }
+    }
+    check(dates(late) == kept, "workout_metrics_switched_on_mid_pass_filled")
+
+    // values:append answers 503, after or before Google applied it: every workout ends up written once.
+    for applied in [true, false] {
+        let shaky = FakeSheet(); shaky.appendServerErrors = [1: applied]
+        let a = await drive(shaky, history) { $0.saveWorkoutMetrics = true; $0.saveWorkouts = false }
+        check(a.error == nil && dates(shaky) == kept && shaky.appendCalls == (applied ? 1 : 2),
+              "workout_metrics_append_5xx_applied_\(applied)_written_once")
+    }
 }

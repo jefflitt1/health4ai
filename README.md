@@ -95,8 +95,8 @@ You need an iPhone with iOS 17 or later and a Google account.
 
 The **Daily** tab has one row per day: steps, distance, active energy, exercise minutes, stand hours, flights climbed,
 resting and average heart rate, HRV, sleep, time in bed, workouts, workout time, weight and VO₂ max. There is also a
-**Workouts** tab. Under **Connect → What to save** you can choose what to keep, and turn on a **Sleep stages** tab or daily
-nutrition.
+**Workouts** tab. Under **Connect → What to save** you can choose what to keep, and turn on a **Workout metrics** tab
+(average cadence, average and maximum heart rate), a **Sleep stages** tab or daily nutrition.
 
 To stop, remove health4ai's access in your [Google Account](https://myaccount.google.com/connections) and delete the spreadsheet from your Drive.
 
