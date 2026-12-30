@@ -67,13 +67,22 @@ check(SleepStageLayout.firstRow(nights: ["2026-07-01", "my notes", "2026-09-01",
       && SleepStageLayout.firstRow(nights: ["2026-07-01"], onOrAfter: "2026-08-01") == nil
       && SleepStageLayout.firstRow(nights: [], onOrAfter: "2026-08-01") == nil, "sleep_tail_first_row")
 
+// Blood pressure tab layout: Record ID column matches header, numeric columns are systolic/diastolic.
+check(BloodPressureLayout.header.count == 6 && BloodPressureLayout.header[BloodPressureLayout.idIndex] == "Record ID"
+      && A1Start("X!\(BloodPressureLayout.idColumn)2")?.column == BloodPressureLayout.idIndex, "blood_pressure_id_column_matches_header")
+check(BloodPressureLayout.firstRow(dates: ["2026-07-01", "notes", "2026-09-01", "2026-08-15"], onOrAfter: "2026-08-01") == 4
+      && BloodPressureLayout.firstRow(dates: ["2026-07-01"], onOrAfter: "2026-08-01") == nil
+      && BloodPressureLayout.firstRow(dates: [], onOrAfter: "2026-08-01") == nil, "blood_pressure_tail_first_row")
+check(SheetSchema.numericColumns[SheetTabs.bloodPressure] == [2, 3], "blood_pressure_numeric_columns")
+
 // Cadence is steps per active minute, and blank rather than 0 when there is nothing to divide.
 check(WorkoutMetricsLayout.cadence(steps: 5100, duration: 1800) == 170
       && WorkoutMetricsLayout.cadence(steps: 100, duration: 90).map { SheetCell.number($0, decimals: 0) } == "67", "cadence_steps_per_active_minute")
 check(WorkoutMetricsLayout.cadence(steps: nil, duration: 1800) == nil && WorkoutMetricsLayout.cadence(steps: 0, duration: 1800) == nil
       && WorkoutMetricsLayout.cadence(steps: 5100, duration: 0) == nil, "cadence_blank_without_steps_or_time")
-check(WorkoutMetricsLayout.header.count == 8 && WorkoutMetricsLayout.header[WorkoutMetricsLayout.idIndex] == "Workout ID"
+check(WorkoutMetricsLayout.header.count == 12 && WorkoutMetricsLayout.header[WorkoutMetricsLayout.idIndex] == "Workout ID"
       && A1Start("X!\(WorkoutMetricsLayout.idColumn)2")?.column == WorkoutMetricsLayout.idIndex, "workout_metrics_id_column_matches_header")
+check(SheetSchema.numericColumns[SheetTabs.workoutMetrics] == [5, 6, 7, 8, 9, 10, 11], "workout_metrics_numeric_columns")
 
 // Day keys and day stepping across DST.
 check(DayKey.string(for: at("2026-09-28T23:30:00-04:00"), calendar: ny) == "2026-09-28", "daykey_local_late_evening")

@@ -11,6 +11,10 @@ On `main`, for the version after 1.0.12.
   Motion is on.
 - Google Sheets: add a **Workout metrics** tab with each workout's average cadence and its average and maximum heart rate.
   Off by default; turn it on under **What to save**.
+- Google Sheets: add a **Running dynamics** switch under **What to save** (off by default) to include average running
+  power, stride length, ground contact time and vertical oscillation on new **Workout metrics** rows.
+- Google Sheets: add an optional **Blood pressure** tab with one row per reading (date, time, systolic, diastolic,
+  source and record ID). Off by default; turn it on under **What to save**.
 
 ## Unreleased
 

@@ -57,7 +57,8 @@ enum SheetLayout {
          ["Dietary energy / Protein / Total fat / Total carbs / Dietary fiber", "Totals of the food logged that day, from any app that shares it with Health."],
          ["Blank cell", "No data that day. Blank never means zero."],
          ["Workouts tab", "One row per workout. Workout ID is how health4ai avoids duplicates; please leave it."],
-         ["Workout metrics tab", "Added when you choose it in the app. One row per workout. Avg cadence is calculated: the steps recorded with the workout divided by its active minutes, so it can differ from the Fitness app. A blank cell means health4ai found no steps or heart rate for that workout when it wrote the row. Either none were recorded, they had not reached Health yet, or Health access for them was off. Rows are not updated later. To fill the tab again, check Health access, delete this tab, and sync. Workout ID matches the Workouts tab and is how health4ai avoids duplicates; please leave it."],
+         ["Workout metrics tab", "Added when you choose it in the app. One row per workout. Avg cadence is calculated: the steps recorded with the workout divided by its active minutes, so it can differ from the Fitness app. Running power, stride length, ground contact time and vertical oscillation are filled when Running dynamics is turned on. A blank cell means health4ai found no value for that workout when it wrote the row. Either none were recorded, they had not reached Health yet, or Health access for them was off. Rows are not updated later. To fill the tab again, check Health access, delete this tab, and sync. Workout ID matches the Workouts tab and is how health4ai avoids duplicates; please leave it."],
+         ["Blood pressure tab", "Added when you choose it in the app. One row per blood pressure reading in mmHg (systolic and diastolic). Multiple readings on the same day are all kept. Record ID is how health4ai avoids duplicates; please leave it."],
          ["Sleep stages tab", "Added when you choose it in the app. One row per sleep record: each stretch of in bed, awake, core, deep or REM, with its start and end. Night is the date you woke up, the same night as the Daily tab's Sleep column. Records from every device are listed, so a night tracked by a Watch and a ring appears twice; the Daily tab counts it once. \"Asleep (no stage)\" is sleep recorded before stages existed. Record ID is how health4ai avoids duplicates; please leave it."],
          ["Units", "Distance in \(u.distanceLabel), weight in \(u.massLabel), energy in kcal, nutrients in grams."],
          ["Rebuilds", "After some updates health4ai rebuilds the Daily tab from your Health data: it rewrites the data rows in columns A to U, so anything typed into them is replaced, and dated rows left below the rebuilt table are removed. Keep your own notes in another tab or to the right of column U. The Workouts tab is never cleared; workouts are only added, and their type names tidied."],
@@ -105,7 +106,7 @@ final class DailySummaryBuilder {
     /// connect flow requests this set on top of the chosen scope, and SheetsSink checks it
     /// before a pass. Stand hours are in neither scope, which is how build 54 failed.
     static var readTypes: Set<HKSampleType> {
-        let base: Set<HKSampleType> = [
+        var types: Set<HKSampleType> = [
             HKQuantityType(.stepCount), HKQuantityType(.distanceWalkingRunning),
             HKQuantityType(.activeEnergyBurned), HKQuantityType(.appleExerciseTime),
             HKQuantityType(.flightsClimbed), HKQuantityType(.restingHeartRate),
@@ -114,12 +115,26 @@ final class DailySummaryBuilder {
             HKCategoryType(.appleStandHour), HKCategoryType(.sleepAnalysis),
             HKWorkoutType.workoutType()
         ]
-        guard SheetsDestinationState.load()?.nutritionEnabled == true else { return base }
-        return base.union(nutritionTypes)
+        let state = SheetsDestinationState.load()
+        if state?.nutritionEnabled == true { types.formUnion(nutritionTypes) }
+        if state?.bloodPressureEnabled == true { types.formUnion(bloodPressureTypes) }
+        if state?.runningDynamicsEnabled == true { types.formUnion(runningDynamicsTypes) }
+        return types
     }
 
     static var nutritionTypes: Set<HKSampleType> {
         Set(nutrition.map { HKQuantityType($0.id) as HKSampleType })
+    }
+
+    /// HealthKit forbids passing HKCorrelationType(.bloodPressure) to requestAuthorization;
+    /// request the constituent systolic and diastolic quantity types instead.
+    static var bloodPressureTypes: Set<HKSampleType> {
+        [HKQuantityType(.bloodPressureSystolic), HKQuantityType(.bloodPressureDiastolic)]
+    }
+
+    static var runningDynamicsTypes: Set<HKSampleType> {
+        [HKQuantityType(.runningPower), HKQuantityType(.runningStrideLength),
+         HKQuantityType(.runningGroundContactTime), HKQuantityType(.runningVerticalOscillation)]
     }
 
     /// The food columns, in sheet order (Q to U). Labels match DailyColumn.index.
@@ -297,15 +312,45 @@ final class DailySummaryBuilder {
     func workoutMetricRows(from start: Date, to end: Date) async throws -> [[String]] {
         let time = timeFormatter("HH:mm")
         let bpm = HKUnit.count().unitDivided(by: .minute())
+        let includeDynamics = SheetsDestinationState.load()?.runningDynamicsEnabled == true
+        let ms = HKUnit.secondUnit(with: .milli)
+        let cm = HKUnit.meterUnit(with: .centi)
         return try await workouts(from: start, to: end).map { w in
             let steps = w.statistics(for: HKQuantityType(.stepCount))?.sumQuantity()?.doubleValue(for: .count())
             let heart = w.statistics(for: HKQuantityType(.heartRate))
+            let power = includeDynamics ? w.statistics(for: HKQuantityType(.runningPower))?.averageQuantity()?.doubleValue(for: .watt()) : nil
+            let stride = includeDynamics ? w.statistics(for: HKQuantityType(.runningStrideLength))?.averageQuantity()?.doubleValue(for: .meter()) : nil
+            let gct = includeDynamics ? w.statistics(for: HKQuantityType(.runningGroundContactTime))?.averageQuantity()?.doubleValue(for: ms) : nil
+            let vertOsc = includeDynamics ? w.statistics(for: HKQuantityType(.runningVerticalOscillation))?.averageQuantity()?.doubleValue(for: cm) : nil
             return [DayKey.string(for: w.startDate, calendar: calendar), time.string(from: w.startDate),
                     SheetCell.text(WorkoutName.display(fromIdentifier: w.workoutActivityType.name)),
                     SheetCell.text(w.sourceRevision.source.name), w.uuid.uuidString,
                     SheetCell.number(WorkoutMetricsLayout.cadence(steps: steps, duration: w.duration), decimals: 0),
                     SheetCell.number(heart?.averageQuantity()?.doubleValue(for: bpm), decimals: 0),
-                    SheetCell.number(heart?.maximumQuantity()?.doubleValue(for: bpm), decimals: 0)]
+                    SheetCell.number(heart?.maximumQuantity()?.doubleValue(for: bpm), decimals: 0),
+                    SheetCell.number(power, decimals: 0),
+                    SheetCell.number(stride, decimals: 2),
+                    SheetCell.number(gct, decimals: 0),
+                    SheetCell.number(vertOsc, decimals: 1)]
+        }
+    }
+
+    /// Blood pressure tab rows for readings that started in [start, end).
+    func bloodPressureRows(from start: Date, to end: Date) async throws -> [[String]] {
+        let time = timeFormatter("HH:mm")
+        let systolicType = HKQuantityType(.bloodPressureSystolic)
+        let diastolicType = HKQuantityType(.bloodPressureDiastolic)
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+        let d = HKSampleQueryDescriptor(
+            predicates: [.correlation(type: HKCorrelationType(.bloodPressure), predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .forward)]
+        )
+        return try await d.result(for: store).map { c in
+            let systolic = (c.objects(for: systolicType).first as? HKQuantitySample)?.quantity.doubleValue(for: .millimeterOfMercury())
+            let diastolic = (c.objects(for: diastolicType).first as? HKQuantitySample)?.quantity.doubleValue(for: .millimeterOfMercury())
+            return [DayKey.string(for: c.startDate, calendar: calendar), time.string(from: c.startDate),
+                    SheetCell.number(systolic, decimals: 0), SheetCell.number(diastolic, decimals: 0),
+                    SheetCell.text(c.sourceRevision.source.name), c.uuid.uuidString]
         }
     }
 

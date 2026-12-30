@@ -258,8 +258,12 @@ struct SheetsSaveChoicesSection: View {
     @EnvironmentObject private var syncState: SyncState
     @State private var choices = SheetsSaveChoices.load()
     @State private var nutrition = SheetsDestinationState.load()?.nutritionEnabled == true
+    @State private var bloodPressure = SheetsSaveChoices.load().bloodPressure && SheetsDestinationState.load()?.bloodPressureEnabled == true
+    @State private var runningDynamics = SheetsDestinationState.load()?.runningDynamicsEnabled == true
     @State private var consentError: String?
     @State private var requestingNutrition = false
+    @State private var requestingBloodPressure = false
+    @State private var requestingRunningDynamics = false
     private let disclosure = "Adds up to 10 years of calories, protein, fat, carbs and fiber. Anyone with access to this Google Sheet can see them."
     /// Switched on here, and the pass that fills it has not finished yet.
     @State private var filling: [String: UUID] = [:]
@@ -276,11 +280,81 @@ struct SheetsSaveChoicesSection: View {
             if let consentError { StatusLine(text: consentError, symbol: "exclamationmark.triangle", tint: .orange) }
             toggle("Workouts", \.workouts)
             toggle("Workout metrics", \.workoutMetrics)
+            Toggle("Running dynamics", isOn: Binding(get: { runningDynamics }, set: setRunningDynamics))
+                .disabled(requestingRunningDynamics || syncState.isSyncing || SheetsDestinationState.load() == nil)
+            Toggle("Blood pressure", isOn: Binding(get: { bloodPressure }, set: setBloodPressure))
+                .disabled(requestingBloodPressure || syncState.isSyncing || SheetsDestinationState.load() == nil)
             toggle("Sleep stages", \.sleepStages)
         } header: {
             Text("What to save")
         } footer: {
-            Text("Workout metrics adds a tab with each workout's average cadence in steps per minute and its average and maximum heart rate, going back up to 10 years. Sleep stages adds a tab with each stretch of sleep and its stage: in bed, awake, core, deep or REM. Turning something off stops new rows; nothing already in your sheet is removed.")
+            Text("Workout metrics adds a tab with each workout's average cadence in steps per minute and its average and maximum heart rate, going back up to 10 years. Running dynamics adds average power, stride length, ground contact time and vertical oscillation to new Workout metrics rows after Health access is allowed. Blood pressure adds a tab with one row per reading (systolic and diastolic in mmHg), going back up to 10 years. Sleep stages adds a tab with each stretch of sleep and its stage: in bed, awake, core, deep or REM. Turning something off stops new rows; nothing already in your sheet is removed.")
+        }
+    }
+
+    private func setBloodPressure(_ enabled: Bool) {
+        guard !requestingBloodPressure, !syncState.isSyncing, var state = SheetsDestinationState.load() else { return }
+        consentError = nil
+        guard enabled else {
+            state.bloodPressureEnabled = false
+            state.save()
+            var updated = SheetsSaveChoices.load()
+            updated.bloodPressure = false
+            updated.save()
+            choices = updated
+            bloodPressure = false
+            return
+        }
+        let expectedID = state.spreadsheetId
+        requestingBloodPressure = true
+        Task { @MainActor in
+            defer { requestingBloodPressure = false }
+            do {
+                try await HealthKitManager.shared.requestAuthorization(adding: DailySummaryBuilder.bloodPressureTypes)
+                guard var current = SheetsDestinationState.load(), current.spreadsheetId == expectedID else { return }
+                guard !syncState.isSyncing else {
+                    consentError = "Sync is running. Turn on Blood pressure again after it finishes."
+                    return
+                }
+                current.bloodPressureEnabled = true
+                current.save()
+                var updated = SheetsSaveChoices.load()
+                updated.bloodPressure = true
+                updated.save()
+                choices = updated
+                bloodPressure = true
+                fill("Blood pressure", \.bloodPressure)
+            } catch { consentError = error.localizedDescription }
+        }
+    }
+
+    private func setRunningDynamics(_ enabled: Bool) {
+        guard !requestingRunningDynamics, !syncState.isSyncing, var state = SheetsDestinationState.load() else { return }
+        consentError = nil
+        guard enabled else {
+            state.runningDynamicsEnabled = false
+            state.save()
+            runningDynamics = false
+            return
+        }
+        let expectedID = state.spreadsheetId
+        requestingRunningDynamics = true
+        Task { @MainActor in
+            defer { requestingRunningDynamics = false }
+            do {
+                try await HealthKitManager.shared.requestAuthorization(adding: DailySummaryBuilder.runningDynamicsTypes)
+                guard var current = SheetsDestinationState.load(), current.spreadsheetId == expectedID else { return }
+                guard !syncState.isSyncing else {
+                    consentError = "Sync is running. Turn on Running dynamics again after it finishes."
+                    return
+                }
+                current.runningDynamicsEnabled = true
+                current.save()
+                runningDynamics = true
+                if SheetsSaveChoices.load().workoutMetrics {
+                    SyncEngine.shared.performForegroundSync(trigger: .manual)
+                }
+            } catch { consentError = error.localizedDescription }
         }
     }
 

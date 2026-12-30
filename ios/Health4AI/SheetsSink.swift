@@ -22,6 +22,8 @@ struct SheetsDestinationState: Codable, Equatable {
     var historyVersion: Int?
     var nutritionEnabled: Bool?
     var nutritionReserved: Bool?
+    var bloodPressureEnabled: Bool?
+    var runningDynamicsEnabled: Bool?
     /// Set when a history rebuild fails or is skipped: no new attempt before this time.
     var rebuildNotBefore: Date?
     /// iOS 27 limited-history cutoff ("YYYY-MM-DD") seen on the last pass, nil for full access.
@@ -30,6 +32,8 @@ struct SheetsDestinationState: Codable, Equatable {
     var sleepStagesThrough: String?
     /// Last day workouts were read for the Workout metrics tab (SheetsProgress.workoutMetricsThrough).
     var workoutMetricsThrough: String?
+    /// Last day readings were read for the Blood pressure tab (SheetsProgress.bloodPressureThrough).
+    var bloodPressureThrough: String?
     /// Day keys with Daily cells HealthKit refused to read (SheetsProgress.unreadDays).
     var unreadDays: [String]?
     /// The Workouts tab is being filled again (SheetsProgress.workoutsRefill).
@@ -65,6 +69,7 @@ struct SheetsDestinationState: Codable, Equatable {
     var progress: SheetsProgress {
         SheetsProgress(lastWrittenDay: lastWrittenDay, historyVersion: historyVersion, rebuildNotBefore: rebuildNotBefore,
                        sleepStagesThrough: sleepStagesThrough, workoutMetricsThrough: workoutMetricsThrough,
+                       bloodPressureThrough: bloodPressureThrough,
                        unreadDays: unreadDays ?? [], workoutsRefill: workoutsRefill == true)
     }
 
@@ -75,6 +80,7 @@ struct SheetsDestinationState: Codable, Equatable {
         rebuildNotBefore = saved.rebuildNotBefore
         sleepStagesThrough = saved.sleepStagesThrough
         workoutMetricsThrough = saved.workoutMetricsThrough
+        bloodPressureThrough = saved.bloodPressureThrough
         unreadDays = saved.unreadDays.isEmpty ? nil : saved.unreadDays
         workoutsRefill = saved.workoutsRefill ? true : nil
         gregorianDates = true
@@ -89,6 +95,7 @@ struct SheetsSaveChoices: Codable, Equatable {
     var workouts = true
     var sleepStages = false
     var workoutMetrics = false
+    var bloodPressure = false
     /// Set when Workouts is switched back on; cleared after a pass merges every workout.
     var workoutsCatchUp = false
 
@@ -99,6 +106,7 @@ struct SheetsSaveChoices: Codable, Equatable {
         workouts = try c.decodeIfPresent(Bool.self, forKey: .workouts) ?? true
         sleepStages = try c.decodeIfPresent(Bool.self, forKey: .sleepStages) ?? false
         workoutMetrics = try c.decodeIfPresent(Bool.self, forKey: .workoutMetrics) ?? false
+        bloodPressure = try c.decodeIfPresent(Bool.self, forKey: .bloodPressure) ?? false
         workoutsCatchUp = try c.decodeIfPresent(Bool.self, forKey: .workoutsCatchUp) ?? false
     }
 
@@ -211,6 +219,7 @@ final class SheetsSink: @unchecked Sendable {
                 // fill them again from the oldest record (the ID checks keep what is already there).
                 state.sleepStagesThrough = nil
                 state.workoutMetricsThrough = nil
+                state.bloodPressureThrough = nil
             }
             if widened || state.accessLimitDay != limitDay {
                 state.accessLimitDay = limitDay
@@ -234,11 +243,13 @@ final class SheetsSink: @unchecked Sendable {
         core.saveWorkouts = choices.workouts
         core.saveSleepStages = choices.sleepStages
         core.saveWorkoutMetrics = choices.workoutMetrics
+        core.saveBloodPressure = choices.bloodPressure && state.bloodPressureEnabled == true
         core.workoutsCatchUp = choices.workoutsCatchUp
         core.latestChoices = {
             let c = SheetsSaveChoices.load()
+            let bpAllowed = SheetsDestinationState.load()?.bloodPressureEnabled == true
             return SaveChoiceFlags(workouts: c.workouts, sleepStages: c.sleepStages, workoutsCatchUp: c.workoutsCatchUp,
-                                   workoutMetrics: c.workoutMetrics)
+                                   workoutMetrics: c.workoutMetrics, bloodPressure: c.bloodPressure && bpAllowed)
         }
         core.phoneCalendar = state.gregorianDates == true ? nil : .current
         var progress = state.progress
@@ -337,6 +348,9 @@ private struct BoundHistorySource: SheetsHistorySource {
     }
     func workoutMetricRows(from: Date, to: Date) async throws -> [[String]] {
         try await builder.workoutMetricRows(from: from, to: to)
+    }
+    func bloodPressureRows(from: Date, to: Date) async throws -> [[String]] {
+        try await builder.bloodPressureRows(from: from, to: to)
     }
     func oldestSleepRecord() async throws -> Date? { try await builder.oldestSleepRecord() }
     func sleepStageRows(nights from: Date, through: Date) async throws -> [[String]] {
