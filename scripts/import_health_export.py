@@ -8,10 +8,13 @@ USAGE:
   3. Run: python import_health_export.py ~/Desktop/health_export/apple_health_export/export.xml
 
 Inserts directly via Supabase Management API — no Edge Function, no batch-size limit.
-Safe to re-run: uses ON CONFLICT DO NOTHING (skips already-uploaded rows).
+Safe to re-run: a row that is already there is left alone, unless its value is missing and the
+export has it. Re-run once to fill in sleep stages imported before 2026-12-27.
 """
 
 import argparse
+import hashlib
+import json
 import os
 import sys
 import time
@@ -34,9 +37,9 @@ MGMT_HEADERS = {
 }
 
 BATCH_SIZE = 2000  # rows per SQL INSERT — Management API has no PostgREST timeout
-# Versioned: v2 stopped counting refused activity records, so a v1 row number points past
-# records a v1 run never inserted. A different name means an old checkpoint is never read.
-CHECKPOINT_FILE = os.path.join(os.path.dirname(__file__), ".import_checkpoint.v2")
+# Versioned: a different name means a checkpoint with another meaning is never read. v2 stopped
+# counting refused activity records; v3 also names the import its row number belongs to.
+CHECKPOINT_FILE = os.path.join(os.path.dirname(__file__), ".import_checkpoint.v3")
 
 # Activity types that several devices record at the same moment. An iPhone in the pocket and
 # a Watch on the wrist both count the same steps; Apple Health shows one figure only because
@@ -69,6 +72,56 @@ SKIP_PREFIXES = (
     "HKDataTypeSleepDurationGoal",
     "HKClinical",
 )
+
+# export.xml spells sleep stages as names where HealthKit and the app use numbers. Every sleep
+# reader filters on the number, so a stage stored without one is never counted as sleep.
+# "Asleep" is the name AsleepUnspecified had before iOS 16.
+SLEEP_VALUES = {
+    "HKCategoryValueSleepAnalysisInBed": 0.0,
+    "HKCategoryValueSleepAnalysisAsleepUnspecified": 1.0,
+    "HKCategoryValueSleepAnalysisAsleep": 1.0,
+    "HKCategoryValueSleepAnalysisAwake": 2.0,
+    "HKCategoryValueSleepAnalysisAsleepCore": 3.0,
+    "HKCategoryValueSleepAnalysisAsleepDeep": 4.0,
+    "HKCategoryValueSleepAnalysisAsleepREM": 5.0,
+}
+
+
+def import_id(xml_path: str) -> str:
+    """Which import a checkpoint's row number belongs to: this export, into this project, for this
+    user. The start of the file holds ExportDate, so two exports differ there; the path is left out
+    because the same path is reused for every new export."""
+    with open(xml_path, "rb") as f:
+        head = f.read(64 * 1024)
+    target = f"{PROJECT_REF}\n{USER_ID}\n{os.path.getsize(xml_path)}\n".encode()
+    return hashlib.sha256(target + head).hexdigest()
+
+
+def read_checkpoint(current_import: str) -> int:
+    """Rows already inserted by an interrupted run of this same import, else 0. Starting over is
+    always safe: rows that are already there are left alone."""
+    try:
+        with open(CHECKPOINT_FILE) as f:
+            saved = json.load(f)
+        rows, saved_import = int(saved["rows"]), saved["import"]
+    except FileNotFoundError:
+        return 0
+    except (ValueError, KeyError, TypeError) as e:
+        print(f"The checkpoint could not be read ({e}). Starting from the first row.\n")
+        return 0
+    if saved_import != current_import:
+        print("The checkpoint belongs to a different import. Starting from the first row.\n")
+        return 0
+    print(f"Resuming from row {rows:,}\n")
+    return rows
+
+
+def write_checkpoint(current_import: str, rows: int) -> None:
+    # Replaced in one step, so an interruption cannot leave half a checkpoint.
+    partial = CHECKPOINT_FILE + ".tmp"
+    with open(partial, "w") as f:
+        json.dump({"import": current_import, "rows": rows}, f)
+    os.replace(partial, CHECKPOINT_FILE)
 
 
 def parse_hk_date(s: str) -> str | None:
@@ -111,8 +164,20 @@ def _dq(tag: str, s: str) -> str:
 
 
 def build_insert_sql(rows: list[dict]) -> str:
+    """Adds what is missing: new rows, and the value of a stored row that has none (this script
+    used to store every sleep stage that way) from a row for the same interval. A stored value is
+    never changed."""
+    # The same rule within the batch: Postgres refuses a DO UPDATE that meets one key twice, and
+    # with it the whole batch.
+    unique: dict[tuple, dict] = {}
+    for r in rows:
+        key = (r["metric_type"], r.get("source_device") or "", datetime.fromisoformat(r["started_at"]))
+        first = unique.setdefault(key, r)
+        if first["value"] is None and first.get("ended_at") == r.get("ended_at"):
+            unique[key] = r
+
     values = []
-    for i, r in enumerate(rows):
+    for i, r in enumerate(unique.values()):
         mt = r["metric_type"]
         if not _HK_TYPE_RE.match(mt):
             raise ValueError(f"Unexpected metric_type at row {i}: {mt!r}")
@@ -134,7 +199,9 @@ INSERT INTO public.healthkit_metrics
     (user_id, metric_type, value, unit, source_device, started_at, ended_at, metadata, synced_at)
 VALUES
 {vals_str}
-ON CONFLICT (user_id, metric_type, source_device, started_at) DO NOTHING;
+ON CONFLICT (user_id, metric_type, source_device, started_at) DO UPDATE SET value = EXCLUDED.value
+WHERE healthkit_metrics.value IS NULL AND EXCLUDED.value IS NOT NULL
+  AND healthkit_metrics.ended_at IS NOT DISTINCT FROM EXCLUDED.ended_at;
 """
 
 
@@ -176,13 +243,8 @@ def main():
     print(f"Batch size: {BATCH_SIZE} rows\n")
 
     # Resume support: skip rows already inserted in a previous run
-    resume_from = 0
-    if os.path.exists(CHECKPOINT_FILE) and not args.dry_run:
-        try:
-            resume_from = int(open(CHECKPOINT_FILE).read().strip())
-            print(f"Resuming from row {resume_from:,}\n")
-        except Exception:
-            pass
+    current_import = import_id(xml_path)
+    resume_from = 0 if args.dry_run else read_checkpoint(current_import)
 
     batch: list[dict] = []
     total_parsed = 0
@@ -223,7 +285,7 @@ def main():
             try:
                 value = float(raw_value) if raw_value is not None else None
             except (ValueError, TypeError):
-                value = None
+                value = SLEEP_VALUES.get(raw_value)
             # float("nan") / float("inf") parse fine and then render as bare nan / inf, which are
             # not SQL literals and failed the whole 2,000-row batch. Store them as NULL.
             if value is not None and not math.isfinite(value):
@@ -261,7 +323,7 @@ def main():
                 if not args.dry_run:
                     sql = build_insert_sql(batch)
                     run_sql(sql, client)
-                    open(CHECKPOINT_FILE, "w").write(str(total_parsed))
+                    write_checkpoint(current_import, total_parsed)
                 total_inserted += len(batch)
                 elapsed = time.time() - start_time
                 rate = total_parsed / elapsed
@@ -281,7 +343,7 @@ def main():
             if not args.dry_run:
                 sql = build_insert_sql(batch)
                 run_sql(sql, client)
-                open(CHECKPOINT_FILE, "w").write(str(total_parsed))
+                write_checkpoint(current_import, total_parsed)
             total_inserted += len(batch)
 
     # Clear checkpoint on clean finish

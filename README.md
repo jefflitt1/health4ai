@@ -17,6 +17,7 @@
   <a href="https://github.com/jefflitt1/health4ai/releases"><img src="https://img.shields.io/github/v/release/jefflitt1/health4ai?style=flat-square&label=release" alt="Latest release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/iOS-17%2B-black?style=flat-square&logo=apple" alt="iOS 17+" />
+  <a href="https://glama.ai/mcp/servers/jefflitt1/health4ai"><img src="https://glama.ai/mcp/servers/jefflitt1/health4ai/badges/score.svg" alt="jefflitt1/health4ai MCP server on Glama" /></a>
 </p>
 
 <p align="center">

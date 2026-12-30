@@ -27,6 +27,10 @@ truncation flag before interpreting the sequence as complete. If even the new
 header fields do not fit, enrichment is omitted with a device log warning, leaving
 the original payload unchanged. No completeness fields then means unknown.
 
+If the original metadata is itself over the limit, its smallest entries are sent and
+`h4ai_metadata_omitted` holds the number left out. The endpoint would otherwise refuse
+the whole batch.
+
 When HealthKit supplies no event array, event fields are null, not a claim of zero
 events. Older exported rows also have unknown completeness. Existing rows are not
 automatically re-exported by this change; use a deliberate history export to

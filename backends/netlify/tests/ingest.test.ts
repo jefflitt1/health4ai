@@ -1,10 +1,10 @@
 // Expected values come from the contract the Supabase function documents
 // (supabase/functions/healthkit-ingest/index.ts and its comments), which the iOS app is built
 // against: status codes, error strings, and the {inserted, replaced, capabilities} shape. The
-// rule for merged hours of 0 or less, which the Supabase function lacks, comes from src/ingest.ts's
-// comments: such an hour is skipped (not written, deletes nothing), the rest of the batch is stored,
-// the skip is counted in `skipped_merged_hours` (present only when nonzero), and within a batch it
-// never displaces a positive merged row for the same hour.
+// rule for merged hours of 0 or less comes from src/ingest.ts's comments: such an hour is skipped
+// (not written, deletes nothing), the rest of the batch is stored, the skip is counted in
+// `skipped_merged_hours` (present only when nonzero), and within a batch it never displaces a
+// positive merged row for the same hour.
 
 import { describe, expect, test, vi } from 'vitest'
 import { handleIngest, type IngestDeps, type MergedHourRow, type MetricRow } from '../src/ingest.ts'

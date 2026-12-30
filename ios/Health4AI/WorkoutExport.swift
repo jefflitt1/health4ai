@@ -5,8 +5,6 @@ import os
 /// Additional workout context within the existing ingest metadata limit (4 KiB).
 /// Never treats a time-overlapping metric as an exact workout association.
 enum WorkoutExport {
-    static let metadataLimit = 4 * 1024
-
     static func metadata(
         for workout: HKWorkout, preserving original: [String: AnyCodableValue]
     ) -> [String: AnyCodableValue] {
@@ -16,42 +14,24 @@ enum WorkoutExport {
             meta["workout_events"] = .null
             meta["workout_events_total"] = .null
             meta["workout_events_truncated"] = .null
-            return fits(meta) ? meta : insufficientSpace(original)
+            return IngestLimits.fits(meta) ? meta : insufficientSpace(original)
         }
         meta["workout_events"] = .array([])
         meta["workout_events_total"] = .int(events.count)
         // Reserve the longer JSON boolean spelling before budgeting entries.
         meta["workout_events_truncated"] = .bool(false)
-        guard fits(meta) else { return insufficientSpace(original) }
+        guard IngestLimits.fits(meta) else { return insufficientSpace(original) }
 
         var exported: [AnyCodableValue] = []
         for event in events {
             let next = exported + [encode(event)]
             meta["workout_events"] = .array(next)
-            if !fits(meta) { break }
+            if !IngestLimits.fits(meta) { break }
             exported = next
         }
         meta["workout_events"] = .array(exported)
         meta["workout_events_truncated"] = .bool(exported.count < events.count)
         return meta
-    }
-
-    private static func fits(_ meta: [String: AnyCodableValue]) -> Bool {
-        guard let data = try? JSONEncoder().encode(meta) else { return false }
-        // Ingest parses JSON then measures JSON.stringify. JS can expand 1e+20
-        // to 21 digits. Reserve 32 bytes per number, more than a finite JS
-        // Number's longest decimal spelling, rather than trusting Swift's size.
-        let reserve = meta.values.reduce(0) { $0 + numericReserve($1) }
-        return data.count + reserve <= metadataLimit
-    }
-
-    private static func numericReserve(_ value: AnyCodableValue) -> Int {
-        switch value {
-        case .double, .int: return 32
-        case .array(let values): return values.reduce(0) { $0 + numericReserve($1) }
-        case .object(let values): return values.values.reduce(0) { $0 + numericReserve($1) }
-        default: return 0
-        }
     }
 
     private static func insufficientSpace(

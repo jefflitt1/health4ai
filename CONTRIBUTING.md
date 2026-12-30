@@ -38,7 +38,9 @@ team and bundle identifier in Signing & Capabilities, and leave that change out 
 | You changed | Run |
 |---|---|
 | `ios/` | The `Health4AI` scheme's tests on a simulator |
-| Google Sheets or sync code in `ios/` | Also `ios/scripts/test_sheets_logic.sh`, `test_sync_position.sh` and `test_newly_readable_types.sh` |
+| Google Sheets or sync code in `ios/` | Also `ios/scripts/test_sheets_logic.sh`, `test_sync_position.sh` and `test_newly_readable_types.sh`, and with `python3`, `test_connection_attempt.py` and `test_ingest_payload.py` |
+| `supabase/functions/healthkit-ingest/` | `deno test --allow-env --import-map supabase/functions/healthkit-ingest/test_import_map.json supabase/functions/healthkit-ingest/index_test.ts` |
+| `scripts/` | `python3 -m unittest discover -s scripts/tests -p 'test_*.py'` |
 | `mcp-server/` | `pip install -r requirements.txt pytest`, then `python -m pytest tests`, in `mcp-server/` |
 | `backends/netlify/` | `pnpm install --frozen-lockfile`, `pnpm run typecheck`, `pnpm test`, in that folder |
 | `web/` | `npm ci`, then `npm run build`, in `web/` |
@@ -47,5 +49,8 @@ team and bundle identifier in Signing & Capabilities, and leave that change out 
 
 Keep each one to a single change and say what you ran. A fix should come with a test that fails without it. The
 "Completion receipt" in the template is for the maintainer; fill in what you can and leave the rest.
+
+By submitting a contribution, you confirm you have the right to share it and agree that it is licensed under this
+project's [MIT License](LICENSE).
 
 App Store releases are made by the maintainer, so a merged change reaches users with the next version.

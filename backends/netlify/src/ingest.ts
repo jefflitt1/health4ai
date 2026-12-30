@@ -1,12 +1,10 @@
 // Ingest: receives batched HealthKit samples from the iOS app and stores them for one person.
 //
 // A port of supabase/functions/healthkit-ingest/index.ts with the same request and response
-// contract, so the app's SyncEngine and its merged-hours handling work unchanged. Three things
-// differ: the caller is identified by a Device key instead of a Supabase JWT, storage goes
-// through the `store` dependency instead of the Supabase client, and a merged hour of 0 or less
-// is skipped rather than stored, counted in a `skipped_merged_hours` response field that appears
-// only when it is nonzero. The comments on each check below explain the production failures that
-// put it there; they are kept from the original.
+// contract, so the app's SyncEngine and its merged-hours handling work unchanged. Two things
+// differ: the caller is identified by a Device key instead of a Supabase JWT, and storage goes
+// through the `store` dependency instead of the Supabase client. The comments on each check below
+// explain the production failures that put it there; they are kept from the original.
 
 import { json } from './http.ts'
 
@@ -65,9 +63,8 @@ const HOUR_MS = 3_600_000
 // only for hours with samples, so a 0 almost always stands for a missing total, and a sum of
 // cumulative amounts cannot be negative. A genuine 0 is rare (every sample in the hour deleted
 // from Health, then a zero-amount one added); it is lost, and the hour keeps its older merged
-// value or per-device rows. That is the accepted trade-off: since the iOS fix the app never sends
-// a missing total as 0, while a 0 standing in for a missing total erased two years of Steps and
-// Walking distance.
+// value or per-device rows. That is the accepted trade-off: a 0 standing in for a missing total
+// erased two years of Steps and Walking distance.
 // Keep in step with HealthKitManager.allSourcesLabel / doubleCountedActivityIdentifiers (iOS)
 // and DOUBLE_COUNTED_ACTIVITY_TYPES (scripts/import_health_export.py).
 export const MERGED_SOURCE = 'HealthKit (all sources)'
