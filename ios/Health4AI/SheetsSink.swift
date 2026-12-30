@@ -64,6 +64,7 @@ struct SheetsDestinationState: Codable, Equatable {
         UserDefaults.standard.removeObject(forKey: keepNutritionKey)
         UserDefaults.standard.removeObject(forKey: keepBloodPressureKey)
         UserDefaults.standard.removeObject(forKey: keepRunningDynamicsKey)
+        HistoryFound.clearNotices()
     }
 
     /// Forgets the sheet so the next pass makes a new one, which keeps optional data choices.
@@ -313,10 +314,8 @@ final class SheetsSink: @unchecked Sendable {
                 // Replace the earlier notice, or it would outlive the blanks it described.
                 outcome = [outcome, Self.unreadFilled].compactMap { $0 }.joined(separator: " ")
             }
-            if !result.notices.isEmpty {
-                outcome = ([outcome] + result.notices).compactMap { $0 }.joined(separator: " ")
-            }
             if let outcome { HistoryFound.recordOutcome(outcome) }
+            HistoryFound.recordNotices(result.notices)
             return result
         } catch is CancellationError {
             throw CancellationError()

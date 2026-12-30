@@ -284,7 +284,7 @@ struct SheetsSaveChoicesSection: View {
             toggle("Workout metrics", \.workoutMetrics)
             Toggle("Running dynamics", isOn: Binding(get: { runningDynamics }, set: setRunningDynamics))
                 .accessibilityHint(runningDynamicsDisclosure)
-                .disabled(!choices.workoutMetrics || requestingRunningDynamics || syncState.isSyncing || SheetsDestinationState.load() == nil)
+                .disabled((!runningDynamics && !choices.workoutMetrics) || requestingRunningDynamics || syncState.isSyncing || SheetsDestinationState.load() == nil)
             Text(runningDynamicsDisclosure).font(.footnote).foregroundStyle(.secondary)
             Toggle("Blood pressure", isOn: Binding(get: { bloodPressure }, set: setBloodPressure))
                 .accessibilityHint(bloodPressureDisclosure)
@@ -482,7 +482,7 @@ struct SheetsHomeCard: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                if let found = historyFound, !found.entries.isEmpty || found.outcome != nil {
+                if let found = historyFound, !found.entries.isEmpty || found.outcome != nil || !(found.notices ?? []).isEmpty {
                     // The sheet starts at the oldest of these. One that is later than expected
                     // shows which type set the start. Label and date are separate Texts so a
                     // date never breaks mid-number at accessibility sizes (design.md Type).
@@ -507,6 +507,12 @@ struct SheetsHomeCard: View {
                         }
                         if let outcome = found.outcome {
                             Text(outcome)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        ForEach(found.notices ?? [], id: \.self) { notice in
+                            Text(notice)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)

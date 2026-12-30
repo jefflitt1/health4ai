@@ -35,6 +35,7 @@ final class FakeSheet: SheetsAPI {
     var metricsHeaderWrites = 0
     var bloodPressure: [[String]] = []  // Blood pressure rows from row 2
     var bloodPressureHeader: [String] = []
+    var bloodPressureColumns = 6
     var tabs: Set<String> = [SheetTabs.daily, SheetTabs.workouts, SheetTabs.about]
     var sleepAppendSizes: [Int] = []
     var workoutAppendSizes: [Int] = []
@@ -194,9 +195,16 @@ final class FakeSheet: SheetsAPI {
         grid[tab]! += add
         return grid[tab]!
     }
+    func columnCount(spreadsheetId: String, tab: String) async throws -> Int {
+        if tab == SheetTabs.bloodPressure { return bloodPressureColumns }
+        return 26
+    }
     func ensureColumns(spreadsheetId: String, tab: String, needed: Int) async throws {
         ensureColumnsCalls += 1
         if let err = ensureColumnsError { throw err }
+        if tab == SheetTabs.bloodPressure, bloodPressureColumns < needed {
+            bloodPressureColumns = needed
+        }
     }
 }
 
@@ -1017,4 +1025,40 @@ func runBloodPressureTests(_ check: (Bool, String) -> Void, calendar cal: Calend
     check(ee.error == nil && emptyExisting.bloodPressureHeader == BloodPressureLayout.header
           && ids(emptyExisting) == kept,
           "blood_pressure_fills_fully_empty_existing_tab")
+
+    // Item (4): relabelled header on our own tab (every non-empty cell in col F below row 1 is a UUID)
+    // is accepted without overwriting the person's headings.
+    let relabelled = FakeSheet()
+    relabelled.tabs.insert(SheetTabs.bloodPressure)
+    let customHeader = ["Day", "Clock", "Top", "Bottom", "Device", "ID"]
+    let existingUUID = "11111111-1111-1111-1111-111111111111"
+    relabelled.bloodPressureHeader = customHeader
+    relabelled.bloodPressure = [["2026-09-28", "08:00", "121", "81", "Omron", existingUUID]]
+    let rl = await drive(relabelled, history)
+    check(rl.error == nil && relabelled.bloodPressureHeader == customHeader
+          && relabelled.bloodPressure.count == 4
+          && (rl.result?.notices.isEmpty ?? false),
+          "blood_pressure_relabelled_uuid_tab_accepted_without_header_rewrite")
+
+    // Item (5): narrow non-empty tab (< 6 columns) is treated as foreign with notice;
+    // narrow empty tab is widened and used.
+    let narrowFull = FakeSheet()
+    narrowFull.tabs.insert(SheetTabs.bloodPressure)
+    narrowFull.bloodPressureColumns = 3
+    narrowFull.bloodPressureHeader = ["Day", "Note", "Extra"]
+    narrowFull.bloodPressure = [["2026-01-01", "mine", "x"]]
+    let nf = await drive(narrowFull, history)
+    check(nf.error == nil && narrowFull.bloodPressureHeader == ["Day", "Note", "Extra"]
+          && nf.saved.bloodPressureThrough == nil
+          && (nf.result?.notices.contains { $0.contains("Blood pressure") } ?? false),
+          "blood_pressure_narrow_non_empty_tab_spared")
+
+    let narrowEmpty = FakeSheet()
+    narrowEmpty.tabs.insert(SheetTabs.bloodPressure)
+    narrowEmpty.bloodPressureColumns = 3
+    let ne = await drive(narrowEmpty, history)
+    check(ne.error == nil && narrowEmpty.bloodPressureColumns >= 6
+          && narrowEmpty.bloodPressureHeader == BloodPressureLayout.header
+          && ids(narrowEmpty) == kept,
+          "blood_pressure_narrow_empty_tab_widened_and_used")
 }

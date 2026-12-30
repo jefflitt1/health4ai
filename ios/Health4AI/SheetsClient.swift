@@ -128,9 +128,8 @@ final class SheetsClient: SheetsAPI, @unchecked Sendable {
         return rows + add
     }
 
-    /// Makes sure `tab` has at least `needed` columns so reading/writing columns right of H
-    /// never fails if a person deleted them.
-    func ensureColumns(spreadsheetId: String, tab: String, needed: Int) async throws {
+    /// Returns the sheetId and current column count for `tab`.
+    private func tabColumnMeta(spreadsheetId: String, tab: String) async throws -> (sheetId: Int, columnCount: Int) {
         var comps = URLComponents(url: Self.base.appendingPathComponent(spreadsheetId), resolvingAgainstBaseURL: false)!
         comps.queryItems = [URLQueryItem(name: "fields", value: "sheets.properties(sheetId,title,gridProperties.columnCount)")]
         let data = try await send(method: "GET", url: comps.url!, json: nil)
@@ -149,11 +148,22 @@ final class SheetsClient: SheetsAPI, @unchecked Sendable {
             .first(where: { SheetTabs.same($0.title, tab) }), let cols = props.gridProperties?.columnCount else {
             throw SheetsError.badResponse
         }
-        let add = needed - cols
+        return (props.sheetId, cols)
+    }
+
+    func columnCount(spreadsheetId: String, tab: String) async throws -> Int {
+        try await tabColumnMeta(spreadsheetId: spreadsheetId, tab: tab).columnCount
+    }
+
+    /// Makes sure `tab` has at least `needed` columns so reading/writing columns right of H
+    /// never fails if a person deleted them.
+    func ensureColumns(spreadsheetId: String, tab: String, needed: Int) async throws {
+        let meta = try await tabColumnMeta(spreadsheetId: spreadsheetId, tab: tab)
+        let add = needed - meta.columnCount
         guard add > 0 else { return }
         let url = Self.base.appendingPathComponent("\(spreadsheetId):batchUpdate")
         let body: [String: Any] = ["requests": [["appendDimension": [
-            "sheetId": props.sheetId, "dimension": "COLUMNS", "length": add]]]]
+            "sheetId": meta.sheetId, "dimension": "COLUMNS", "length": add]]]]
         _ = try await send(method: "POST", url: url, json: body, replay: .unsafe)
     }
 

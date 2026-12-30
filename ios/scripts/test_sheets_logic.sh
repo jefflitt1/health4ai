@@ -258,19 +258,25 @@ mutate "blood pressure on by default"  'var saveBloodPressure = false' 'var save
 mutate "blood pressure not deduped"    'let fresh = rows.filter { !known.contains($0[ids.index]) }
         try await appendInPieces(id: id, range: SheetTabs.range(tab, "A:F"),' 'let fresh = rows.filter { _ in true || known.isEmpty }
         try await appendInPieces(id: id, range: SheetTabs.range(tab, "A:F"),' sync
-mutate "blood pressure header skipped" 'if allEmpty {
+mutate "blood pressure header skipped" 'if colCount < letters.count {
+                        try await api.ensureColumns(spreadsheetId: id, tab: tab, needed: letters.count)
+                    }
                     if !rebuildExtras.isEmpty { _ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about) }
                     let header = [(range: SheetTabs.range(tab, "A1:F1"), rows: [BloodPressureLayout.header])]
-                    try await api.writeRanges(spreadsheetId: id, header + rebuildExtras)
-                }' 'if allEmpty {
+                    try await api.writeRanges(spreadsheetId: id, header + rebuildExtras)' 'if colCount < letters.count {
+                        try await api.ensureColumns(spreadsheetId: id, tab: tab, needed: letters.count)
+                    }
                     if !rebuildExtras.isEmpty { _ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about) }
                     let header = [(range: SheetTabs.range(tab, "A1:F1"), rows: [BloodPressureLayout.header])]
-                    try await api.writeRanges(spreadsheetId: id, rebuildExtras)
-                }' sync
-mutate "bp foreign tab overwritten"    'if !allEmpty && row1 != BloodPressureLayout.header {' 'if false && !allEmpty && row1 != BloodPressureLayout.header {' sync
+                    try await api.writeRanges(spreadsheetId: id, rebuildExtras)' sync
+mutate "bp foreign tab overwritten"    'if row1 != BloodPressureLayout.header && !matchesOwnIDs {' 'if false && row1 != BloodPressureLayout.header && !matchesOwnIDs {' sync
 mutate "bp checks only header row"     'let allEmpty = cols.allSatisfy { col in col.allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty } }
-                if !allEmpty && row1 != BloodPressureLayout.header {' 'let allEmpty = row1.allSatisfy(\.isEmpty)
-                if !allEmpty && row1 != BloodPressureLayout.header {' sync
+                if allEmpty {
+                    if colCount < letters.count {' 'let allEmpty = cols.allSatisfy { col in (col.first ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
+                if allEmpty {
+                    if colCount < letters.count {' sync
+mutate "bp ignores relabelled uuids"   'if row1 != BloodPressureLayout.header && !matchesOwnIDs {' 'if row1 != BloodPressureLayout.header {' sync
+mutate "bp ignores narrow non-empty"   '} else if colCount < letters.count {' '} else if false {' sync
 mutate "metrics expand swallows all"   'catch SheetsError.http(let status, _) where status == 400 {' 'catch {' sync
 mutate "bp partial reading kept"       'guard let systolic, systolic.isFinite, let diastolic, diastolic.isFinite else { return nil }' 'guard systolic == nil || true else { return nil }'
 mutate "blood pressure refill lost"    'progress.bloodPressureThrough = nil

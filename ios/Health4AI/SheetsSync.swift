@@ -195,6 +195,7 @@ protocol SheetsAPI {
     func append(spreadsheetId: String, range: String, rows: [[String]]) async throws
     func clear(spreadsheetId: String, ranges: [String]) async throws
     func ensureRows(spreadsheetId: String, tab: String, needed: Int, headroom: Int) async throws -> Int
+    func columnCount(spreadsheetId: String, tab: String) async throws -> Int
     func ensureColumns(spreadsheetId: String, tab: String, needed: Int) async throws
     /// Adds the tab (with a frozen header row) if the sheet has none by that name. True when
     /// it was added, so the caller writes the header.
@@ -631,9 +632,9 @@ struct SheetsSyncCore {
     }
 
     private static let workoutMetricsColumnsBlockedNotice =
-        "Running dynamics were not written to Workout metrics because columns I to L already contain your data. Clear those columns and toggle Running dynamics off and on to add them."
+        "Running dynamics were not added to new Workout metrics rows because columns I to L already contain your data. Clear those columns and toggle Running dynamics off and on to add them to future rows."
     private static let workoutMetricsColumnsUnavailableNotice =
-        "Running dynamics could not be added to Workout metrics because columns I to L could not be expanded. Other tabs continued syncing."
+        "Running dynamics could not be added to new Workout metrics rows because columns I to L could not be expanded. Other tabs continued syncing."
     private static let bloodPressureForeignTabNotice =
         "Blood pressure readings were not written because your Blood pressure tab does not match health4ai's columns. Rename or delete that tab and sync again."
 
@@ -747,22 +748,35 @@ struct SheetsSyncCore {
             start = min(calendar.date(byAdding: .day, value: -Self.overlapDays, to: through)!, today)
         } else {
             if !created {
-                let cols = try await ["A", "B", "C", "D", "E", "F"].asyncMap {
+                let colCount = try await api.columnCount(spreadsheetId: id, tab: tab)
+                let letters = ["A", "B", "C", "D", "E", "F"]
+                let toRead = Array(letters.prefix(min(colCount, letters.count)))
+                let cols = try await toRead.asyncMap {
                     try await api.readColumn(spreadsheetId: id, range: SheetTabs.range(tab, "\($0)1:\($0)"))
                 }
-                let row1 = cols.map { ($0.first ?? "").trimmingCharacters(in: .whitespaces) }
                 let allEmpty = cols.allSatisfy { col in col.allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty } }
-                if !allEmpty && row1 != BloodPressureLayout.header {
-                    notices.append(Self.bloodPressureForeignTabNotice)
-                    return 0
-                }
                 if allEmpty {
+                    if colCount < letters.count {
+                        try await api.ensureColumns(spreadsheetId: id, tab: tab, needed: letters.count)
+                    }
                     if !rebuildExtras.isEmpty { _ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about) }
                     let header = [(range: SheetTabs.range(tab, "A1:F1"), rows: [BloodPressureLayout.header])]
                     try await api.writeRanges(spreadsheetId: id, header + rebuildExtras)
-                } else if !rebuildExtras.isEmpty {
-                    _ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about)
-                    try await api.writeRanges(spreadsheetId: id, rebuildExtras)
+                } else if colCount < letters.count {
+                    notices.append(Self.bloodPressureForeignTabNotice)
+                    return 0
+                } else {
+                    let row1 = cols.map { ($0.first ?? "").trimmingCharacters(in: .whitespaces) }
+                    let idValues = cols[BloodPressureLayout.idIndex].dropFirst().map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                    let matchesOwnIDs = !idValues.isEmpty && idValues.allSatisfy { UUID(uuidString: $0) != nil }
+                    if row1 != BloodPressureLayout.header && !matchesOwnIDs {
+                        notices.append(Self.bloodPressureForeignTabNotice)
+                        return 0
+                    }
+                    if !rebuildExtras.isEmpty {
+                        _ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about)
+                        try await api.writeRanges(spreadsheetId: id, rebuildExtras)
+                    }
                 }
             } else {
                 if !rebuildExtras.isEmpty { _ = try await api.ensureTab(spreadsheetId: id, title: SheetTabs.about) }

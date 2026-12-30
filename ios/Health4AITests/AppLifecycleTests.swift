@@ -318,4 +318,28 @@ final class SheetsSavedStateTests: XCTestCase {
         let many = SheetsCountLines.lines([SheetsCountLines.days: 2, SheetsCountLines.bloodPressure: 4])
         XCTAssertEqual(many, ["2 days written", "4 blood pressure readings added"])
     }
+
+    func testHistoryFoundNoticesDoNotWipeOutcomeAndClearProperly() throws {
+        defer { HistoryFound.clear() }
+        HistoryFound.clear()
+        HistoryFound.recordOutcome("First sync wrote 10 days.")
+        HistoryFound.recordNotices(["Running dynamics skipped."])
+        var loaded = try XCTUnwrap(HistoryFound.load())
+        XCTAssertEqual(loaded.outcome, "First sync wrote 10 days.")
+        XCTAssertEqual(loaded.notices, ["Running dynamics skipped."])
+        HistoryFound.recordNotices([])
+        loaded = try XCTUnwrap(HistoryFound.load())
+        XCTAssertEqual(loaded.outcome, "First sync wrote 10 days.")
+        XCTAssertNil(loaded.notices)
+        HistoryFound.recordNotices(["Blood pressure skipped."])
+        SheetsDestinationState.clear()
+        loaded = try XCTUnwrap(HistoryFound.load())
+        XCTAssertEqual(loaded.outcome, "First sync wrote 10 days.")
+        XCTAssertNil(loaded.notices)
+        HistoryFound.recordNotices(["Blood pressure skipped."])
+        SheetsDestinationState.clearForNewSheet()
+        loaded = try XCTUnwrap(HistoryFound.load())
+        XCTAssertEqual(loaded.outcome, "First sync wrote 10 days.")
+        XCTAssertNil(loaded.notices)
+    }
 }

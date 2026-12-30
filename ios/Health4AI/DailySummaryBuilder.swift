@@ -81,14 +81,28 @@ struct HistoryFound: Codable, Equatable {
     /// error and retry time). Without it, dates found from 2014 next to a sheet still starting
     /// later would not say why (code review 2026-10-02).
     var outcome: String?
+    /// Notices from the latest successful pass (separate from `outcome` so clearing them never
+    /// wipes rebuild/first-sync outcomes).
+    var notices: [String]?
 
     private static let key = "hkb.sheetsHistoryFound"
     static func record(checked: Date, entries: [Entry]) {
-        HistoryFound(checked: checked, entries: entries, outcome: load()?.outcome).save()
+        let existing = load()
+        HistoryFound(checked: checked, entries: entries, outcome: existing?.outcome, notices: existing?.notices).save()
     }
     static func recordOutcome(_ text: String) {
         var found = load() ?? HistoryFound(checked: Date(), entries: [], outcome: nil)
         found.outcome = text
+        found.save()
+    }
+    static func recordNotices(_ list: [String]) {
+        var found = load() ?? HistoryFound(checked: Date(), entries: [], outcome: nil)
+        found.notices = list.isEmpty ? nil : list
+        found.save()
+    }
+    static func clearNotices() {
+        guard var found = load(), found.notices != nil else { return }
+        found.notices = nil
         found.save()
     }
     static func load() -> HistoryFound? {
