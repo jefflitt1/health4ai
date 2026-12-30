@@ -93,6 +93,12 @@ A self-healing notice (the app retries and the person has nothing to do, such as
 refused hours, GitHub #28) uses a neutral `.secondary` symbol, never orange, and does not feed
 `statusColor`. Orange means attention the person or the connection owes.
 
+Optional-tab notices (for example, Running dynamics blocked by cells in columns I to L, or a
+foreign `Blood pressure` tab) stay on the Google Sheet card with an orange symbol (`StatusLine`
+at `.subheadline`, above the history block) and do not change `statusColor`. The
+`'couldn't add the columns'` notice is orange even though the app retries, because rows written
+meanwhile stay without that data.
+
 ## Honest numbers
 
 The app reports on data it does not own, so a number on screen is a claim.

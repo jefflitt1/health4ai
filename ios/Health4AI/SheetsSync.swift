@@ -632,11 +632,11 @@ struct SheetsSyncCore {
     }
 
     private static let workoutMetricsColumnsBlockedNotice =
-        "Running dynamics were not added to new Workout metrics rows because columns I to L already contain your data. Clear those columns and toggle Running dynamics off and on to add them to future rows."
+        "Running dynamics aren't being saved. Columns I to L in your Workout metrics tab already have something in them. Move it to another tab, then turn Running dynamics off and on in Connect."
     private static let workoutMetricsColumnsUnavailableNotice =
-        "Running dynamics could not be added to new Workout metrics rows because columns I to L could not be expanded. Other tabs continued syncing."
+        "Running dynamics couldn't be saved because Google Sheets couldn't add the columns. health4ai will try again at the next sync."
     private static let bloodPressureForeignTabNotice =
-        "Blood pressure readings were not written because your Blood pressure tab does not match health4ai's columns. Rename or delete that tab and sync again."
+        "Blood pressure isn't being saved. Your sheet already has a different tab with that name. Rename that tab, then sync again."
 
     /// Appends a Workout metrics row for each workout the tab does not hold yet. Never clears or
     /// overwrites a row, like Workouts. The tab can be switched on long after the sheet was

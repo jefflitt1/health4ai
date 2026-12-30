@@ -260,12 +260,14 @@ struct SheetsSaveChoicesSection: View {
     @State private var nutrition = SheetsDestinationState.load()?.nutritionEnabled == true
     @State private var bloodPressure = SheetsSaveChoices.load().bloodPressure && SheetsDestinationState.load()?.bloodPressureEnabled == true
     @State private var runningDynamics = SheetsDestinationState.load()?.runningDynamicsEnabled == true
-    @State private var consentError: String?
+    @State private var nutritionError: String?
+    @State private var runningDynamicsError: String?
+    @State private var bloodPressureError: String?
     @State private var requestingNutrition = false
     @State private var requestingBloodPressure = false
     @State private var requestingRunningDynamics = false
     private let disclosure = "Adds up to 10 years of calories, protein, fat, carbs and fiber. Anyone with access to this Google Sheet can see them."
-    private let runningDynamicsDisclosure = "Adds average power, stride length, ground contact time and vertical oscillation to new Workout metrics rows. Anyone with access to this Google Sheet can see them."
+    private let runningDynamicsDisclosure = "Needs Workout metrics. Adds average power, stride length, ground contact time (how long each foot is down) and vertical oscillation (how much you bounce) to new Workout metrics rows. Workouts already in your sheet aren't updated. Anyone with access to this Google Sheet can see them."
     private let bloodPressureDisclosure = "Adds up to 10 years of blood pressure readings (systolic and diastolic in mmHg). Anyone with access to this Google Sheet can see them."
     /// Switched on here, and the pass that fills it has not finished yet.
     @State private var filling: [String: UUID] = [:]
@@ -279,28 +281,37 @@ struct SheetsSaveChoicesSection: View {
                 .accessibilityHint(disclosure)
                 .disabled(requestingNutrition || syncState.isSyncing || SheetsDestinationState.load() == nil)
             Text(disclosure).font(.footnote).foregroundStyle(.secondary)
-            if let consentError { StatusLine(text: consentError, symbol: "exclamationmark.triangle", tint: .orange) }
+            if let nutritionError { StatusLine(text: nutritionError, symbol: "exclamationmark.triangle", tint: .orange) }
             toggle("Workouts", \.workouts)
             toggle("Workout metrics", \.workoutMetrics)
             Toggle("Running dynamics", isOn: Binding(get: { runningDynamics }, set: setRunningDynamics))
                 .accessibilityHint(runningDynamicsDisclosure)
                 .disabled((!runningDynamics && !choices.workoutMetrics) || requestingRunningDynamics || syncState.isSyncing || SheetsDestinationState.load() == nil)
+                .id("sheetsRD")
             Text(runningDynamicsDisclosure).font(.footnote).foregroundStyle(.secondary)
-            Toggle("Blood pressure", isOn: Binding(get: { bloodPressure }, set: setBloodPressure))
-                .accessibilityHint(bloodPressureDisclosure)
-                .disabled(requestingBloodPressure || syncState.isSyncing || SheetsDestinationState.load() == nil)
+            if let runningDynamicsError { StatusLine(text: runningDynamicsError, symbol: "exclamationmark.triangle", tint: .orange) }
+            Toggle(isOn: Binding(get: { bloodPressure }, set: setBloodPressure)) {
+                Text("Blood pressure")
+                if filling["Blood pressure"] != nil && syncState.isSyncing && bloodPressure {
+                    Text("Filling…")
+                }
+            }
+            .accessibilityHint(bloodPressureDisclosure)
+            .disabled(requestingBloodPressure || syncState.isSyncing || SheetsDestinationState.load() == nil)
+            .id("sheetsBP")
             Text(bloodPressureDisclosure).font(.footnote).foregroundStyle(.secondary)
+            if let bloodPressureError { StatusLine(text: bloodPressureError, symbol: "exclamationmark.triangle", tint: .orange) }
             toggle("Sleep stages", \.sleepStages)
         } header: {
             Text("What to save")
         } footer: {
-            Text("Workout metrics adds a tab with each workout's average cadence in steps per minute and its average and maximum heart rate, going back up to 10 years. Running dynamics adds average power, stride length, ground contact time and vertical oscillation to new Workout metrics rows after Health access is allowed. Blood pressure adds a tab with one row per reading (systolic and diastolic in mmHg), going back up to 10 years. Sleep stages adds a tab with each stretch of sleep and its stage: in bed, awake, core, deep or REM. Turning something off stops new rows; nothing already in your sheet is removed.")
+            Text("Workout metrics adds a tab with each workout's average cadence in steps per minute and its average and maximum heart rate, going back up to 10 years. Sleep stages adds a tab with each stretch of sleep and its stage: in bed, awake, core, deep or REM. Turning something off stops new rows; nothing already in your sheet is removed.")
         }
     }
 
     private func setBloodPressure(_ enabled: Bool) {
         guard !requestingBloodPressure, !syncState.isSyncing, var state = SheetsDestinationState.load() else { return }
-        consentError = nil
+        bloodPressureError = nil
         guard enabled else {
             state.bloodPressureEnabled = false
             state.save()
@@ -309,6 +320,7 @@ struct SheetsSaveChoicesSection: View {
             updated.save()
             choices = updated
             bloodPressure = false
+            filling["Blood pressure"] = nil
             return
         }
         let expectedID = state.spreadsheetId
@@ -319,7 +331,7 @@ struct SheetsSaveChoicesSection: View {
                 try await HealthKitManager.shared.requestAuthorization(adding: DailySummaryBuilder.bloodPressureTypes)
                 guard var current = SheetsDestinationState.load(), current.spreadsheetId == expectedID else { return }
                 guard !syncState.isSyncing else {
-                    consentError = "Sync is running. Turn on Blood pressure again after it finishes."
+                    bloodPressureError = "Sync is running. Turn on Blood pressure again after it finishes."
                     return
                 }
                 current.bloodPressureEnabled = true
@@ -330,13 +342,13 @@ struct SheetsSaveChoicesSection: View {
                 choices = updated
                 bloodPressure = true
                 fill("Blood pressure", \.bloodPressure)
-            } catch { consentError = error.localizedDescription }
+            } catch { bloodPressureError = error.localizedDescription }
         }
     }
 
     private func setRunningDynamics(_ enabled: Bool) {
         guard !requestingRunningDynamics, !syncState.isSyncing, var state = SheetsDestinationState.load() else { return }
-        consentError = nil
+        runningDynamicsError = nil
         guard enabled else {
             state.runningDynamicsEnabled = false
             state.save()
@@ -351,7 +363,7 @@ struct SheetsSaveChoicesSection: View {
                 try await HealthKitManager.shared.requestAuthorization(adding: DailySummaryBuilder.runningDynamicsTypes)
                 guard var current = SheetsDestinationState.load(), current.spreadsheetId == expectedID else { return }
                 guard !syncState.isSyncing else {
-                    consentError = "Sync is running. Turn on Running dynamics again after it finishes."
+                    runningDynamicsError = "Sync is running. Turn on Running dynamics again after it finishes."
                     return
                 }
                 current.runningDynamicsEnabled = true
@@ -361,13 +373,13 @@ struct SheetsSaveChoicesSection: View {
                 if SheetsSaveChoices.load().workoutMetrics {
                     SyncEngine.shared.performForegroundSync(trigger: .manual)
                 }
-            } catch { consentError = error.localizedDescription }
+            } catch { runningDynamicsError = error.localizedDescription }
         }
     }
 
     private func setNutrition(_ enabled: Bool) {
         guard !requestingNutrition, !syncState.isSyncing, var state = SheetsDestinationState.load() else { return }
-        consentError = nil
+        nutritionError = nil
         guard enabled else {
             state.nutritionEnabled = false
             state.save()
@@ -382,7 +394,7 @@ struct SheetsSaveChoicesSection: View {
                 try await HealthKitManager.shared.requestAuthorization(adding: DailySummaryBuilder.nutritionTypes)
                 guard var current = SheetsDestinationState.load(), current.spreadsheetId == expectedID else { return }
                 guard !syncState.isSyncing else {
-                    consentError = "Sync is running. Turn on Nutrition history again after it finishes."
+                    nutritionError = "Sync is running. Turn on Nutrition history again after it finishes."
                     return
                 }
                 current.nutritionEnabled = true
@@ -391,7 +403,7 @@ struct SheetsSaveChoicesSection: View {
                 current.save()
                 nutrition = true
                 SyncEngine.shared.performForegroundSync(trigger: .manual)
-            } catch { consentError = error.localizedDescription }
+            } catch { nutritionError = error.localizedDescription }
         }
     }
 
@@ -482,7 +494,14 @@ struct SheetsHomeCard: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                if let found = historyFound, !found.entries.isEmpty || found.outcome != nil || !(found.notices ?? []).isEmpty {
+                if let notices = historyFound?.notices, !notices.isEmpty {
+                    ForEach(notices, id: \.self) { notice in
+                        StatusLine(text: notice, symbol: "exclamationmark.triangle.fill", tint: .orange)
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                if let found = historyFound, !found.entries.isEmpty || found.outcome != nil {
                     // The sheet starts at the oldest of these. One that is later than expected
                     // shows which type set the start. Label and date are separate Texts so a
                     // date never breaks mid-number at accessibility sizes (design.md Type).
@@ -507,12 +526,6 @@ struct SheetsHomeCard: View {
                         }
                         if let outcome = found.outcome {
                             Text(outcome)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        ForEach(found.notices ?? [], id: \.self) { notice in
-                            Text(notice)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -571,6 +584,44 @@ enum SheetsScreenshotFixture {
             syncState.isAuthenticated = true
             syncState.lastSyncDate = Date()
             syncState.lifetimeSyncedRecords = 3650
+        case "notices":
+            sheet.save()
+            HistoryFound(checked: Date(), entries: [
+                .init(label: "Steps", oldest: "2014-09-21", failed: false),
+                .init(label: "Heart rate", oldest: "2014-09-21", failed: false),
+                .init(label: "Sleep", oldest: nil, failed: true),
+                .init(label: "Workouts", oldest: nil, failed: false),
+                .init(label: "Other types", oldest: "2013-04-02", failed: false)],
+                         outcome: "Rebuilt 3,653 days.",
+                         notices: [
+                            "Running dynamics aren't being saved. Columns I to L in your Workout metrics tab already have something in them. Move it to another tab, then turn Running dynamics off and on in Connect.",
+                            "Blood pressure isn't being saved. Your sheet already has a different tab with that name. Rename that tab, then sync again."
+                         ]).save()
+            syncState.isAuthenticated = true
+            syncState.lastSyncDate = Date()
+            syncState.lifetimeSyncedRecords = 3650
+        case "switches_on":
+            var s = sheet
+            s.bloodPressureEnabled = true
+            s.runningDynamicsEnabled = true
+            s.save()
+            var c = SheetsSaveChoices()
+            c.workouts = true
+            c.workoutMetrics = true
+            c.bloodPressure = true
+            c.save()
+            syncState.isAuthenticated = true
+        case "switches_off_dimmed":
+            var s = sheet
+            s.bloodPressureEnabled = false
+            s.runningDynamicsEnabled = false
+            s.save()
+            var c = SheetsSaveChoices()
+            c.workouts = true
+            c.workoutMetrics = false
+            c.bloodPressure = false
+            c.save()
+            syncState.isAuthenticated = true
         case "attention":
             sheet.save()
             syncState.isAuthenticated = true
