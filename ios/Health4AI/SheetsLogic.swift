@@ -120,6 +120,15 @@ enum BloodPressureLayout {
     /// Column of the record ID, which is how a pass avoids writing a reading twice.
     static let idColumn = "F"
     static let idIndex = 5
+
+    /// Formats one blood pressure reading row, returning nil if systolic or diastolic is missing
+    /// or non-finite so a partial sample's Record ID never blocks a later complete reading.
+    static func row(date: String, time: String, systolic: Double?, diastolic: Double?,
+                    source: String, id: String) -> [String]? {
+        guard let systolic, systolic.isFinite, let diastolic, diastolic.isFinite else { return nil }
+        return [date, time, SheetCell.number(systolic, decimals: 0),
+                SheetCell.number(diastolic, decimals: 0), SheetCell.text(source), id]
+    }
 }
 
 // MARK: - Workout metrics tab

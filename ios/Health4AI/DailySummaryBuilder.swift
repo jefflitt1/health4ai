@@ -345,12 +345,13 @@ final class DailySummaryBuilder {
             predicates: [.correlation(type: HKCorrelationType(.bloodPressure), predicate: predicate)],
             sortDescriptors: [SortDescriptor(\.startDate, order: .forward)]
         )
-        return try await d.result(for: store).map { c in
+        return try await d.result(for: store).compactMap { c in
             let systolic = (c.objects(for: systolicType).first as? HKQuantitySample)?.quantity.doubleValue(for: .millimeterOfMercury())
             let diastolic = (c.objects(for: diastolicType).first as? HKQuantitySample)?.quantity.doubleValue(for: .millimeterOfMercury())
-            return [DayKey.string(for: c.startDate, calendar: calendar), time.string(from: c.startDate),
-                    SheetCell.number(systolic, decimals: 0), SheetCell.number(diastolic, decimals: 0),
-                    SheetCell.text(c.sourceRevision.source.name), c.uuid.uuidString]
+            return BloodPressureLayout.row(date: DayKey.string(for: c.startDate, calendar: calendar),
+                                           time: time.string(from: c.startDate),
+                                           systolic: systolic, diastolic: diastolic,
+                                           source: c.sourceRevision.source.name, id: c.uuid.uuidString)
         }
     }
 

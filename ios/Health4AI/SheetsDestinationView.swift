@@ -265,6 +265,8 @@ struct SheetsSaveChoicesSection: View {
     @State private var requestingBloodPressure = false
     @State private var requestingRunningDynamics = false
     private let disclosure = "Adds up to 10 years of calories, protein, fat, carbs and fiber. Anyone with access to this Google Sheet can see them."
+    private let runningDynamicsDisclosure = "Adds average power, stride length, ground contact time and vertical oscillation to new Workout metrics rows. Anyone with access to this Google Sheet can see them."
+    private let bloodPressureDisclosure = "Adds up to 10 years of blood pressure readings (systolic and diastolic in mmHg). Anyone with access to this Google Sheet can see them."
     /// Switched on here, and the pass that fills it has not finished yet.
     @State private var filling: [String: UUID] = [:]
 
@@ -281,9 +283,13 @@ struct SheetsSaveChoicesSection: View {
             toggle("Workouts", \.workouts)
             toggle("Workout metrics", \.workoutMetrics)
             Toggle("Running dynamics", isOn: Binding(get: { runningDynamics }, set: setRunningDynamics))
-                .disabled(requestingRunningDynamics || syncState.isSyncing || SheetsDestinationState.load() == nil)
+                .accessibilityHint(runningDynamicsDisclosure)
+                .disabled(!choices.workoutMetrics || requestingRunningDynamics || syncState.isSyncing || SheetsDestinationState.load() == nil)
+            Text(runningDynamicsDisclosure).font(.footnote).foregroundStyle(.secondary)
             Toggle("Blood pressure", isOn: Binding(get: { bloodPressure }, set: setBloodPressure))
+                .accessibilityHint(bloodPressureDisclosure)
                 .disabled(requestingBloodPressure || syncState.isSyncing || SheetsDestinationState.load() == nil)
+            Text(bloodPressureDisclosure).font(.footnote).foregroundStyle(.secondary)
             toggle("Sleep stages", \.sleepStages)
         } header: {
             Text("What to save")
@@ -349,6 +355,7 @@ struct SheetsSaveChoicesSection: View {
                     return
                 }
                 current.runningDynamicsEnabled = true
+                current.workoutMetricsBlocked = nil
                 current.save()
                 runningDynamics = true
                 if SheetsSaveChoices.load().workoutMetrics {

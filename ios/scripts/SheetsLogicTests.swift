@@ -71,6 +71,12 @@ check(SleepStageLayout.firstRow(nights: ["2026-07-01", "my notes", "2026-09-01",
 check(BloodPressureLayout.header.count == 6 && BloodPressureLayout.header[BloodPressureLayout.idIndex] == "Record ID"
       && A1Start("X!\(BloodPressureLayout.idColumn)2")?.column == BloodPressureLayout.idIndex, "blood_pressure_id_column_matches_header")
 check(SheetSchema.numericColumns[SheetTabs.bloodPressure] == [2, 3], "blood_pressure_numeric_columns")
+check(BloodPressureLayout.row(date: "2026-09-29", time: "08:00", systolic: 120, diastolic: 80, source: "Omron", id: "bp-1")
+      == ["2026-09-29", "08:00", "120", "80", "Omron", "bp-1"]
+      && BloodPressureLayout.row(date: "2026-09-29", time: "08:00", systolic: nil, diastolic: 80, source: "Omron", id: "bp-2") == nil
+      && BloodPressureLayout.row(date: "2026-09-29", time: "08:00", systolic: 120, diastolic: nil, source: "Omron", id: "bp-3") == nil
+      && BloodPressureLayout.row(date: "2026-09-29", time: "08:00", systolic: .nan, diastolic: 80, source: "Omron", id: "bp-4") == nil,
+      "blood_pressure_row_requires_both_values")
 
 // Cadence is steps per active minute, and blank rather than 0 when there is nothing to divide.
 check(WorkoutMetricsLayout.cadence(steps: 5100, duration: 1800) == 170

@@ -128,6 +128,35 @@ final class SheetsClient: SheetsAPI, @unchecked Sendable {
         return rows + add
     }
 
+    /// Makes sure `tab` has at least `needed` columns so reading/writing columns right of H
+    /// never fails if a person deleted them.
+    func ensureColumns(spreadsheetId: String, tab: String, needed: Int) async throws {
+        var comps = URLComponents(url: Self.base.appendingPathComponent(spreadsheetId), resolvingAgainstBaseURL: false)!
+        comps.queryItems = [URLQueryItem(name: "fields", value: "sheets.properties(sheetId,title,gridProperties.columnCount)")]
+        let data = try await send(method: "GET", url: comps.url!, json: nil)
+        struct Meta: Decodable {
+            struct Sheet: Decodable {
+                struct Props: Decodable {
+                    struct Grid: Decodable { let columnCount: Int }
+                    let sheetId: Int; let title: String
+                    let gridProperties: Grid?
+                }
+                let properties: Props
+            }
+            let sheets: [Sheet]
+        }
+        guard let props = try JSONDecoder().decode(Meta.self, from: data).sheets.map(\.properties)
+            .first(where: { SheetTabs.same($0.title, tab) }), let cols = props.gridProperties?.columnCount else {
+            throw SheetsError.badResponse
+        }
+        let add = needed - cols
+        guard add > 0 else { return }
+        let url = Self.base.appendingPathComponent("\(spreadsheetId):batchUpdate")
+        let body: [String: Any] = ["requests": [["appendDimension": [
+            "sheetId": props.sheetId, "dimension": "COLUMNS", "length": add]]]]
+        _ = try await send(method: "POST", url: url, json: body, replay: .unsafe)
+    }
+
     /// Insert and mark in one atomic request. After a lost reply the next pass reads the marker.
     func reserveNutritionColumns(spreadsheetId id: String, allowInsert: Bool) async throws {
         var url = URLComponents(url: Self.base.appendingPathComponent(id), resolvingAgainstBaseURL: false)!

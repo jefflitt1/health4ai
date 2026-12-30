@@ -295,12 +295,27 @@ final class SheetsSavedStateTests: XCTestCase {
     }
 
     func testNewSheetKeepsTheFoodChoiceAndDisconnectDoesNot() {
-        var saved = state(); saved.nutritionEnabled = true; saved.save()
+        var saved = state()
+        saved.nutritionEnabled = true
+        saved.bloodPressureEnabled = true
+        saved.runningDynamicsEnabled = true
+        saved.save()
         SheetsDestinationState.clearForNewSheet()   // the pass finds the sheet gone
         SheetsDestinationState.clearForNewSheet()   // then the person taps Create a new sheet
         XCTAssertNil(SheetsDestinationState.load())
         XCTAssertTrue(SheetsDestinationState.keepsNutrition)
+        XCTAssertTrue(SheetsDestinationState.keepsBloodPressure)
+        XCTAssertTrue(SheetsDestinationState.keepsRunningDynamics)
         SheetsDestinationState.clear()
         XCTAssertFalse(SheetsDestinationState.keepsNutrition)
+        XCTAssertFalse(SheetsDestinationState.keepsBloodPressure)
+        XCTAssertFalse(SheetsDestinationState.keepsRunningDynamics)
+    }
+
+    func testBloodPressureCountLinesSingularAndPlural() {
+        let one = SheetsCountLines.lines([SheetsCountLines.days: 1, SheetsCountLines.bloodPressure: 1])
+        XCTAssertEqual(one, ["1 day written", "1 blood pressure reading added"])
+        let many = SheetsCountLines.lines([SheetsCountLines.days: 2, SheetsCountLines.bloodPressure: 4])
+        XCTAssertEqual(many, ["2 days written", "4 blood pressure readings added"])
     }
 }

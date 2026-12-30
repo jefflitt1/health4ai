@@ -34,6 +34,8 @@ struct SheetsDestinationState: Codable, Equatable {
     var workoutMetricsThrough: String?
     /// Version of the Workout metrics tab header written (SheetsProgress.workoutMetricsHeader).
     var workoutMetricsHeader: Int?
+    /// True when columns I to L hold the person's own cells (SheetsProgress.workoutMetricsBlocked).
+    var workoutMetricsBlocked: Bool?
     /// Last day readings were read for the Blood pressure tab (SheetsProgress.bloodPressureThrough).
     var bloodPressureThrough: String?
     /// Day keys with Daily cells HealthKit refused to read (SheetsProgress.unreadDays).
@@ -45,6 +47,8 @@ struct SheetsDestinationState: Codable, Equatable {
 
     private static let key = "hkb.sheetsDestination"
     private static let keepNutritionKey = "hkb.sheetsKeepNutrition"
+    private static let keepBloodPressureKey = "hkb.sheetsKeepBloodPressure"
+    private static let keepRunningDynamicsKey = "hkb.sheetsKeepRunningDynamics"
 
     static func load() -> SheetsDestinationState? {
         guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
@@ -58,20 +62,29 @@ struct SheetsDestinationState: Codable, Equatable {
     static func clear() {
         UserDefaults.standard.removeObject(forKey: key)
         UserDefaults.standard.removeObject(forKey: keepNutritionKey)
+        UserDefaults.standard.removeObject(forKey: keepBloodPressureKey)
+        UserDefaults.standard.removeObject(forKey: keepRunningDynamicsKey)
     }
 
-    /// Forgets the sheet so the next pass makes a new one, which keeps the choice to save food.
+    /// Forgets the sheet so the next pass makes a new one, which keeps optional data choices.
     static func clearForNewSheet() {
-        let nutrition = load().map { $0.nutritionEnabled == true } ?? keepsNutrition   // already forgotten: keep the answer
+        let nutrition = load().map { $0.nutritionEnabled == true } ?? keepsNutrition
+        let bloodPressure = load().map { $0.bloodPressureEnabled == true } ?? keepsBloodPressure
+        let runningDynamics = load().map { $0.runningDynamicsEnabled == true } ?? keepsRunningDynamics
         clear()
         if nutrition { UserDefaults.standard.set(true, forKey: keepNutritionKey) }
+        if bloodPressure { UserDefaults.standard.set(true, forKey: keepBloodPressureKey) }
+        if runningDynamics { UserDefaults.standard.set(true, forKey: keepRunningDynamicsKey) }
     }
     static var keepsNutrition: Bool { UserDefaults.standard.bool(forKey: keepNutritionKey) }
+    static var keepsBloodPressure: Bool { UserDefaults.standard.bool(forKey: keepBloodPressureKey) }
+    static var keepsRunningDynamics: Bool { UserDefaults.standard.bool(forKey: keepRunningDynamicsKey) }
 
     var progress: SheetsProgress {
         SheetsProgress(lastWrittenDay: lastWrittenDay, historyVersion: historyVersion, rebuildNotBefore: rebuildNotBefore,
                        sleepStagesThrough: sleepStagesThrough, workoutMetricsThrough: workoutMetricsThrough,
                        workoutMetricsHeader: workoutMetricsHeader,
+                       workoutMetricsBlocked: workoutMetricsBlocked == true,
                        bloodPressureThrough: bloodPressureThrough,
                        unreadDays: unreadDays ?? [], workoutsRefill: workoutsRefill == true)
     }
@@ -84,6 +97,7 @@ struct SheetsDestinationState: Codable, Equatable {
         sleepStagesThrough = saved.sleepStagesThrough
         workoutMetricsThrough = saved.workoutMetricsThrough
         workoutMetricsHeader = saved.workoutMetricsHeader
+        workoutMetricsBlocked = saved.workoutMetricsBlocked ? true : nil
         bloodPressureThrough = saved.bloodPressureThrough
         unreadDays = saved.unreadDays.isEmpty ? nil : saved.unreadDays
         workoutsRefill = saved.workoutsRefill ? true : nil
@@ -247,6 +261,7 @@ final class SheetsSink: @unchecked Sendable {
         core.saveWorkouts = choices.workouts
         core.saveSleepStages = choices.sleepStages
         core.saveWorkoutMetrics = choices.workoutMetrics
+        core.saveRunningDynamics = state.runningDynamicsEnabled == true
         core.saveBloodPressure = choices.bloodPressure && state.bloodPressureEnabled == true
         core.workoutsCatchUp = choices.workoutsCatchUp
         core.latestChoices = {
@@ -298,6 +313,9 @@ final class SheetsSink: @unchecked Sendable {
                 // Replace the earlier notice, or it would outlive the blanks it described.
                 outcome = [outcome, Self.unreadFilled].compactMap { $0 }.joined(separator: " ")
             }
+            if !result.notices.isEmpty {
+                outcome = ([outcome] + result.notices).compactMap { $0 }.joined(separator: " ")
+            }
             if let outcome { HistoryFound.recordOutcome(outcome) }
             return result
         } catch is CancellationError {
@@ -332,7 +350,9 @@ final class SheetsSink: @unchecked Sendable {
         let state = SheetsDestinationState(spreadsheetId: created.spreadsheetId,
                                            spreadsheetURL: created.spreadsheetUrl,
                                            units: units, lastWrittenDay: nil, historyVersion: nil,
-                                           nutritionEnabled: SheetsDestinationState.keepsNutrition ? true : nil)
+                                           nutritionEnabled: SheetsDestinationState.keepsNutrition ? true : nil,
+                                           bloodPressureEnabled: SheetsDestinationState.keepsBloodPressure ? true : nil,
+                                           runningDynamicsEnabled: SheetsDestinationState.keepsRunningDynamics ? true : nil)
         state.save()
         Self.logger.info("Created health4ai sheet")
         return state
