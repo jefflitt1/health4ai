@@ -5,20 +5,23 @@ The MCP server, database schema and Netlify backend ship from `main`, so pull th
 
 ## Next version
 
-On `main`, for the version after 1.0.12.
+On `main`, for the version after 1.0.13.
 
-- The logo plays one short heartbeat when you open the app, and when you tap it on the welcome screen. Off when Reduce
-  Motion is on.
-- Google Sheets: add a **Workout metrics** tab with each workout's average cadence and its average and maximum heart rate.
-  Off by default; turn it on under **What to save**.
 - Google Sheets: add a **Running dynamics** switch under **What to save** (off by default) to include average running
   power, stride length, ground contact time and vertical oscillation on new **Workout metrics** rows.
 - Google Sheets: add an optional **Blood pressure** tab with one row per reading (date, time, systolic, diastolic,
   source and record ID). Off by default; turn it on under **What to save**.
 
-## Unreleased
+## 1.0.13 (2026-12-30)
 
-On `main` as 1.0.12, and not in the App Store yet. 1.0.11 was not released.
+- The logo plays one short heartbeat when you open the app, and when you tap it on the welcome screen. Off when Reduce
+  Motion is on.
+- Google Sheets: add a **Workout metrics** tab with each workout's average cadence and its average and maximum heart rate.
+  Off by default; turn it on under **What to save**.
+
+## 1.0.12 (2026-12-22)
+
+1.0.11 was not released.
 
 - Google Sheets sync resumes when the nutrition columns have row limits, and copes better with sheets you have edited.
 - Sheet dates always use the Gregorian calendar. If an earlier version saved your sheet's dates in another calendar, sync
