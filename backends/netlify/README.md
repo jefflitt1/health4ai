@@ -29,6 +29,11 @@ account except what an AI client you connect reads. Vocabulary: [GLOSSARY.md](GL
   resting heart rate, sleeping wrist temperature, weight in kg, and workouts per week) over 7, 30,
   90 or 365 days or a custom range. It opens with a Read Device key for one person.
   Press Lock before leaving. A restored or duplicated tab can retain its own copy of the key.
+  Above the trends it shows sleep by Night: the latest Night, the period's averages, a calendar and
+  a table. A Night is noon to noon and dated by the evening it began. With a CPAP card imported, it
+  adds AHI, mask-on time, leak and pressure. Each Night opens to a timeline of sleep stages, CPAP
+  events, leak, heart rate and blood oxygen (`GET /api/nights` and `GET /api/nights/<date>`, with
+  the same Read key).
   The charts use the
   same daily figures as the MCP server's tools, dated in `HEALTH4AI_TZ`.
 - `POST /mcp`: a remote MCP server for AI clients, opened with a Read Device key. It has eleven
@@ -87,7 +92,7 @@ account except what an AI client you connect reads. Vocabulary: [GLOSSARY.md](GL
    `DATABASE_URL`.
 
 If your site was deployed before it had `/mcp`: once you deploy a version that has it, every Read
-key you already issued opens `/mcp` too, not only the dashboard's daily trends. Through `/mcp` a
+key you already issued opens `/mcp` too, not only the dashboard. Through `/mcp` a
 key can read individual samples and workout details. Before you update, revoke on the setup page
 any Read key whose holder should not see those.
 

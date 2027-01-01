@@ -48,12 +48,30 @@
         <p>Connect the health4ai app with a write key from <a href="/">the setup page</a> (Connection → Netlify
           in the app). Charts appear here once its first import arrives.</p>
       </section>
+      <div id="sleep" hidden>
+        <section class="card" id="latest-night" hidden></section>
+        <section class="card stack">
+          <h2 id="sleep-title">Sleep</h2>
+          <p id="sleep-status" class="muted" role="status" hidden></p>
+          <div id="sleep-summary" class="stack"></div>
+        </section>
+        <section class="card stack" id="per-night" hidden>
+          <h2>Night by Night</h2>
+          <div id="sleep-nights" class="stack"></div>
+        </section>
+        <h2 class="group">Other trends</h2>
+      </div>
       <p id="charts-status" class="muted" role="status" hidden></p>
       <div id="charts" class="trend-grid"></div>
     </div>
     <div id="trend-view" hidden>
       <p id="trend-status" class="muted" role="status" hidden></p>
       <div id="trend" class="stack"></div>
+    </div>
+    <div id="night-view" class="stack" hidden>
+      <div id="night-head"></div>
+      <p id="night-status" class="muted" role="status" hidden></p>
+      <div id="night" class="stack"></div>
     </div>
   </div>
 </main>

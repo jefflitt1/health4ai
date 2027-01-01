@@ -6,13 +6,14 @@
 // the local day it starts.
 
 import { json } from './http.ts'
-import { addDays, daysBetween, Days, isPaddedIsoDate, MAX_RANGE_DATES } from './mcp/days.ts'
+import { addDays, daysBetween, type Days, isPaddedIsoDate, MAX_RANGE_DATES } from './mcp/days.ts'
 import { pgTimestampMs, pyRound } from './mcp/py.ts'
 import {
   dailySeriesForRange, dailyTotalAvg, fetchMetricsRange, getTieredDaily, singleUnit, weightedMean,
   type DailyPoint, type ToolContext,
 } from './mcp/tools.ts'
-import { personForDeviceKey, type Queryable } from './store.ts'
+import { openForReading, privateJson } from './reader.ts'
+import type { Queryable } from './store.ts'
 
 export const DASHBOARD_DAYS = [7, 30, 90, 365]
 
@@ -273,24 +274,10 @@ export async function dashboardSeries(ctx: ToolContext, period: Period): Promise
  * that mcp-server dates days in.
  */
 export async function handleDashboard(req: Request, getDb: () => Queryable, tz = 'UTC'): Promise<Response> {
-  if (req.method !== 'GET') return json({ error: 'Method not allowed' }, 405)
-  const auth = req.headers.get('Authorization')
-  if (!auth?.startsWith('Bearer ')) return json({ error: 'Missing Authorization header' }, 401)
-  const db = getDb()
-  const userId = await personForDeviceKey(db, auth.slice(7), 'read')
-  if (!userId) return json({ error: 'This is not an active read key for this site' }, 401)
-  let local: Days
-  try {
-    local = new Days(tz)
-  } catch (err) {
-    // A configuration mistake, not a secret: say which variable is wrong instead of a bare 500.
-    return json({ error: (err as Error).message }, 500)
-  }
-  const period = parsePeriod(new URL(req.url).searchParams, local)
+  const ctx = await openForReading(req, getDb, tz)
+  if (ctx instanceof Response) return ctx
+  const period = parsePeriod(new URL(req.url).searchParams, ctx.days)
   if (typeof period === 'string') return json({ error: period }, 400)
-  const ctx = { db, userId, days: local }
   const [series, first] = await Promise.all([dashboardSeries(ctx, period), firstDataDate(ctx)])
-  const response = json({ days: period.days, from: period.from, to: period.to, first_date: first, time_zone: tz, series })
-  response.headers.set('Cache-Control', 'private, no-store')
-  return response
+  return privateJson({ days: period.days, from: period.from, to: period.to, first_date: first, time_zone: tz, series })
 }

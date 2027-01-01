@@ -44,10 +44,18 @@ _Avoid_: Aggregate, rollup
 One day's rollup of one metric, with day boundaries in the Person's time zone.
 _Avoid_: Daily aggregate
 
+**Large leak**:
+Mask leak above 24 L/min, the level ResMed treats as more than a mask should leak.
+_Avoid_: High leak, mask leak alert
+
 **Night**:
-One sleep period from noon to noon, dated by the evening it began: sleep that starts before noon belongs to the previous date. For CPAP the noon is the Machine clock's. A CPAP card import stores each Night's summary Samples from its first mask-on, with the date in `metadata.night`.
+One sleep period from noon to noon, from any source (a sleep tracker or CPAP), dated by the evening it began: sleep that starts before noon belongs to the previous date. The noon is the Machine clock's for CPAP and the Deployment's time zone's for a sleep tracker. A CPAP card import stores each Night's summary Samples from its first mask-on, with the date in `metadata.night`.
 _Avoid_: Day, session
 
 **Machine clock**:
 The time a CPAP machine keeps: a fixed offset from UTC that does not follow daylight time, so in summer it can read an hour behind local time.
 _Avoid_: Machine time zone
+
+**Latest Night**:
+A Person's most recent Night with sleep tracker or CPAP data. It is "last night" only when it is dated yesterday in the Deployment's time zone.
+_Avoid_: Last night (for a Latest Night dated earlier than yesterday)

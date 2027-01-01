@@ -1,11 +1,14 @@
 // The dashboard page (/dashboard/): unlocked with a read Device key, it shows the Person's daily
-// trends from /api/dashboard over a chosen period, and one trend in full at #trend/<key>. The key
+// trends from /api/dashboard over a chosen period, and one trend in full at #trend/<key>. Sleep by
+// Night, and one Night in full at #night/<date>, are nights.ts's. The key
 // stays in this tab's sessionStorage (key-store.ts) until the tab closes or Lock is pressed.
 
 import { renderSeries, type Series } from './charts.ts'
 import { addDays, type Period, periodFromQuery, periodLabel, periodQuery, rangeProblem, todayIn, trendFromHash } from './format.ts'
 import { renderTrend } from './trend.ts'
 import { viewHead } from './dom.ts'
+import { clearSleep, closeNight, loadSleep, openNight } from './nights.ts'
+import { nightFromHash } from './nights-format.ts'
 import { forgetKey, saveKey, savedKey, tabStorage } from './key-store.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -24,16 +27,22 @@ function clearError() {
   $('error').textContent = ''
 }
 
-class Unauthorized extends Error {}
+class Unauthorized extends Error { readonly status = 401 }
 
-/** /api/dashboard for `period`, or an Error carrying the server's message. */
-async function fetchDashboard(p: Period): Promise<{ series: Series[]; first_date: string | null; time_zone: string }> {
-  const res = await fetch(`/api/dashboard?${periodQuery(p)}`, { headers: { Authorization: `Bearer ${key}` } })
+/** JSON from the site's API, or an Error carrying the server's message and status. `what` names it when there is none. */
+async function get(path: string, what: string): Promise<unknown> {
+  const res = await fetch(path, { headers: { Authorization: `Bearer ${key}` } })
   const body = await res.json().catch(() => ({}))
   if (res.status === 401) throw new Unauthorized(body.error ?? 'This read key was not accepted.')
-  if (!res.ok) throw new Error(res.status === 429 ? 'Too many requests. Wait a minute and try again.' : body.error ?? `Could not load the charts (${res.status})`)
+  if (!res.ok) {
+    throw Object.assign(new Error(res.status === 429 ? 'Too many requests. Wait a minute and try again.'
+      : body.error ?? `Could not load ${what} (${res.status})`), { status: res.status })
+  }
   return body
 }
+
+const fetchDashboard = (p: Period) => get(`/api/dashboard?${periodQuery(p)}`, 'the charts') as
+  Promise<{ series: Series[]; first_date: string | null; time_zone: string }>
 
 // --- Unlock and lock -------------------------------------------------------
 
@@ -49,7 +58,8 @@ async function unlock(typed: string) {
     $('unlock').hidden = true
     $('home').hidden = false
     $('lock').hidden = false
-    await route()
+    // The page is open now, so an error belongs on it; a key refused here locks it again.
+    await route().catch(failed)
   } catch (err) {
     key = ''
     // A refused key is dropped; after any other error a reload tries the saved key again.
@@ -79,6 +89,8 @@ function lock(message?: string) {
   latestRequest++
   freeCharts()
   freeTrend()
+  clearSleep()
+  closeNight()
   lastSeries = null
   loadedFor = ''
   $('home').hidden = true
@@ -201,6 +213,7 @@ async function loadCharts(): Promise<boolean> {
     status.hidden = true
     return true
   }
+  clearSleep()
   status.textContent = 'Loading…'
   status.hidden = false
   let data: Awaited<ReturnType<typeof fetchDashboard>>
@@ -225,19 +238,34 @@ async function loadCharts(): Promise<boolean> {
   return true
 }
 
-/** The dashboard, or one trend (#trend/<key>), by the location hash. */
+/** The dashboard, one trend (#trend/<key>) or one Night (#night/<date>), by the location hash. */
 async function route() {
   showPeriod()
   const trend = trendFromHash(location.hash)
-  $('dashboard-view').hidden = trend !== null
+  const night = nightFromHash(location.hash)
+  $('dashboard-view').hidden = trend !== null || night !== null
   $('trend-view').hidden = trend === null
+  $('night-view').hidden = night === null
+  // A Night is one date: the period has nothing to change there.
+  $('controls').hidden = night !== null
   freeTrend()
+  if (night !== null) {
+    // Charts still loading belong to a view that is gone; coming back loads them again.
+    latestRequest++
+    return openNight(get, night, siteZone)
+  }
+  closeNight()
   if (trend !== null) {
     $('trend').replaceChildren(viewHead({ title: 'Trend', subtitle: '' }))
     $('trend-status').textContent = 'Loading…'
     $('trend-status').hidden = false
   }
-  if (!await loadCharts() || trend === null) return
+  if (!await loadCharts()) return
+  if (trend === null) {
+    // Not waited for: the charts are ready, and the sleep section says when it is loading.
+    if (firstDate !== null) loadSleep(get, period).catch(failed)
+    return
+  }
   freeTrend()
   const s = lastSeries?.find((x) => x.key === trend)
   $('trend-status').hidden = Boolean(s)
