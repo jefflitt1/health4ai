@@ -211,9 +211,9 @@ describe('the Nights list', () => {
     const { summary } = (await get(ann, '/api/nights?days=30')).body
     expect(summary).toEqual({
       cpap_nights: 2,
-      cpap_span_nights: 2, // Nights 3 and 2
+      cpap_span_nights: 29, // Nights 30 to 2: CPAP began on Night 40 and the newest Night is 2
       compliant_nights: 1, // 8.5 h; 3.5 h is under 4
-      compliance_pct: 50,
+      compliance_pct: 3, // 1 of 29
       avg_usage_hours: 6, // (8.5 + 3.5) / 2
       median_ahi: 4.25, // of 2.5 and 6
       median_leak_p95: 8,
@@ -238,8 +238,39 @@ describe('the Nights list', () => {
     const e = noon(5) + 11 * H
     await insert(annId, [['cpap.usage_hours', 6, 'h', e, e + 6 * H, { night: dateOf(5) }]], 'AirSense 11')
     const { summary } = (await get(ann, '/api/nights?days=30')).body
-    // Nights 5 to 2 span 4 Nights; 8.5 h and 6 h reach 4 hours, 3.5 h does not, Night 4 had no CPAP.
-    expect(summary).toMatchObject({ cpap_nights: 3, cpap_span_nights: 4, compliant_nights: 2, compliance_pct: 50, avg_usage_hours: 6 })
+    // CPAP Nights run from 40 to 2, so 29 of the period's count; 8.5 h and 6 h reach 4 hours.
+    expect(summary).toMatchObject({ cpap_nights: 3, cpap_span_nights: 29, compliant_nights: 2, compliance_pct: 7, avg_usage_hours: 6 })
+  })
+
+  test('compliance counts unused Nights at either end of the period, and a period with no use is 0%', async () => {
+    const use = (k: number): Row => ['cpap.usage_hours', 6, 'h', noon(k) + 11 * H, noon(k) + 17 * H, { night: dateOf(k) }]
+    await insert(annId, [use(30), use(17), use(4)], 'AirSense 11')
+    const between = async (a: number, b: number) =>
+      (await get(ann, `/api/nights?from=${dateOf(a)}&to=${dateOf(b)}`)).body.summary
+    expect(await between(20, 14)).toMatchObject({ cpap_nights: 1, cpap_span_nights: 7, compliance_pct: 14 }) // 1 of 7
+    expect(await between(12, 8)).toMatchObject({ cpap_nights: 0, cpap_span_nights: 5, compliance_pct: 0 })
+    // Nights before the first CPAP Night or after the newest say nothing about use.
+    expect(await between(33, 29)).toMatchObject({ cpap_span_nights: 2, compliance_pct: 50 })
+    expect(await between(5, 1)).toMatchObject({ cpap_span_nights: 2, compliance_pct: 50 })
+    expect(await between(40, 35)).toMatchObject({ cpap_span_nights: 0, compliance_pct: null })
+  })
+
+  test('a long awakening the tracker recorded does not cut the Night in two', async () => {
+    const n = noon(6)
+    await insert(annId, [
+      [SLEEP, 3, '', n + 10 * H, n + 13.5 * H], // 22:00 to 01:30
+      [SLEEP, 2, '', n + 13.5 * H, n + 15 * H], // awake until 03:00
+      [SLEEP, 3, '', n + 15 * H, n + 19 * H], // until 07:00
+      [SPO2, 0.84, '%', n + 12.5 * H], // 00:30
+      [SPO2, 0.93, '%', n + 17 * H],
+    ], 'Apple Watch')
+    const span = { asleep_min: 450, start: at(n + 10 * H), end: at(n + 19 * H) }
+    const listed = (await get(ann, '/api/nights')).body.nights.find((x: { date: string }) => x.date === dateOf(6))
+    expect(listed.watch).toMatchObject(span)
+    expect(listed.spo2_min).toBe(84)
+    const night = (await get(ann, `/api/nights/${dateOf(6)}`)).body
+    expect(night.watch).toMatchObject({ ...span, awakenings: 1 })
+    expect(night.spo2_min).toMatchObject({ pct: 84 })
   })
 
   test('a nap the same Night counts as sleep but does not stretch the overnight window', async () => {
@@ -444,6 +475,18 @@ describe('one Night', () => {
     await insert(annId, [[SLEEP, 3, '', noon(5) + 11 * H]], 'Apple Watch') // no ended_at
     expect((await get(ann, '/api/nights')).body.latest_cpap_night).toBe(dateOf(2))
     expect((await get(ann, `/api/nights/${dateOf(4)}`)).body.prev).toBe(dateOf(40))
+  })
+
+  test('the Nights either side skip one whose sleep is all covered by awake time', async () => {
+    const sleepOn = (k: number): Row => [SLEEP, 3, '', noon(k) + 11 * H, noon(k) + 19 * H]
+    await insert(annId, [sleepOn(8), sleepOn(4)], 'Apple Watch')
+    for (const k of [7, 6, 5]) { // a 5-minute Core under two shorter awake rows
+      const s = noon(k) + 11 * H
+      await insert(annId, [[SLEEP, 3, '', s, s + 5 * M], [SLEEP, 2, '', s - M, s + 2 * M], [SLEEP, 2, '', s + 2 * M, s + 5 * M]], 'Apple Watch')
+      expect((await get(ann, `/api/nights/${dateOf(k)}`)).status).toBe(404)
+    }
+    expect((await get(ann, `/api/nights/${dateOf(4)}`)).body.prev).toBe(dateOf(8))
+    expect((await get(ann, `/api/nights/${dateOf(8)}`)).body.next).toBe(dateOf(4))
   })
 
   test('a Night with nothing recorded, and tonight, are 404', async () => {

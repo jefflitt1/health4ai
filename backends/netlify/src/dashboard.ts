@@ -53,18 +53,22 @@ export function parsePeriod(params: URLSearchParams, local: Days): Period | stri
 /**
  * The first date the Person's data shows on, from any Sample or Daily summary, or null when there is
  * none: the page's custom range starts no earlier. A sleep Sample counts by the noon rule, so sleep
- * that began after midnight shows on its Night, the evening before; any other Sample by its local date.
+ * that began after midnight shows on its Night, the evening before; a CPAP Night by the date the
+ * importer gave it; any other Sample by its local date.
  */
 export async function firstDataDate(ctx: ToolContext): Promise<string | null> {
-  const { rows } = await ctx.db.query<{ sleep: string | null; other: string | null; summary: string | null }>(
+  const { rows } = await ctx.db.query<{ sleep: string | null; cpap: string | null; other: string | null; summary: string | null }>(
     `SELECT (SELECT min(started_at)::text FROM healthkit_metrics WHERE user_id = $1 AND metric_type = $2) AS sleep,
+            (SELECT min(metadata->>'night') FROM healthkit_metrics WHERE user_id = $1
+                AND metric_type IN ('cpap.ahi', 'cpap.usage_hours') AND metadata->>'night' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') AS cpap,
             (SELECT min(started_at)::text FROM healthkit_metrics WHERE user_id = $1 AND metric_type <> $2) AS other,
             (SELECT min(summary_date)::text FROM healthkit_daily_summaries WHERE user_id = $1) AS summary`,
     [ctx.userId, SLEEP],
   )
-  const { sleep, other, summary } = rows[0]
+  const { sleep, cpap, other, summary } = rows[0]
   const dates = [
     sleep === null ? null : ctx.days.sleepNightKey(pgTimestampMs(sleep)),
+    cpap,
     other === null ? null : ctx.days.localDate(pgTimestampMs(other)),
     summary,
   ].filter((d) => d !== null)

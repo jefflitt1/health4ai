@@ -90,24 +90,25 @@ async function sleepRows(ctx: ToolContext, from: string, until: string): Promise
 }
 
 /**
- * The main sleep of a Night: the run of stages (gaps of an hour or less) with the most sleep, so an
- * afternoon nap the same Night does not stretch the span its overnight readings are taken from.
+ * The main sleep of a Night: the run of stages with the most sleep, so an afternoon nap the same
+ * Night does not stretch the span its overnight readings are taken from. A gap of more than an hour
+ * that the tracker recorded nothing for ends a run; a recorded awakening, however long, does not.
  */
-function mainSleep(stageRows: MetricRow[]): [number, number] {
-  let best: [number, number, number] | null = null // start µs, end µs, asleep µs
-  let run: [number, number, number] | null = null
-  for (const r of [...stageRows].sort((a, b) => a.started_us - b.started_us)) {
-    const length = r.ended_us! - r.started_us
-    if (run && r.started_us - run[1] <= 3_600e6) {
-      run[1] = Math.max(run[1], r.ended_us!)
-      run[2] += length
-    } else {
-      if (run && (!best || run[2] > best[2])) best = run
-      run = [r.started_us, r.ended_us!, length]
+function mainSleep(stageRows: MetricRow[], awake: MetricRow[]): [number, number] {
+  type Run = { start: number; end: number; recordedTo: number; asleep: number } // all in µs
+  let best: Run | null = null
+  let run: Run | null = null
+  for (const r of [...stageRows, ...awake].sort((a, b) => a.started_us - b.started_us)) {
+    if (run && r.started_us - run.recordedTo > 3_600e6) run = null
+    if (STAGE[r.value!] !== 'awake') {
+      run ??= { start: r.started_us, end: 0, recordedTo: 0, asleep: 0 }
+      run.end = Math.max(run.end, r.ended_us!)
+      run.asleep += r.ended_us! - r.started_us
+      if (!best || run.asleep > best.asleep) best = run
     }
+    if (run) run.recordedTo = Math.max(run.recordedTo, r.ended_us!)
   }
-  if (run && (!best || run[2] > best[2])) best = run
-  return [best![0] / 1000, best![1] / 1000]
+  return [best!.start / 1000, best!.end / 1000]
 }
 
 /** Each Night's Watch sleep from its chosen source, with that source's awake time beside it. */
@@ -115,7 +116,7 @@ function watchNights(ctx: ToolContext, rows: MetricRow[]): Map<string, { night: 
   const out = new Map<string, { night: WatchNight; rows: MetricRow[] }>()
   for (const [date, { source, stages: stageRows, awake }] of sleepRowsByNight(ctx, rows)) {
     const of = (stage: Stage) => minutes(stageRows.filter((r) => STAGE[r.value!] === stage))
-    const [start, end] = mainSleep(stageRows)
+    const [start, end] = mainSleep(stageRows, awake)
     out.set(date, {
       night: {
         source,
@@ -130,6 +131,12 @@ function watchNights(ctx: ToolContext, rows: MetricRow[]): Map<string, { night: 
   }
   return out
 }
+
+/**
+ * Instants that contain every CPAP Sample of the Nights dated from..to, whatever the machine's
+ * offset from UTC, so that a query by metadata.night reads those days and not the whole history.
+ */
+const aroundNights = (from: string, to: string) => [`${addDays(from, -1)}T00:00:00Z`, `${addDays(to, 3)}T00:00:00Z`]
 
 /** CPAP Nights dated from..to (inclusive) by metadata.night: nightly numbers and event counts. */
 async function cpapNights(ctx: ToolContext, from: string, to: string): Promise<Map<string, CpapNight>> {
@@ -147,8 +154,9 @@ async function cpapNights(ctx: ToolContext, from: string, to: string): Promise<M
          FROM healthkit_metrics
         WHERE user_id = $1 AND metric_type LIKE 'cpap.event.%' AND metadata->>'night' ~ $2
           AND metadata->>'night' >= $3 AND metadata->>'night' <= $4
+          AND started_at >= $5 AND started_at < $6
         GROUP BY 1, 2`,
-      [ctx.userId, NIGHT_DATE, from, to]),
+      [ctx.userId, NIGHT_DATE, from, to, ...aroundNights(from, to)]),
   ])
   const out = new Map<string, CpapNight>()
   for (const r of nightly.rows) {
@@ -223,15 +231,16 @@ async function samples(ctx: ToolContext, metricType: string, fromMs: number, toM
   return rows.map((r) => ({ t: pgTimestampMs(r.started_at), v: Number(r.value) }))
 }
 
-/** The newest CPAP Night imported, never tonight's; null when none ever was. */
-async function latestCpapNight(ctx: ToolContext): Promise<string | null> {
-  const { rows } = await ctx.db.query<{ night: string | null }>(
-    `SELECT max(metadata->>'night') AS night FROM healthkit_metrics
+/** The first and newest CPAP Nights imported, never tonight's; null when none ever was. */
+async function cpapSpan(ctx: ToolContext): Promise<{ first: string; latest: string } | null> {
+  const { rows } = await ctx.db.query<{ first: string | null; latest: string | null }>(
+    `SELECT min(metadata->>'night') AS first, max(metadata->>'night') AS latest FROM healthkit_metrics
       WHERE user_id = $1 AND metric_type IN ('cpap.ahi', 'cpap.usage_hours') AND metadata->>'night' ~ $2
         AND metadata->>'night' < $3`,
     [ctx.userId, NIGHT_DATE, ctx.days.today()],
   )
-  return rows[0]?.night ?? null
+  const { first, latest } = rows[0]
+  return first && latest ? { first, latest } : null
 }
 
 /**
@@ -243,11 +252,11 @@ async function nightsSummary(ctx: ToolContext, from: string, to: string) {
   const yesterday = addDays(ctx.days.today(), -1)
   const first = from
   const last = to < yesterday ? to : yesterday
-  const [sleep, cpap, latest] = await Promise.all([
+  const [sleep, cpap, span] = await Promise.all([
     // A Night runs from noon to noon, so the last one's sleep ends the day after it.
     sleepRows(ctx, first, addDays(last, 2)),
     cpapNights(ctx, first, last),
-    latestCpapNight(ctx),
+    cpapSpan(ctx),
   ])
   const watch = watchNights(ctx, sleep)
   const dates = [...new Set([...watch.keys(), ...cpap.keys()])].filter((d) => d >= first && d <= last).sort().reverse()
@@ -261,10 +270,10 @@ async function nightsSummary(ctx: ToolContext, from: string, to: string) {
   const withUsage = nights.filter((n) => n.cpap?.usage_hours != null).map((n) => n.cpap!)
   const usageHours = withUsage.reduce((h, c) => h + c.usage_hours!, 0)
   const compliant = withUsage.filter((c) => c.usage_hours! >= COMPLIANT_HOURS).length
-  // Compliance counts every Night from the period's first CPAP Night to its last: a Night skipped
-  // in between counts against it, while Nights after the latest import do not.
-  const cpapDates = nights.filter((n) => n.cpap).map((n) => n.date).sort()
-  const spanNights = cpapDates.length ? daysBetween(cpapDates[0], cpapDates[cpapDates.length - 1]) + 1 : 0
+  // Compliance counts every Night of the period from the first CPAP Night ever imported to the
+  // newest: one without CPAP numbers was not used, while an import says nothing of Nights outside them.
+  const spanNights = span
+    ? Math.max(0, daysBetween(first > span.first ? first : span.first, last < span.latest ? last : span.latest) + 1) : 0
   const watched = nights.filter((n) => n.watch).map((n) => n.watch!)
   const asleep = watched.reduce((m, w) => m + w.asleep_min, 0)
   // Rates per hour of mask-on time, over the same Nights the hours come from.
@@ -276,7 +285,7 @@ async function nightsSummary(ctx: ToolContext, from: string, to: string) {
   for (const n of nights) for (const [type, count] of Object.entries(n.cpap?.events.other ?? {})) other[type] = (other[type] ?? 0) + count
 
   return {
-    latest_cpap_night: latest,
+    latest_cpap_night: span?.latest ?? null,
     nights,
     summary: {
       cpap_nights: nights.filter((n) => n.cpap).length,
@@ -300,15 +309,24 @@ async function nightsSummary(ctx: ToolContext, from: string, to: string) {
 /** The nearest Night before (or after) `date` with Watch sleep or CPAP numbers; never tonight's. */
 async function neighbour(ctx: ToolContext, date: string, dir: 'prev' | 'next'): Promise<string | null> {
   const before = dir === 'prev'
-  const today = ctx.days.today()
   const [cpap, watch] = await Promise.all([
     ctx.db.query<{ night: string | null }>(
       `SELECT ${before ? 'max' : 'min'}(metadata->>'night') AS night FROM healthkit_metrics
         WHERE user_id = $1 AND metric_type = ANY($2) AND metadata->>'night' ~ $3
           AND metadata->>'night' ${before ? '<' : '>'} $4 AND metadata->>'night' < $5`,
-      [ctx.userId, CPAP_NIGHTLY, NIGHT_DATE, date, today]),
+      [ctx.userId, CPAP_NIGHTLY, NIGHT_DATE, date, ctx.days.today()]),
+    watchNeighbour(ctx, date, before),
+  ])
+  const found = [cpap.rows[0]?.night, watch].filter((d): d is string => !!d)
+  if (!found.length) return null
+  return found.sort()[before ? found.length - 1 : 0]
+}
+
+/** The nearest Night before (or after) `date` that has Watch sleep once its awake rows are counted. */
+async function watchNeighbour(ctx: ToolContext, date: string, before: boolean): Promise<string | null> {
+  for (let from = date; ;) {
     // A stage's Night is its local start minus 12 wall-clock hours, as Days.sleepNightKey computes.
-    ctx.db.query<{ night: string }>(
+    const { rows } = await ctx.db.query<{ night: string }>(
       `SELECT (((started_at AT TIME ZONE $3) - interval '12 hours')::date)::text AS night FROM healthkit_metrics
         WHERE user_id = $1 AND metric_type = $2 AND value IN (3, 4, 5) AND ended_at IS NOT NULL
           AND started_at ${before ? '<' : '>='} $4
@@ -316,11 +334,11 @@ async function neighbour(ctx: ToolContext, date: string, dir: 'prev' | 'next'): 
           AND ((started_at AT TIME ZONE $3) - interval '12 hours')::date < $6::date
         ORDER BY started_at ${before ? 'DESC' : 'ASC'} LIMIT 1`,
       [ctx.userId, SLEEP, ctx.days.tz,
-        iso(ctx.days.localMidnightMs(before ? addDays(date, 1) : date)), date, today]),
-  ])
-  const found = [cpap.rows[0]?.night, watch.rows[0]?.night].filter((d): d is string => !!d)
-  if (!found.length) return null
-  return found.sort()[before ? found.length - 1 : 0]
+        iso(ctx.days.localMidnightMs(before ? addDays(from, 1) : from)), from, ctx.days.today()])
+    if (!rows.length) return null
+    from = rows[0].night
+    if (sleepRowsByNight(ctx, await sleepRows(ctx, from, addDays(from, 2))).has(from)) return from
+  }
 }
 
 /**
@@ -339,8 +357,9 @@ async function nightDetail(ctx: ToolContext, date: string) {
       `SELECT substr(metric_type, 12) AS type, started_at::text AS started_at, ended_at::text AS ended_at, value
          FROM healthkit_metrics
         WHERE user_id = $1 AND metric_type LIKE 'cpap.event.%' AND metadata->>'night' = $2
+          AND started_at >= $3 AND started_at < $4
         ORDER BY started_at`,
-      [ctx.userId, date]),
+      [ctx.userId, date, ...aroundNights(date, date)]),
     ctx.db.query<{ metadata: { minute0?: unknown; lpm?: unknown } | null }>(
       `SELECT metadata FROM healthkit_metrics
         WHERE user_id = $1 AND metric_type = 'cpap.leak_trace' AND metadata->>'night' = $2
