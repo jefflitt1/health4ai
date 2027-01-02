@@ -173,8 +173,8 @@ final class DailySummaryBuilder {
         (HKQuantityType(.stepCount), "Steps"), (HKQuantityType(.heartRate), "Heart rate"),
         (HKCategoryType(.sleepAnalysis), "Sleep"), (HKWorkoutType.workoutType(), "Workouts")]
 
-    /// Earliest day worth sweeping on a first connect: the oldest sample of ANY type the sheet
-    /// reads, capped at ten years back so a first sync always finishes. Until 1.0.3 only steps,
+    /// Earliest day worth sweeping on a first connect: the oldest sample of ANY type the Daily
+    /// tab reads, capped at ten years back so a first sync always finishes. Until 1.0.3 only steps,
     /// heart rate, sleep and workouts were asked, so someone whose data came from a scale or an
     /// HRV app started at today and was told "No health data found". THROWS if any type's
     /// query fails (locked device, cancelled background task): starting from the other types'
@@ -183,7 +183,11 @@ final class DailySummaryBuilder {
         let today = calendar.startOfDay(for: now)
         let floor = calendar.date(byAdding: .year, value: -10, to: today)!
         let named = Self.namedHistoryTypes
-        let others = Self.readTypes.subtracting(named.map(\.0)).sorted { $0.identifier < $1.identifier }
+        // Blood pressure and running dynamics have no Daily column, so they must not add blank days.
+        // Another optional tab without Daily columns needs the same subtraction here.
+        let others = Self.readTypes.subtracting(named.map(\.0))
+            .subtracting(Self.bloodPressureTypes).subtracting(Self.runningDynamicsTypes)
+            .sorted { $0.identifier < $1.identifier }
         var results: [SweepStart.TypeResult] = []
         var found: [HistoryFound.Entry] = []
         // A cancelled or locked-device pass fails every type; keep the last good record then.
