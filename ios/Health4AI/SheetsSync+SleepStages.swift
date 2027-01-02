@@ -20,8 +20,12 @@ extension SheetsSyncCore {
     func syncSleepStages(id: String, progress: inout SheetsProgress, today: Date,
                          persist: (SheetsProgress) -> Void) async throws -> Int {
         let tab = SheetTabs.sleepStages
-        // New tab, or a person deleted it: start it from the beginning.
-        if try await api.ensureTab(spreadsheetId: id, title: tab) { progress.sleepStagesThrough = nil }
+        // New tab, or a person deleted it: start it from the beginning. Saved first, so a fill
+        // cut short starts over on the next pass.
+        if try await api.ensureTab(spreadsheetId: id, title: tab) {
+            progress.sleepStagesThrough = nil
+            persist(progress)
+        }
         if progress.sleepStagesThrough == nil {
             // Written on every sweep from the beginning, not only when the tab is added: a pass
             // cut off between adding the tab and this write would otherwise leave no header,

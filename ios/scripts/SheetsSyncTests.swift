@@ -585,17 +585,19 @@ func runSaveChoiceTests(_ check: (Bool, String) -> Void, calendar cal: Calendar,
         var src = FakeSource(earliest: day("2026-09-01"), calendar: cal, workoutDays: [])
         configure(&src); return src
     }
+    // `progress` is the pass's own copy; `saved` is what the app starts its next pass from, the
+    // last progress persisted.
     func drive(_ sheet: FakeSheet, _ src: FakeSource, progress: SheetsProgress = current, at passNow: Date? = nil,
                _ configure: (inout SheetsSyncCore) -> Void = { $0.saveSleepStages = true })
-        async -> (progress: SheetsProgress, error: Error?, result: SheetsPassResult?, saves: Int) {
-        var p = progress; var saves = 0
+        async -> (progress: SheetsProgress, error: Error?, result: SheetsPassResult?, saves: Int, saved: SheetsProgress) {
+        var p = progress, saved = progress; var saves = 0
         var core = SheetsSyncCore(api: sheet, source: src, calendar: cal)
         core.rebuildExtras = [("About!A1:B1", [["Column", "Meaning"]])]
         configure(&core)
         do {
-            let r = try await core.run(spreadsheetId: "s", progress: &p, allowRebuild: true, now: passNow ?? now) { _ in saves += 1 }
-            return (p, nil, r, saves)
-        } catch { return (p, error, nil, saves) }
+            let r = try await core.run(spreadsheetId: "s", progress: &p, allowRebuild: true, now: passNow ?? now) { saves += 1; saved = $0 }
+            return (p, nil, r, saves, saved)
+        } catch { return (p, error, nil, saves, saved) }
     }
     func ids(_ s: FakeSheet) -> [String] { s.sleep.map { $0[6] } }
 
@@ -644,6 +646,18 @@ func runSaveChoiceTests(_ check: (Bool, String) -> Void, calendar cal: Calendar,
     let s6 = await drive(on, source { $0.sleepNights = nights(from: "2026-06-01") }, progress: s1.progress)
     check(s6.error == nil && on.sleepHeader == SleepStageLayout.header && on.sleep.first?.first == "2026-06-01" && on.sleep.count == 366,
           "sleep_stages_deleted_tab_refilled")
+
+    // That refill cut off before its first records are saved, at the header or at the first
+    // append: the next pass starts the fill over, not from the week before the old progress.
+    for step in ["header", "append"] {
+        let gone = FakeSheet()
+        if step == "header" { gone.failWriteNumber = 2 } else { gone.failSleepAppendNumber = 1 }   // write 1 is the Daily update
+        let g1 = await drive(gone, source { $0.sleepNights = nights(from: "2026-06-01") }, progress: s1.saved)
+        gone.failWriteNumber = nil; gone.failSleepAppendNumber = nil
+        let g2 = await drive(gone, source { $0.sleepNights = nights(from: "2026-06-01") }, progress: g1.saved)
+        check(g1.error != nil && gone.tabs.contains(SheetTabs.sleepStages) && g2.error == nil && gone.sleepHeader == SleepStageLayout.header
+              && gone.sleep.count == 366 && Set(ids(gone)).count == 366, "sleep_stages_deleted_tab_refill_cut_off_at_\(step)_starts_over")
+    }
 
     // No sleep recorded at all: nothing written and nothing marked done.
     let none = FakeSheet()

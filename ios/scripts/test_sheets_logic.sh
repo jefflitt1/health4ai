@@ -113,7 +113,10 @@ mutate "sleep stages on by default"    'var saveSleepStages = false' 'var saveSl
 mutate "sleep records not deduped"     '.filter { !known.contains($0[SleepStageLayout.idIndex]) }' '.filter { _ in true }' sleep
 mutate "sleep overlap only two nights" 'static let sleepOverlapDays = 7' 'static let sleepOverlapDays = 2' sleep
 mutate "sleep progress never advances" 'progress.sleepStagesThrough = DayKey.string(for: chunkEnd, calendar: calendar)' '' sleep
-mutate "deleted sleep tab not refilled" 'if try await api.ensureTab(spreadsheetId: id, title: tab) { progress.sleepStagesThrough = nil }' '_ = try await api.ensureTab(spreadsheetId: id, title: tab)' sleep
+mutate "deleted sleep tab not refilled" 'progress.sleepStagesThrough = nil
+            persist(progress)' 'persist(progress)' sleep
+mutate "sleep refill not saved first"  'progress.sleepStagesThrough = nil
+            persist(progress)' 'progress.sleepStagesThrough = nil' sleep
 mutate "sleep header not written"      'try await api.writeRanges(spreadsheetId: id, header)' '' sleep
 mutate "header only on a new tab"      'if progress.sleepStagesThrough == nil {
             // Written' 'if false {

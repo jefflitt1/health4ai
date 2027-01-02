@@ -11,6 +11,8 @@ On `main`, for the version after 1.0.13.
   power, stride length, ground contact time and vertical oscillation on new **Workout metrics** rows.
 - Google Sheets: add an optional **Blood pressure** tab with one row per reading (date, time, systolic, diastolic,
   source and record ID). Off by default; turn it on under **What to save**.
+- Google Sheets: if you delete the **Sleep stages** tab and the sync that refills it is cut off, the next sync now adds
+  your whole history again instead of only the last week.
 
 ## 1.0.13 (2026-12-30)
 
