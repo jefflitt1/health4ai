@@ -200,6 +200,11 @@ WEIGHT = "HKQuantityTypeIdentifierBodyMass"
 WORKOUT = "HKWorkoutTypeIdentifier"
 
 
+def _plain_spaces(text: str) -> str:
+    """Apple Watch device names carry a no-break space; match them as a plain space."""
+    return text.replace("\u00a0", " ")
+
+
 def _fetch_metrics(metric_type: str, user_id: str, since: str, limit: int = 500,
                    source_filter: str | None = None) -> list[dict]:
     """
@@ -227,12 +232,12 @@ def _fetch_metrics(metric_type: str, user_id: str, since: str, limit: int = 500,
                         WHERE user_id = %s
                           AND metric_type = %s
                           AND started_at >= %s
-                          AND source_device ILIKE %s
+                          AND translate(source_device, chr(160), ' ') ILIKE %s
                         ORDER BY started_at DESC
                         LIMIT %s OFFSET %s
                         """,
                         (user_id, metric_type, since,
-                         f"%{source_filter}%", fetch, offset),
+                         f"%{_plain_spaces(source_filter)}%", fetch, offset),
                     )
                 else:
                     cur.execute(
@@ -846,7 +851,7 @@ def _sleep_night_key(started_at) -> str:
 
 
 def _sleep_source_rank(device: str) -> int:
-    d = (device or "").lower()
+    d = _plain_spaces(device or "").lower()
     return next((i for i, name in enumerate(_SLEEP_SOURCE_PRIORITY) if name in d),
                 len(_SLEEP_SOURCE_PRIORITY))
 

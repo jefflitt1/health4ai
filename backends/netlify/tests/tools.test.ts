@@ -289,3 +289,16 @@ test('the health summary counts sleep rows and workout types in SQL', async () =
   expect(out.sleep).toEqual({ total_records: 2, stage_records: 0 })
   expect(out.workouts).toEqual({ count: 1, types: ['unknown'] })
 })
+
+test('an Apple Watch name with a no-break space still ranks as Apple Watch', async () => {
+  const watch = 'Synthetic\u2019s Apple\u00a0Watch'
+  const start = NOW - 2 * D
+  await insert([
+    ['HKCategoryTypeIdentifierSleepAnalysis', 3, '', watch, start, start + H],
+    // Garmin ranks below the Watch even with more stage records.
+    ['HKCategoryTypeIdentifierSleepAnalysis', 3, '', 'Garmin', start, start + H],
+    ['HKCategoryTypeIdentifierSleepAnalysis', 4, '', 'Garmin', start + H, start + 2 * H],
+  ])
+  const out: any = await getSleep(ctx, 7)
+  expect(out.nights.map((n: any) => n.source)).toEqual([watch])
+})

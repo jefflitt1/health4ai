@@ -602,7 +602,8 @@ export async function getHealthSummary(ctx: ToolContext, daysArg = 7): Promise<J
 }
 
 function sleepSourceRank(device: string): number {
-  const d = (device || '').toLowerCase()
+  // Apple Watch device names carry a no-break space (U+00A0).
+  const d = (device || '').replaceAll('\u00a0', ' ').toLowerCase()
   const i = SLEEP_SOURCE_PRIORITY.findIndex((name) => d.includes(name))
   return i === -1 ? SLEEP_SOURCE_PRIORITY.length : i
 }

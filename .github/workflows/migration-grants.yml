@@ -112,4 +112,4 @@ jobs:
       - name: Run synthetic PostgreSQL sleep tests (fails if jgle-test-db is missing)
         run: |
           python3 -m pip install --disable-pip-version-check --no-input pytest psycopg2-binary python-dotenv
-          python3 -m pytest -v mcp-server/tests/test_sleep_noon_cutoff.py
+          python3 -m pytest -v mcp-server/tests/test_sleep_noon_cutoff.py mcp-server/tests/test_sleep_watch_nbsp.py
