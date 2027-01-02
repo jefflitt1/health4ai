@@ -71,6 +71,11 @@ def main():
     assert chain, "no migration defines v_healthkit_sleep_nightly"
     live_chain = [p for p in chain if p.name < "016_"]
     pending_chain = [p for p in chain if p.name <= "016_sleep_noon_cutoff.sql"]
+    later = [p for p in chain if p.name > "016_sleep_noon_cutoff.sql"]
+    if later:
+        names = ", ".join(p.name for p in later)
+        print(f"FAIL: migrations newer than 016 touch v_healthkit_sleep_nightly with no expected snapshot: {names}")
+        return 1
     print("live chain (<=015):", ", ".join(p.name for p in live_chain))
     print("pending chain (<=016):", ", ".join(p.name for p in pending_chain))
     rc1 = _check_chain(live_chain, LIVE_SNAPSHOT, "live<=015")

@@ -35,7 +35,7 @@ FROM (SELECT n, d, s FROM (
         SELECT n, (n / 39) AS d, '2099-10-29 00:00'::timestamp AT TIME ZONE 'America/New_York' + (n * 37 || ' minutes')::interval AS s
         FROM generate_series(0, 360) n) x) y;
 
--- User C: two equal-priority Apple Watches REALLY overlapping plus watch-only cadence.
+-- User C: watch-only cadence alternating between two Apple Watch device names (non-overlapping).
 INSERT INTO healthkit_metrics (user_id, metric_type, value, source_device, started_at, ended_at)
 SELECT '00000000-0000-0000-0000-00000000000c'::uuid, 'HKCategoryTypeIdentifierSleepAnalysis',
        (ARRAY[3,4,5,0,2,3])[1 + (n % 6)],
@@ -86,7 +86,7 @@ ANALYZE healthkit_metrics;
 
 CREATE TEMP TABLE keys AS
   SELECT u AS user_id, d::date AS night_date
-  FROM unnest(ARRAY['00000000-0000-0000-0000-00000000000a','00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000c']::uuid[]) u,
+  FROM unnest(ARRAY['00000000-0000-0000-0000-00000000000a','00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000c','00000000-0000-0000-0000-00000000000d']::uuid[]) u,
        (SELECT generate_series('2099-03-01'::date, '2099-03-20'::date, interval '1 day') UNION ALL SELECT generate_series('2099-10-25'::date, '2099-11-10'::date, interval '1 day')) g(d);
 
 CREATE TEMP TABLE via_view AS
