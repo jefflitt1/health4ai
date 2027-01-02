@@ -165,6 +165,9 @@ describe('who may see what', () => {
     // Sleep from 01:00 shows on its Night, the evening before (the noon rule).
     await insert(ownerId, [['HKCategoryTypeIdentifierSleepAnalysis', 3, '', noon(55) - 11 * H, noon(55) - 9 * H]], 'Apple Watch')
     expect((await dashboard()).body.first_date).toBe(dateOf(56))
+    // So does a CPAP Night whose mask went on after midnight, by the Night the importer gave it.
+    await insert(ownerId, [['cpap.usage_hours', 6, 'h', noon(57) - 11.5 * H, noon(57) - 5.5 * H, { night: dateOf(58) }]], 'AirSense 11')
+    expect((await dashboard()).body.first_date).toBe(dateOf(58))
     // An older Daily summary counts too.
     await pool.query(`INSERT INTO healthkit_daily_summaries (user_id, metric_type, summary_date, sum_value, unit)
                       VALUES ($1, 'HKQuantityTypeIdentifierStepCount', $2, 1000, 'count')`, [ownerId, dateOf(60)])

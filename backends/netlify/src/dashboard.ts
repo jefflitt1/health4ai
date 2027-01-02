@@ -6,13 +6,14 @@
 // the local day it starts.
 
 import { json } from './http.ts'
-import { addDays, daysBetween, Days, isPaddedIsoDate, MAX_RANGE_DATES } from './mcp/days.ts'
+import { addDays, daysBetween, type Days, isPaddedIsoDate, MAX_RANGE_DATES } from './mcp/days.ts'
 import { pgTimestampMs, pyRound } from './mcp/py.ts'
 import {
   dailySeriesForRange, dailyTotalAvg, fetchMetricsRange, getTieredDaily, singleUnit, weightedMean,
   type DailyPoint, type ToolContext,
 } from './mcp/tools.ts'
-import { personForDeviceKey, type Queryable } from './store.ts'
+import { openForReading, privateJson } from './reader.ts'
+import type { Queryable } from './store.ts'
 
 export const DASHBOARD_DAYS = [7, 30, 90, 365]
 
@@ -52,18 +53,22 @@ export function parsePeriod(params: URLSearchParams, local: Days): Period | stri
 /**
  * The first date the Person's data shows on, from any Sample or Daily summary, or null when there is
  * none: the page's custom range starts no earlier. A sleep Sample counts by the noon rule, so sleep
- * that began after midnight shows on its Night, the evening before; any other Sample by its local date.
+ * that began after midnight shows on its Night, the evening before; a CPAP Night by the date the
+ * importer gave it; any other Sample by its local date.
  */
 export async function firstDataDate(ctx: ToolContext): Promise<string | null> {
-  const { rows } = await ctx.db.query<{ sleep: string | null; other: string | null; summary: string | null }>(
+  const { rows } = await ctx.db.query<{ sleep: string | null; cpap: string | null; other: string | null; summary: string | null }>(
     `SELECT (SELECT min(started_at)::text FROM healthkit_metrics WHERE user_id = $1 AND metric_type = $2) AS sleep,
+            (SELECT min(metadata->>'night') FROM healthkit_metrics WHERE user_id = $1
+                AND metric_type IN ('cpap.ahi', 'cpap.usage_hours') AND metadata->>'night' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') AS cpap,
             (SELECT min(started_at)::text FROM healthkit_metrics WHERE user_id = $1 AND metric_type <> $2) AS other,
             (SELECT min(summary_date)::text FROM healthkit_daily_summaries WHERE user_id = $1) AS summary`,
     [ctx.userId, SLEEP],
   )
-  const { sleep, other, summary } = rows[0]
+  const { sleep, cpap, other, summary } = rows[0]
   const dates = [
     sleep === null ? null : ctx.days.sleepNightKey(pgTimestampMs(sleep)),
+    cpap,
     other === null ? null : ctx.days.localDate(pgTimestampMs(other)),
     summary,
   ].filter((d) => d !== null)
@@ -273,24 +278,10 @@ export async function dashboardSeries(ctx: ToolContext, period: Period): Promise
  * that mcp-server dates days in.
  */
 export async function handleDashboard(req: Request, getDb: () => Queryable, tz = 'UTC'): Promise<Response> {
-  if (req.method !== 'GET') return json({ error: 'Method not allowed' }, 405)
-  const auth = req.headers.get('Authorization')
-  if (!auth?.startsWith('Bearer ')) return json({ error: 'Missing Authorization header' }, 401)
-  const db = getDb()
-  const userId = await personForDeviceKey(db, auth.slice(7), 'read')
-  if (!userId) return json({ error: 'This is not an active read key for this site' }, 401)
-  let local: Days
-  try {
-    local = new Days(tz)
-  } catch (err) {
-    // A configuration mistake, not a secret: say which variable is wrong instead of a bare 500.
-    return json({ error: (err as Error).message }, 500)
-  }
-  const period = parsePeriod(new URL(req.url).searchParams, local)
+  const ctx = await openForReading(req, getDb, tz)
+  if (ctx instanceof Response) return ctx
+  const period = parsePeriod(new URL(req.url).searchParams, ctx.days)
   if (typeof period === 'string') return json({ error: period }, 400)
-  const ctx = { db, userId, days: local }
   const [series, first] = await Promise.all([dashboardSeries(ctx, period), firstDataDate(ctx)])
-  const response = json({ days: period.days, from: period.from, to: period.to, first_date: first, time_zone: tz, series })
-  response.headers.set('Cache-Control', 'private, no-store')
-  return response
+  return privateJson({ days: period.days, from: period.from, to: period.to, first_date: first, time_zone: tz, series })
 }
