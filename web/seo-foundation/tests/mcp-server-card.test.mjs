@@ -22,6 +22,13 @@ test('card tools match server.py registrations exactly', () => {
   assert.deepEqual(card.tools.map((t) => t.name).sort(), registered);
 });
 
+test('llms.txt lists the same tools as server.py', () => {
+  const llms = fs.readFileSync(path.join(webRoot, 'public/llms.txt'), 'utf8');
+  const section = llms.split(/^## MCP Tools.*$/m)[1]?.split(/^## /m)[0] ?? '';
+  const listed = [...section.matchAll(/^- (\w+)\(/gm)].map((m) => m[1]).sort();
+  assert.deepEqual(listed, registered);
+});
+
 test('every tool has a public description', () => {
   for (const t of card.tools) assert.ok(t.description && t.description.length > 20, t.name);
 });
