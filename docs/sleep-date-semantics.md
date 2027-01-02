@@ -1,18 +1,43 @@
-# Sleep dates in MCP
+# Sleep dates in MCP and SQL
 
-Verified 2026-11-16. `get_sleep` and `get_coaching_brief` group sleep from local
-noon to the next noon, using `HEALTH4AI_TZ`. The date names the evening the night
-began. A night dated today is excluded until the next local date; this avoids
-presenting an afternoon nap as tonight's completed sleep. Morning naps can still
-belong to the preceding night. This is a calendar grouping, not sleep-session
-detection, and sleep across noon can span two dates.
+Updated for pending migration `016_sleep_noon_cutoff.sql` (not yet applied to the live database).
 
-The coaching brief includes only nights that ended in its rolling seven-day
-window. Its activity figures instead cover seven complete local calendar days,
-through yesterday, averaging days with observed data. Missing days are not zeros.
+## Night boundary
+`get_sleep`, `get_coaching_brief`, and (after migration 016) both `v_healthkit_sleep_nightly`
+and `healthkit_sleep_for_night(uuid, date)` group sleep from **local noon (12:00) to the next
+local noon**. The date names the evening the night began. Noon local time never falls in a DST
+gap (spring forward) or repeated hour (fall back), so every boundary converts to one UTC instant.
 
-The legacy SQL view `v_healthkit_sleep_nightly`, created by migration 004, retains
-its six-hour boundary and fixed America/New_York zone. It is not used by these
-MCP tools; migration 009 revokes its anon/authenticated access. Administrators
-querying it directly should expect different dates and totals. This change does
-not modify that view or deploy a database migration.
+A night dated today is excluded by MCP until the next local date, avoiding presenting an
+afternoon nap as tonight's completed sleep. Morning naps can still belong to the preceding night.
+This is a calendar grouping, not sleep-session detection; a sleep session crossing noon spans
+two `night_date` values.
+
+The coaching brief includes only nights that ended in its rolling seven-day window. Its activity
+figures cover seven complete local calendar days through yesterday, averaging days with observed
+data. Missing days are not zeros.
+
+## Overlap resolution and source selection (migration 016)
+Migration 016 updates both SQL objects to match `_without_overlaps` and
+`_sleep_stage_rows_by_night` in `mcp-server/health4ai/tools.py`:
+- Awake rows (`value = 2.0`) are included during overlap resolution and subtracted from longer
+  sleep blocks that contain them, so awake time is not counted as sleep.
+- Overlapping segments from the same device are resolved shortest-row-wins (tie-broken by
+  `started_at`, then row `id`), so every minute belongs to at most one stage.
+- One device is chosen per `(user_id, night_date)` from devices that still have at least one
+  non-empty sleep stage (`3.0`, `4.0`, `5.0`) after awake subtraction, ordered by
+  `source_priority` (`Oura` = 1, `Apple Watch` = 2), raw stage row count descending, then
+  `source_device` ascending. Two equal-priority devices are never summed together.
+- Zero- or negative-duration rows (`ended_at <= started_at`) are ignored.
+
+## Remaining differences between SQL and MCP
+- **Timezone:** SQL uses fixed `America/New_York`; MCP uses `HEALTH4AI_TZ`.
+- **Supported devices:** SQL filters to `Oura` and `Apple Watch` only; MCP also ranks `Whoop`,
+  `Garmin`, `Withings`, and any other source with the most stage records.
+- **Stage breakdown:** SQL exposes `sleep_hours`, `deep_minutes`, `rem_minutes`, `segment_count`,
+  and `sleep_source`; MCP also returns `core` minutes and individual segment timestamps.
+- **Access:** SQL grants remain `service_role` only (`anon` and `authenticated` are revoked on
+  the view by migration `009`, and on the function by migration `016`).
+- **Live deployment (not yet applied as of 2027-01-01):** Until migration 016 is applied to the
+  live database, live `v_healthkit_sleep_nightly` and `healthkit_sleep_for_night` retain migration
+  014/015's `06:00 America/New_York` cutoff and additive overlap behavior.

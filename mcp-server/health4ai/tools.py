@@ -900,6 +900,8 @@ def _sleep_stage_rows_by_night(rows: list[dict]) -> dict[str, tuple[str, list[di
         value = row.get("value")
         if not row.get("started_at") or not row.get("ended_at"):
             continue
+        if _parse_ts(row["ended_at"]) <= _parse_ts(row["started_at"]):
+            continue
         if value != _SLEEP_AWAKE and value not in _SLEEP_STAGE_NAMES:
             continue
         night = _sleep_night_key(row["started_at"])
