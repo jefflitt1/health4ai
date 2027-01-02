@@ -13,7 +13,8 @@ struct SourcesView: View {
     /// notices — is not buried under Jeff's own Apple hardware.
     private static func isAppleDevice(_ name: String) -> Bool {
         let appleNames = ["apple watch", "iphone", "ipad", "airpods", "apple health"]
-        let lowered = name.lowercased()
+        // Apple Watch device names carry a no-break space (U+00A0).
+        let lowered = name.replacingOccurrences(of: "\u{00A0}", with: " ").lowercased()
         return appleNames.contains { lowered.contains($0) }
     }
 

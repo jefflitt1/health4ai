@@ -1,8 +1,9 @@
 """D1396 drift check: the repo's migrations must rebuild v_healthkit_sleep_nightly exactly.
 
 Uses only a disposable database inside the local jgle-test-db container (never prod).
-The full migration chain must equal the live snapshot (v_healthkit_sleep_nightly.live.txt);
-any difference exits 1.
+The migration chain through 016 (what is applied to live) must equal the live snapshot
+(v_healthkit_sleep_nightly.live.txt). The full chain, including 017 which is not applied live
+yet, must equal v_healthkit_sleep_nightly.017.txt. Any difference exits 1.
 
 Refresh the live snapshot only from a fresh live read (last: 2027-01-02, after migration 016):
   SELECT pg_get_viewdef('public.v_healthkit_sleep_nightly'::regclass, true)
@@ -20,7 +21,9 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
 LIVE_SNAPSHOT = ROOT / "supabase/tests/snapshots/v_healthkit_sleep_nightly.live.txt"
-SCHEMA = ROOT / "docs/destructive-paths-review-2026-09-13-schema.sql"
+PENDING_SNAPSHOT = ROOT / "supabase/tests/snapshots/v_healthkit_sleep_nightly.017.txt"
+LAST_LIVE_MIGRATION = "016"
+SCHEMA = ROOT /"docs/destructive-paths-review-2026-09-13-schema.sql"
 VIEW_DDL = re.compile(
     r"^\s*(CREATE\s+(OR\s+REPLACE\s+)?|ALTER\s+|DROP\s+)VIEW\s+(IF\s+EXISTS\s+)?public\.v_healthkit_sleep_nightly\b",
     re.I | re.M)
@@ -64,7 +67,9 @@ def main():
     chain = sorted(p for p in args.migrations_dir.glob("*.sql") if VIEW_DDL.search(p.read_text()))
     assert chain, "no migration defines v_healthkit_sleep_nightly"
     print("chain:", ", ".join(p.name for p in chain))
-    return _check_chain(chain, LIVE_SNAPSHOT, "live")
+    live_chain = [p for p in chain if p.name.split("_")[0] <= LAST_LIVE_MIGRATION]
+    failed = _check_chain(live_chain, LIVE_SNAPSHOT, "live")
+    return _check_chain(chain, PENDING_SNAPSHOT, "017 pending") or failed
 
 
 if __name__ == "__main__":

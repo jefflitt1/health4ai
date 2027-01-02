@@ -1,6 +1,13 @@
 # Sleep dates in MCP and SQL
 
-Updated for migration `016_sleep_noon_cutoff.sql` (applied to the live database 2027-01-02).
+Updated for migration `016_sleep_noon_cutoff.sql` (applied to the live database 2027-01-02) and
+`017_sleep_watch_nbsp.sql` (**pending: not yet applied to the live database**).
+
+## Apple Watch names (migration 017, pending)
+Apple Watch device names carry a no-break space (U+00A0) between "Apple" and "Watch". Until
+migration 017 is applied, both SQL objects fail to match them, so Watch-only nights are missing.
+017 reads U+00A0 as a plain space when matching and returns `sleep_source` unchanged. MCP source
+ranking and `source_filter` do the same.
 
 ## Night boundary
 `get_sleep`, `get_coaching_brief`, and (after migration 016) both `v_healthkit_sleep_nightly`
