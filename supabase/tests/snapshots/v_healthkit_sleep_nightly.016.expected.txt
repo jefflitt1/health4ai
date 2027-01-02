@@ -44,7 +44,7 @@
             p_1.source_device
            FROM pieces p_1
              JOIN device_counts dc ON dc.user_id = p_1.user_id AND dc.night_date = p_1.night_date AND dc.source_device = p_1.source_device
-          ORDER BY p_1.user_id, p_1.night_date, p_1.source_priority, dc.stage_count DESC, p_1.source_device
+          ORDER BY p_1.user_id, p_1.night_date, p_1.source_priority, dc.stage_count DESC, (p_1.source_device COLLATE "C")
         )
  SELECT p.user_id,
     p.night_date,

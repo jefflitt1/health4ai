@@ -32,10 +32,13 @@ UID = "00000000-0000-0000-0000-000000000001"
 
 
 def _require_test_db() -> None:
-    res = subprocess.run(DOCKER + ["pg_isready", "-h", "127.0.0.1", "-U", "postgres"], capture_output=True, text=True)
-    if res.returncode == 0:
-        return
-    msg = "local jgle-test-db container is not running (run: JGLE_DB_PURPOSE=test ~/jgle-systems/bin/jgle-test-db up)"
+    try:
+        res = subprocess.run(DOCKER + ["pg_isready", "-h", "127.0.0.1", "-U", "postgres"], capture_output=True, text=True)
+        if res.returncode == 0:
+            return
+        msg = "local jgle-test-db container is not running (run: JGLE_DB_PURPOSE=test ~/jgle-systems/bin/jgle-test-db up)"
+    except FileNotFoundError:
+        msg = "docker is not installed; cannot start local jgle-test-db container"
     if os.environ.get("CI"):
         pytest.fail(msg)
     pytest.skip(msg)
@@ -82,9 +85,12 @@ SYNTHETIC_EVENTS = [
     # 10. Night with ONLY zero-length/negative-length rows => absent from both view, RPC, and MCP
     ("only-zero", 3.0, "Oura Ring", "2099-12-01 23:00:00-05", "2099-12-01 23:00:00-05"),
     ("only-neg", 4.0, "Apple Watch", "2099-12-02 01:00:00-05", "2099-12-02 00:30:00-05"),
+    # 11. Mixed-case equal-priority, equal-count tie-break: COLLATE "C" picks 'Apple Watch Z' < 'Apple Watch b' (like Python)
+    ("mixed-case-tie", 3.0, "Apple Watch b", "2099-11-15 23:00:00-05", "2099-11-16 00:00:00-05"),
+    ("mixed-case-tie", 3.0, "Apple Watch Z", "2099-11-15 23:00:00-05", "2099-11-16 01:00:00-05"),
 ]
 
-CHECK_NIGHTS = ["2099-06-15", "2099-07-10", "2099-08-05", "2099-08-31", "2099-09-01", "2099-09-10", "2099-09-11", "2099-03-07", "2099-10-31", "2099-10-01", "2099-12-01"]
+CHECK_NIGHTS = ["2099-06-15", "2099-07-10", "2099-08-05", "2099-08-31", "2099-09-01", "2099-09-10", "2099-09-11", "2099-03-07", "2099-10-31", "2099-10-01", "2099-11-15", "2099-12-01"]
 
 
 def _insert_sql() -> str:
@@ -149,7 +155,12 @@ def _with_temp_db(migration_files: list[str], *, check_grants: bool = False):
             sr_f = _run(psql, "SELECT has_function_privilege('service_role', 'public.healthkit_sleep_for_night(uuid,date)', 'EXECUTE');").strip()
             an_v = _run(psql, "SELECT has_table_privilege('anon', 'public.v_healthkit_sleep_nightly', 'SELECT');").strip()
             an_f = _run(psql, "SELECT has_function_privilege('anon', 'public.healthkit_sleep_for_night(uuid,date)', 'EXECUTE');").strip()
-            grant_ok = (sr_v, sr_f, an_v, an_f)
+            au_v = _run(psql, "SELECT has_table_privilege('authenticated', 'public.v_healthkit_sleep_nightly', 'SELECT');").strip()
+            au_f = _run(psql, "SELECT has_function_privilege('authenticated', 'public.healthkit_sleep_for_night(uuid,date)', 'EXECUTE');").strip()
+            # In prod Supabase, service_role already holds SELECT on healthkit_metrics (SECURITY INVOKER RPC).
+            _run(psql, "GRANT SELECT ON public.healthkit_metrics TO service_role;")
+            sr_call = _run(psql, f"BEGIN; SET LOCAL ROLE service_role; SELECT sleep_hours FROM public.healthkit_sleep_for_night('{UID}', '2099-10-01'); COMMIT;").strip()
+            grant_ok = (sr_v, sr_f, an_v, an_f, au_v, au_f, sr_call)
         return view_rows, rpc_rows, grant_ok
     finally:
         _run(DOCKER + ["dropdb", "-U", "postgres", "--if-exists", db])
@@ -182,5 +193,41 @@ def test_migration_016_matches_real_get_sleep_and_grants():
     assert rpc_rows == {k: (v[0], v[1], v[2], v[4]) for k, v in expected.items()}
     assert view_rows["2099-08-05"][4] == "Apple Watch B"   # two-watch count tie-break
     assert view_rows["2099-10-01"][0] == 7.00 and view_rows["2099-10-01"][4] == "Apple Watch"  # zero-length Oura ignored
+    assert view_rows["2099-11-15"][4] == "Apple Watch Z" and view_rows["2099-11-15"][0] == 2.00  # COLLATE "C" tie-break
     assert "2099-12-01" not in view_rows and "2099-12-01" not in rpc_rows  # only zero/neg rows => no row
-    assert grants == ("t", "t", "f", "f")  # service_role allowed, anon denied
+    assert grants == ("t", "t", "f", "f", "f", "f", "7.00")  # service_role executes; anon + authenticated denied
+
+
+def test_fractional_minute_rounding_tolerance():
+    _require_test_db()
+    # Three 10m 02.4s (10.04m) Deep segments: MCP rounds each segment to 0.1m (10.0 * 3 = 30.0m),
+    # whereas SQL sums exact durations (30.12m) and rounds the total to 30.1m (tolerance <= 0.1m/segment).
+    segs = [
+        ("2099-12-10 23:00:00-05", "2099-12-10 23:10:02.4-05"),
+        ("2099-12-10 23:20:00-05", "2099-12-10 23:30:02.4-05"),
+        ("2099-12-10 23:40:00-05", "2099-12-10 23:50:02.4-05"),
+    ]
+    mcp_rows = [
+        {"value": 4.0, "source_device": "Oura Ring",
+         "started_at": datetime.fromisoformat(s).astimezone(timezone.utc).isoformat(),
+         "ended_at": datetime.fromisoformat(e).astimezone(timezone.utc).isoformat()}
+        for s, e in segs
+    ]
+    _, stages = h4a_tools._sleep_stage_rows_by_night(mcp_rows)["2099-12-10"]
+    mcp_deep = sum(round((h4a_tools._parse_ts(r["ended_at"]) - h4a_tools._parse_ts(r["started_at"])).total_seconds() / 60.0, 1) for r in stages)
+
+    db = "h4a_frac_" + uuid.uuid4().hex[:12]
+    _run(DOCKER + ["createdb", "-U", "postgres", db])
+    psql = DOCKER + ["psql", "-U", "postgres", "-d", db, "-XAtq", "-F", "|", "-v", "ON_ERROR_STOP=1"]
+    try:
+        _run(psql, SCHEMA.read_text(encoding="utf-8"))
+        for fname in ("014_healthkit_sleep_for_night.sql", "015_sleep_nightly_view_live_definition.sql", "016_sleep_noon_cutoff.sql"):
+            _run(psql, (MIGRATIONS / fname).read_text(encoding="utf-8"))
+        vals = ",\n".join(f"('{UID}', 'HKCategoryTypeIdentifierSleepAnalysis', 4.0, 'Oura Ring', '{s}', '{e}')" for s, e in segs)
+        _run(psql, "INSERT INTO public.healthkit_metrics (user_id, metric_type, value, source_device, started_at, ended_at) VALUES\n" + vals + ";")
+        sql_deep = float(_run(psql, f"SELECT deep_minutes FROM public.healthkit_sleep_for_night('{UID}', '2099-12-10');").strip())
+    finally:
+        _run(DOCKER + ["dropdb", "-U", "postgres", "--if-exists", db])
+    assert mcp_deep == 30.0
+    assert sql_deep == 30.1
+    assert abs(sql_deep - mcp_deep) <= 0.1 * len(segs)

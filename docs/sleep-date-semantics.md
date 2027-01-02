@@ -10,8 +10,9 @@ gap (spring forward) or repeated hour (fall back), so every boundary converts to
 
 A night dated today is excluded by MCP until the next local date, avoiding presenting an
 afternoon nap as tonight's completed sleep. Morning naps can still belong to the preceding night.
-This is a calendar grouping, not sleep-session detection; a sleep session crossing noon spans
-two `night_date` values.
+This is a calendar grouping, not sleep-session detection. A single segment crossing noon counts
+whole on the night it started (by `started_at`); a multi-segment session crossing noon spans two
+`night_date` values.
 
 The coaching brief includes only nights that ended in its rolling seven-day window. Its activity
 figures cover seven complete local calendar days through yesterday, averaging days with observed
@@ -27,7 +28,8 @@ Migration 016 updates both SQL objects to match `_without_overlaps` and
 - One device is chosen per `(user_id, night_date)` from devices that still have at least one
   non-empty sleep stage (`3.0`, `4.0`, `5.0`) after awake subtraction, ordered by
   `source_priority` (`Oura` = 1, `Apple Watch` = 2), raw stage row count descending, then
-  `source_device` ascending. Two equal-priority devices are never summed together.
+  `source_device COLLATE "C"` ascending (matching Python code-point ordering). Two equal-priority
+  devices are never summed together.
 - Zero- or negative-duration rows (`ended_at <= started_at`) are ignored.
 
 ## Remaining differences between SQL and MCP
@@ -36,8 +38,13 @@ Migration 016 updates both SQL objects to match `_without_overlaps` and
   `Garmin`, `Withings`, and any other source with the most stage records.
 - **Stage breakdown:** SQL exposes `sleep_hours`, `deep_minutes`, `rem_minutes`, `segment_count`,
   and `sleep_source`; MCP also returns `core` minutes and individual segment timestamps.
+- **Rounding:** MCP `get_sleep` rounds each segment to `0.1` minute before summing, while SQL
+  sums exact durations and rounds the total (`sleep_hours` to `0.01`, stage minutes to `0.1`).
+  Both outputs are kept; multi-segment nights can differ slightly within rounding tolerance.
 - **Access:** SQL grants remain `service_role` only (`anon` and `authenticated` are revoked on
-  the view by migration `009`, and on the function by migration `016`).
+  the view by migration `009`, and on the function by migration `016`). The existing
+  `hermes_worker` `SELECT` grant on the view from migration `015` is preserved by
+  `CREATE OR REPLACE VIEW`.
 - **Live deployment (not yet applied as of 2027-01-01):** Until migration 016 is applied to the
   live database, live `v_healthkit_sleep_nightly` and `healthkit_sleep_for_night` retain migration
   014/015's `06:00 America/New_York` cutoff and additive overlap behavior.

@@ -45,11 +45,11 @@ FROM (SELECT '2099-03-05 00:00'::timestamp AT TIME ZONE 'America/New_York' + (n 
       UNION ALL
       SELECT '2099-10-29 00:00'::timestamp AT TIME ZONE 'America/New_York' + (n * 61 || ' minutes')::interval, n FROM generate_series(0, 200) n) z;
 
--- Explicit overlapping Apple Watches on user C (same night, overlapping spans).
+-- Explicit overlapping Apple Watches on isolated user D (no bulk rows) for exact fixed total check.
 INSERT INTO healthkit_metrics (user_id, metric_type, value, source_device, started_at, ended_at) VALUES
-  ('00000000-0000-0000-0000-00000000000c', 'HKCategoryTypeIdentifierSleepAnalysis', 3.0, 'Apple Watch A', local('2099-03-08 00:00'), local('2099-03-08 02:00')),
-  ('00000000-0000-0000-0000-00000000000c', 'HKCategoryTypeIdentifierSleepAnalysis', 3.0, 'Apple Watch B', local('2099-03-08 00:30'), local('2099-03-08 01:30')),
-  ('00000000-0000-0000-0000-00000000000c', 'HKCategoryTypeIdentifierSleepAnalysis', 4.0, 'Apple Watch B', local('2099-03-08 01:30'), local('2099-03-08 02:30'));
+  ('00000000-0000-0000-0000-00000000000d', 'HKCategoryTypeIdentifierSleepAnalysis', 3.0, 'Apple Watch A', local('2099-03-08 00:00'), local('2099-03-08 02:00')),
+  ('00000000-0000-0000-0000-00000000000d', 'HKCategoryTypeIdentifierSleepAnalysis', 3.0, 'Apple Watch B', local('2099-03-08 00:30'), local('2099-03-08 01:30')),
+  ('00000000-0000-0000-0000-00000000000d', 'HKCategoryTypeIdentifierSleepAnalysis', 4.0, 'Apple Watch B', local('2099-03-08 01:30'), local('2099-03-08 02:30'));
 
 -- Explicit 11:59:59 vs 12:00:00 noon boundary + spring/fall DST + awake (shorter than core) rows.
 INSERT INTO healthkit_metrics (user_id, metric_type, value, source_device, started_at, ended_at)
@@ -97,17 +97,26 @@ CREATE TEMP TABLE via_fn AS
   FROM keys k LEFT JOIN LATERAL healthkit_sleep_for_night(k.user_id, k.night_date) f ON true;
 
 DO $$
-DECLARE nonempty int; bad int; n_oura int; n_watch int;
+DECLARE nonempty int; bad int; n_oura int; n_watch int; dups int;
+        b_h numeric; b_src text; c_h numeric; c_d numeric; c_src text;
 BEGIN
   SELECT count(*) INTO nonempty FROM via_view WHERE sleep_hours IS NOT NULL;
   SELECT count(*) INTO n_oura FROM via_view WHERE sleep_source ILIKE '%Oura%';
   SELECT count(*) INTO n_watch FROM via_view WHERE sleep_source ILIKE '%Watch%';
   SELECT count(*) INTO bad FROM ((SELECT * FROM via_view EXCEPT SELECT * FROM via_fn) UNION ALL (SELECT * FROM via_fn EXCEPT SELECT * FROM via_view)) z;
+  SELECT count(*) INTO dups FROM (SELECT user_id, night_date FROM v_healthkit_sleep_nightly GROUP BY 1, 2 HAVING count(*) > 1) d;
+  IF dups <> 0 THEN RAISE EXCEPTION 'DUPLICATE NIGHTS: % (user,night) pairs had >1 row', dups; END IF;
   IF nonempty < 20 OR n_oura = 0 OR n_watch = 0 THEN RAISE EXCEPTION 'VACUOUS: nonempty=%, oura=%, watch=%', nonempty, n_oura, n_watch; END IF;
   IF bad <> 0 THEN RAISE EXCEPTION 'PARITY FAIL: % differing (user,night) rows', bad; END IF;
+  -- Fixed total check: user B 2099-03-08 has 40m core minus 10m awake = 0.50h (Apple Watch).
+  SELECT sleep_hours, sleep_source INTO b_h, b_src FROM healthkit_sleep_for_night('00000000-0000-0000-0000-00000000000b', '2099-03-08');
+  IF b_h <> 0.50 OR b_src <> 'Apple Watch' THEN RAISE EXCEPTION 'FIXED TOTAL FAIL user B 2099-03-08: got % / %', b_h, b_src; END IF;
+  -- Fixed total check: isolated user D 2099-03-07 Watch B (2 stage rows) beats Watch A (1 row): 2.00h, 60.0m deep.
+  SELECT sleep_hours, deep_minutes, sleep_source INTO c_h, c_d, c_src FROM healthkit_sleep_for_night('00000000-0000-0000-0000-00000000000d', '2099-03-07');
+  IF c_h <> 2.00 OR c_d <> 60.0 OR c_src <> 'Apple Watch B' THEN RAISE EXCEPTION 'FIXED TOTAL FAIL user D 2099-03-07: got % / % / %', c_h, c_d, c_src; END IF;
   IF EXISTS (SELECT 1 FROM healthkit_sleep_for_night('00000000-0000-0000-0000-00000000000a', '2095-01-01')) THEN
     RAISE EXCEPTION 'empty night returned a row'; END IF;
-  RAISE NOTICE 'PASS: function == view (016 noon + overlaps); nonempty=% oura=% watch=% diff=0', nonempty, n_oura, n_watch;
+  RAISE NOTICE 'PASS: function == view (016 noon + overlaps); nonempty=% oura=% watch=% dups=0 diff=0', nonempty, n_oura, n_watch;
 END $$;
 
 DROP SCHEMA h4ai_parity CASCADE;

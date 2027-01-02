@@ -18,6 +18,9 @@
 --   - SQL filters to Oura and Apple Watch only; MCP also supports Whoop/Garmin/Withings/other.
 --   - SQL grants stay service_role only (no anon/authenticated access).
 --
+-- Performance note: a full read of v_healthkit_sleep_nightly can be slow on large tables;
+-- healthkit_sleep_for_night(uuid, date) is the fast indexed single-night path.
+--
 -- Rollback: re-apply 014_healthkit_sleep_for_night.sql and
 -- 015_sleep_nightly_view_live_definition.sql.
 
@@ -84,7 +87,7 @@ CREATE OR REPLACE VIEW public.v_healthkit_sleep_nightly AS
                ON dc.user_id = p.user_id
               AND dc.night_date = p.night_date
               AND dc.source_device = p.source_device
-          ORDER BY p.user_id, p.night_date, p.source_priority, dc.stage_count DESC, p.source_device
+          ORDER BY p.user_id, p.night_date, p.source_priority, dc.stage_count DESC, p.source_device COLLATE "C"
         )
  SELECT p.user_id,
     p.night_date,
@@ -161,7 +164,7 @@ AS $$
     FROM pieces p
     JOIN device_counts dc ON dc.source_device = p.source_device
     GROUP BY p.source_device, p.source_priority, dc.stage_count
-    ORDER BY p.source_priority, dc.stage_count DESC, p.source_device
+    ORDER BY p.source_priority, dc.stage_count DESC, p.source_device COLLATE "C"
     LIMIT 1
   )
   SELECT
