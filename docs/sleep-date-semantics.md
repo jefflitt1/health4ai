@@ -1,6 +1,6 @@
 # Sleep dates in MCP and SQL
 
-Updated for pending migration `016_sleep_noon_cutoff.sql` (not yet applied to the live database).
+Updated for migration `016_sleep_noon_cutoff.sql` (applied to the live database 2027-01-02).
 
 ## Night boundary
 `get_sleep`, `get_coaching_brief`, and (after migration 016) both `v_healthkit_sleep_nightly`
@@ -45,6 +45,6 @@ Migration 016 updates both SQL objects to match `_without_overlaps` and
   the view by migration `009`, and on the function by migration `016`). The existing
   `hermes_worker` `SELECT` grant on the view from migration `015` is preserved by
   `CREATE OR REPLACE VIEW`.
-- **Live deployment (not yet applied as of 2027-01-01):** Until migration 016 is applied to the
-  live database, live `v_healthkit_sleep_nightly` and `healthkit_sleep_for_night` retain migration
-  014/015's `06:00 America/New_York` cutoff and additive overlap behavior.
+- **Self-hosted databases:** until migration 016 is applied, `v_healthkit_sleep_nightly` and
+  `healthkit_sleep_for_night` keep migration 014/015's `06:00 America/New_York` cutoff and
+  additive overlap behavior.
