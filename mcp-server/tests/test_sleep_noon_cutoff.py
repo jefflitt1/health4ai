@@ -198,9 +198,9 @@ def test_migration_016_matches_real_get_sleep_and_grants():
     assert grants == ("t", "t", "f", "f", "f", "f", "7.00")  # service_role executes; anon + authenticated denied
 
 
-def test_fractional_minute_rounding_tolerance():
+def test_fractional_minute_rounding_tolerance(monkeypatch):
     _require_test_db()
-    # Three 10m 02.4s (10.04m) Deep segments: MCP rounds each segment to 0.1m (10.0 * 3 = 30.0m),
+    # Three 10m 02.4s (10.04m) Deep segments: MCP get_sleep() rounds each segment to 0.1m (10.0 * 3 = 30.0m),
     # whereas SQL sums exact durations (30.12m) and rounds the total to 30.1m (tolerance <= 0.1m/segment).
     segs = [
         ("2099-12-10 23:00:00-05", "2099-12-10 23:10:02.4-05"),
@@ -213,8 +213,17 @@ def test_fractional_minute_rounding_tolerance():
          "ended_at": datetime.fromisoformat(e).astimezone(timezone.utc).isoformat()}
         for s, e in segs
     ]
-    _, stages = h4a_tools._sleep_stage_rows_by_night(mcp_rows)["2099-12-10"]
-    mcp_deep = sum(round((h4a_tools._parse_ts(r["ended_at"]) - h4a_tools._parse_ts(r["started_at"])).total_seconds() / 60.0, 1) for r in stages)
+    monkeypatch.setattr(h4a_tools, "TZ", ET)
+    monkeypatch.setattr(h4a_tools, "_fetch_metrics", lambda *a, **kw: mcp_rows)
+    monkeypatch.setattr(h4a_tools, "_today_local", lambda: datetime(2099, 12, 12, tzinfo=ET).date())
+    monkeypatch.setattr(h4a_tools, "_since", lambda days: datetime(2099, 12, 1, tzinfo=ET).isoformat())
+    tok = h4a_tools.current_user_id.set(UID)
+    try:
+        sleep_res = h4a_tools.get_sleep(days=7)
+    finally:
+        h4a_tools.current_user_id.reset(tok)
+    night = next(n for n in sleep_res["nights"] if n["date"] == "2099-12-10")
+    mcp_deep = night["stages"]["deep"]
 
     db = "h4a_frac_" + uuid.uuid4().hex[:12]
     _run(DOCKER + ["createdb", "-U", "postgres", db])
